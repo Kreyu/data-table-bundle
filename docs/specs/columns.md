@@ -37,12 +37,12 @@ option (when an array) overrides `getter`/`property_path`/`formatter`/translatio
 ## 3. Built-in column types
 
 Registered in `src/Resources/config/columns.php`. The **Parent** column below is the PHP class each
-type extends. The *type-system* parent (`getParent()`) of **every** built-in column type is
+type extends. **Every** built-in column type's *type-system* parent (`getParent()`) is
 `ColumnType` — `AbstractColumnType` and `AbstractDateTimeColumnType` are PHP base classes that do not
 override `getParent()` (`src/Column/Type/AbstractColumnType.php:45-48`), so they are not themselves a
 `getParent()` target.
 
-| Type | Parent | Purpose / key options | Source |
+| Type | Parent | Purpose / options | Source |
 |------|--------|-----------------------|--------|
 | `TextColumnType` | AbstractColumnType | default; plain text | `Type/TextColumnType.php` |
 | `NumberColumnType` | AbstractColumnType | `use_intl_formatter`, `intl_formatter_options` | `Type/NumberColumnType.php:17` |

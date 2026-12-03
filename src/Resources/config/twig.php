@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Twig\DataTableRenderer;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRendererInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $configurator) {
@@ -16,6 +17,9 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.twig.column_template_resolver', ColumnTemplateResolver::class)
+        ->args([
+            abstract_arg('column template directories per theme, from "kreyu_data_table.column_template_paths"'),
+        ])
         ->tag('kernel.reset', ['method' => 'reset'])
         ->alias(ColumnTemplateResolverInterface::class, 'kreyu_data_table.twig.column_template_resolver')
     ;

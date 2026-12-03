@@ -4,7 +4,7 @@
 
 # CallbackExporterType
 
-The [`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/CallbackExporterType.php) represents an exporter that uses a given callback as its handler.
+[`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/CallbackExporterType.php) represents an exporter that uses a given callback as its handler.
 
 ## Options
 
@@ -13,7 +13,7 @@ The [`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/mai
 - **type**: `callable`
 
 This option is required.
-The callback gets the data table view, the exporter, the filename and the exporter options, and returns an `ExportFile`.
+The callback gets the data table view, exporter, filename and exporter options, and returns an `ExportFile`.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\CallbackExporterType;

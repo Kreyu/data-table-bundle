@@ -31,11 +31,11 @@ how the bundle is built internally, with file+line citations. Pinned to commit `
 > documented in [query-and-data-sources.md](query-and-data-sources.md) §3a.
 
 ## Method note
-Each implementation spec carries Anti-Patterns and an Error-Handling Matrix derived from the actual
-guards in the code. The "Invariants & Existing Tests" sections point to the **real** test suite under
+Each implementation spec carries Anti-Patterns and an Error-Handling Matrix derived from the code's
+guards. The "Invariants & Existing Tests" sections point to the **real** test suite under
 [`tests/`](../../tests/) rather than inventing greenfield test tables for already-tested code.
 
 ## Maintenance
 Specs are pinned to a commit/version in each header. Re-pin and re-verify citations on minor releases;
-between versions, the linked [`CHANGELOG.md`](../../CHANGELOG.md) is authoritative for what changed.
+between versions, [`CHANGELOG.md`](../../CHANGELOG.md) is authoritative for what changed.
 Where a spec disagrees with the code at a later commit, the code wins — update the spec.

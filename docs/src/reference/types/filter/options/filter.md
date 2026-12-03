@@ -111,5 +111,5 @@ The default operator is always added to the list.
 - **default**: `{{ resolvedDefaults.activeFilterFormatter }}`
 
 Formats the value shown in the active filter chip.
-The callable gets the `FilterData`, the filter and the filter options.
+The callable gets `FilterData`, the filter and its options.
 `null` shows the filter value as is.

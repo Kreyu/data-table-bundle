@@ -68,7 +68,7 @@ class DataTableRenderer implements DataTableRendererInterface
      *
      * @throws TwigException|\Throwable
      *
-     * @deprecated The "data_table_form_aware" function is deprecated. Instead of wrapping the data table with form, reference it by using the "form" HTML attribute.
+     * @deprecated Render the table with "data_table()" and link its fields to your form with the "form" HTML attribute.
      */
     public function renderDataTableFormAware(
         Environment $environment,
@@ -293,50 +293,7 @@ class DataTableRenderer implements DataTableRendererInterface
     }
 
     /**
-     * Renders the first occurrence of a block in the themes of a given data table.
-     *
-     * For example, let's assume the data table has two themes:
-     *
-     * - `themes/theme-a.html.twig`
-     * - `themes/theme-b.html.twig`
-     *
-     * Please note that the theme B is added after the theme A. Their content is as follows:
-     *
-     * ```
-     * +----------------------------------------+----------------------------------------+
-     * | themes/theme-a.html.twig               | themes/theme-b.html.twig               |
-     * +----------------------------------------+----------------------------------------+
-     * | {% block column_header %}              |                                        |
-     * |     {{ block('column_label') }}        |                                        |
-     * | {% endblock %}                         |                                        |
-     * |                                        |                                        |
-     * | {% block column_label %}               |  {% block column_label %}              |
-     * |     Label A                            |      Label B                           |
-     * | {% endblock %}                         |  {% endblock %}                        |
-     * +----------------------------------------+----------------------------------------+
-     * ```
-     *
-     * In this case, the `column_header` will render "Label A", because it has no idea about theme B.
-     *
-     * ```
-     * +--------------------------------------------------------------+----------------------------------------+
-     * | themes/theme-a.html.twig                                     | themes/theme-b.html.twig               |
-     * +--------------------------------------------------------------+----------------------------------------+
-     * | {% block column_header %}                                    |                                        |
-     * |     {{ data_table_theme_block(data_table, 'column_label') }} |                                        |
-     * | {% endblock %}                                               |                                        |
-     * |                                                              |                                        |
-     * | {% block column_label %}                                     | {% block column_label %}               |
-     * |     Label A                                                  |     Label B                            |
-     * | {% endblock %}                                               | {% endblock %}                         |
-     * +--------------------------------------------------------------+----------------------------------------+
-     * ```
-     *
-     * The order of the themes is important. Each theme overrides all the previous themes.
-     * In this case, the `column_header` will render "Label B". The `data_table_theme_block` function
-     * iterates through data table themes **in reverse** and renders the first block that matches the name.
-     *
-     * @throws RuntimeError if the block is not found in any of the given data table themes
+     * @throws RuntimeError if no data table theme defines the block
      */
     public function renderThemeBlock(
         Environment $environment,
@@ -365,7 +322,7 @@ class DataTableRenderer implements DataTableRendererInterface
         }
 
         throw new RuntimeError(sprintf(
-            'Block "%s" does not exist on any of the configured data table themes: %s',
+            'Block "%s" does not exist in any configured data table theme: %s.',
             $blockName,
             implode(', ', array_map(static fn (string $theme) => "\"{$theme}\"", $themes)),
         ));
@@ -483,7 +440,7 @@ class DataTableRenderer implements DataTableRendererInterface
         $hasThemeList = is_array($variables['themes']);
 
         if (!$hasThemeList) {
-            throw new RuntimeError('The "themes" option passed in the template must be an array.');
+            throw new RuntimeError('Option "themes" passed in the template must be an array.');
         }
 
         $view->vars['themes'] = $variables['themes'];

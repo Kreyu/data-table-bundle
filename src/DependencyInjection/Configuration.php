@@ -25,6 +25,13 @@ class Configuration implements ConfigurationInterface
         'tabler' => 'tabler_icons',
     ];
 
+    private const BUNDLE_COLUMN_TEMPLATE_PATHS = [
+        '@KreyuDataTable/themes/bootstrap_5.html.twig' => ['@KreyuDataTable/themes/bootstrap_5/column'],
+        '@KreyuDataTable/themes/tabler.html.twig' => ['@KreyuDataTable/themes/tabler/column'],
+        '@KreyuDataTable/themes/daisyui.html.twig' => ['@KreyuDataTable/themes/daisyui/column'],
+        '@KreyuDataTable/themes/tailwind.html.twig' => ['@KreyuDataTable/themes/tailwind/column'],
+    ];
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         /** @var TreeBuilder<'array'> $treeBuilder */
@@ -40,6 +47,10 @@ class Configuration implements ConfigurationInterface
             ->validate()
             ->always()
             ->then(self::expandDefaultTheme(...))
+            ->end()
+            ->validate()
+            ->always()
+            ->then(self::addBundleColumnTemplatePaths(...))
         ;
 
         $rootNode
@@ -219,6 +230,15 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->end()
             ->end()
+            ->arrayNode('column_template_paths')
+            ->useAttributeAsKey('theme')
+            ->normalizeKeys(false)
+            ->arrayPrototype()
+            ->scalarPrototype()
+            ->cannotBeEmpty()
+            ->end()
+            ->end()
+            ->end()
             ->arrayNode('profiler')
             ->addDefaultsIfNotSet()
             ->children()
@@ -293,6 +313,25 @@ class Configuration implements ConfigurationInterface
 
         $defaults['themes'] = $themes;
         $config['defaults'] = $defaults;
+
+        return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private static function addBundleColumnTemplatePaths(array $config): array
+    {
+        /** @var array<string, list<string>> $columnTemplatePaths */
+        $columnTemplatePaths = $config['column_template_paths'] ?? [];
+
+        foreach (self::BUNDLE_COLUMN_TEMPLATE_PATHS as $theme => $bundlePaths) {
+            $columnTemplatePaths[$theme] = [...$bundlePaths, ...($columnTemplatePaths[$theme] ?? [])];
+        }
+
+        $config['column_template_paths'] = $columnTemplatePaths;
 
         return $config;
     }

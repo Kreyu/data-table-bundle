@@ -11,8 +11,8 @@ use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 
 /**
- * Tallies getResult() calls in a static counter, shared across instances so the test observes
- * calls on the cloned query the DataTable actually runs, not the instance it was handed.
+ * Tallies getResult() calls in a static counter shared across instances, so the test sees
+ * calls on the clone DataTable runs, not on the instance it was handed.
  */
 class CountingProxyQuery implements ProxyQueryInterface
 {

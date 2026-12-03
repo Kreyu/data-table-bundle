@@ -9,7 +9,7 @@ This bundle can be configured using the:
 
 You can specify default values applied to **all the data tables** using the `defaults` node.
 
-The defaults become the option defaults of [DataTableType](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php).
+[DataTableType](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php) takes these defaults as its option defaults.
 Every data table type that extends `AbstractDataTableType` has `DataTableType` as its parent, so it gets them too.
 
 The given values represent the default ones, unless specifically stated otherwise:
@@ -32,7 +32,7 @@ kreyu_data_table:
     async: false
     # when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load
     async_loading: lazy
-    # query parameter names; {name} = the table name; a missing key keeps its default name
+    # query parameter names; {name} = the table name; keys you leave out keep their default names
     parameter_names:
       page: page_{name}
       per_page: limit_{name}
@@ -83,6 +83,8 @@ kreyu_data_table:
       enabled: true
       form_factory: form.factory
       exporter_factory: kreyu_data_table.exporter.factory
+  # directories of themed column templates, per theme template name; adds to the shipped themes' directories
+  column_template_paths: {}
   profiler:
     # how deep the profiler serializes collected objects; -1 = no limit
     max_depth: 3
@@ -110,7 +112,7 @@ return static function (ContainerConfigurator $container): void {
             'async' => false,
             // when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load
             'async_loading' => 'lazy',
-            // query parameter names; {name} = the table name; a missing key keeps its default name
+            // query parameter names; {name} = the table name; keys you leave out keep their default names
             'parameter_names' => [
                 'page' => 'page_{name}',
                 'per_page' => 'limit_{name}',
@@ -168,6 +170,8 @@ return static function (ContainerConfigurator $container): void {
                 'exporter_factory' => 'kreyu_data_table.exporter.factory',
             ],
         ],
+        // directories of themed column templates, per theme template name; adds to the shipped themes' directories
+        'column_template_paths' => [],
         'profiler' => [
             // how deep the profiler serializes collected objects; -1 = no limit
             'max_depth' => 3,
@@ -185,13 +189,13 @@ Without `theme`, `icons` has no effect. With no `theme` and no `themes`, tables 
 :::
 
 ::: warning
-The top-level `kreyu_data_table.themes` key is deprecated since 0.12.0. Move its list to `defaults.themes`.
+`kreyu_data_table.themes` at the top level is deprecated since 0.12.0. Move its list to `defaults.themes`.
 Until you do, the bundle copies it to `defaults.themes`, but only while `defaults.themes` is empty.
 :::
 
 ::: warning
-Keep `{name}` in every `parameter_names` value. A default without it gives every table the same parameter, so when one page shows two tables, paging, sorting or filtering one table changes the other too.
-The [`parameter_names`](types/data-table.md#parameter-names) option lists the rules each name must follow.
+Keep `{name}` in every `parameter_names` value. If a default leaves it out, every table gets the same parameter, so when one page shows two tables, paging, sorting or filtering one table changes the other too.
+See [`parameter_names`](types/data-table.md#parameter-names) for the rules each name must follow.
 :::
 
 ::: tip
@@ -204,3 +208,51 @@ The persistence subject providers are provided only if the [Symfony Security](ht
 If the component is not installed, then the default value equals null, meaning you'll have to specify a subject provider manually if you wish to use the persistence.
 To use your own provider everywhere, alias `PersistenceSubjectProviderInterface` to your service.
 :::
+
+## Column template paths
+
+**List the directories that hold your theme's column templates under its template name:**
+
+::: code-group
+```yaml [YAML]
+# config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  column_template_paths:
+    'themes/data_table.html.twig':
+      - 'themes/data_table/column'
+```
+
+```php [PHP]
+<?php // config/packages/kreyu_data_table.php
+
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'column_template_paths' => [
+            'themes/data_table.html.twig' => [
+                'themes/data_table/column',
+            ],
+        ],
+    ]);
+};
+```
+:::
+
+Write the theme name exactly as it appears in `themes`.
+Files in these directories replace a column's template. The [Twig reference](twig.md#themed-column-templates) shows the path each file needs.
+
+Themes also use the directories of every theme they extend with `{% extends %}`, after their own.
+If `themes/data_table.html.twig` extends `@KreyuDataTable/themes/tabler.html.twig`, it looks in `themes/data_table/column`, then in Tabler's directory, then in Bootstrap 5's.
+
+Shipped themes come with their own directories:
+
+| Theme                                          | Directory                                  |
+|------------------------------------------------|--------------------------------------------|
+| `@KreyuDataTable/themes/bootstrap_5.html.twig` | `@KreyuDataTable/themes/bootstrap_5/column` |
+| `@KreyuDataTable/themes/tabler.html.twig`      | `@KreyuDataTable/themes/tabler/column`      |
+| `@KreyuDataTable/themes/daisyui.html.twig`     | `@KreyuDataTable/themes/daisyui/column`     |
+| `@KreyuDataTable/themes/tailwind.html.twig`    | `@KreyuDataTable/themes/tailwind/column`    |
+
+Entries for a shipped theme add your directories after the shipped one, so your copies win.
+Within one theme, later directories win over earlier ones.

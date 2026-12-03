@@ -237,7 +237,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(false)
             ->allowedTypes('null', 'bool', 'string')
             ->allowedValues(self::isNotTrue(...))
-            ->info('Translation domain used to translate the column value - set to false to disable translation.')
+            ->info('Translation domain used to translate the column value. Set to false to disable translation.')
         ;
 
         $resolver
@@ -280,7 +280,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(false)
             ->allowedTypes('bool', 'array')
             ->info(
-                'Defines whether the column is exportable. You can pass an array of options to differentiate them during an export.',
+                'Whether the column is exportable. Pass an array of column options to use different options in exports.',
             )
         ;
 
@@ -289,7 +289,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(null)
             ->allowedTypes('null', 'callable')
             ->info(
-                'Formatter to use on non-empty value to customize it even further before rendering. Column value and row data are passed as arguments.',
+                'Callable that formats non-empty values before rendering. Receives the column value and row data.',
             )
         ;
 
@@ -298,7 +298,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(null)
             ->allowedTypes('null', 'bool', 'string', PropertyPathInterface::class)
             ->info(
-                'Path to use by property accessor component to retrieve the column value from row data. Defaults to column name.',
+                'Property path that reads the column value from row data. Defaults to the column name.',
             )
         ;
 
@@ -314,7 +314,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(null)
             ->allowedTypes('null', 'callable')
             ->info(
-                'Callable used to retrieve column value from row data. If set, it is used instead of property accessor.',
+                'Callable that reads the column value from row data. If set, it replaces the property accessor.',
             )
         ;
 
@@ -344,7 +344,7 @@ final class ColumnType implements ColumnTypeInterface
             ->default(0)
             ->allowedTypes('int')
             ->info(
-                'Defines the priority of the column - the higher the priority, the earlier the column will be rendered.',
+                'Column priority. Columns with higher priority render first.',
             )
         ;
 
@@ -366,7 +366,7 @@ final class ColumnType implements ColumnTypeInterface
             ->define('column_visibility_groups')
             ->default([])
             ->allowedTypes('string[]')
-            ->info('Defines the column visibility groups that show the column. Empty shows it in every group.')
+            ->info('Column visibility groups that show the column. Empty shows it in every group.')
         ;
     }
 

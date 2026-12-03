@@ -14,7 +14,7 @@ final class PhpSpreadsheetExporterType extends AbstractExporterType
     {
         if (!class_exists(Spreadsheet::class)) {
             throw new \LogicException(
-                'Trying to use exporter that requires PhpSpreadsheet which is not installed. Try running "composer require phpoffice/phpspreadsheet".',
+                'This exporter requires PhpSpreadsheet, which is not installed. Run "composer require phpoffice/phpspreadsheet".',
             );
         }
     }

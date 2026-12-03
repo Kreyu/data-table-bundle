@@ -66,10 +66,10 @@ The same pattern recurs in `ResolvedColumnType`, `ResolvedFilterType`, `Resolved
 
 ## 4. Block-prefix hierarchy (Twig theming hook)
 
-A resolved type can produce its block-prefix hierarchy by walking the parent chain
+Resolved types can produce their block-prefix hierarchy by walking the parent chain
 (e.g. `src/Action/Type/ResolvedActionType.php:32-50`): `ButtonActionType` → `['button','link','action']`.
-A per-component `block_prefix` option, if set, is prepended. Twig resolves the first theme block that
-matches any prefix — this is what makes per-type template overrides work
+If a component sets the `block_prefix` option, it is prepended. Twig resolves the first theme block that
+matches any prefix — this makes per-type template overrides work
 (see [infrastructure.md](infrastructure.md) §Theming).
 
 ## 5. Registry — resolution & circular detection
@@ -96,13 +96,13 @@ true (see [query-and-data-sources.md](query-and-data-sources.md)).
 
 `KreyuDataTableExtension` maps each interface to a tag
 (`src/DependencyInjection/KreyuDataTableExtension.php:29-42`); registries consume
-`tagged_iterator(...)`. Implementing a type/extension interface is sufficient to register it — see
+`tagged_iterator(...)`. Implementing a type/extension interface registers it — see
 [infrastructure.md](infrastructure.md) §DI.
 
 ## Assumptions
 | Assumption | If wrong, then… |
 |------------|-----------------|
-| The five subsystems keep identical delegation semantics. Verified for data-table, column, filter, action, exporter resolved types at the pinned commit. | A subsystem that diverges needs its difference documented in its own spec. |
+| The five subsystems keep identical delegation semantics. Verified for data-table, column, filter, action, exporter resolved types at the pinned commit. | If a subsystem diverges, document the difference in its own spec. |
 
 ## Anti-Patterns (DO NOT)
 | Don't | Do instead | Why |

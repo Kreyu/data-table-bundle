@@ -222,7 +222,7 @@ interface DataTableInterface
     public function getPersonalizationData(): ?PersonalizationData;
 
     /**
-     * @throws InvalidArgumentException if the group is not defined in the "column_visibility_groups" option
+     * @throws InvalidArgumentException if "column_visibility_groups" doesn't define the group
      */
     public function setColumnVisibilityGroup(?string $columnVisibilityGroup): static;
 

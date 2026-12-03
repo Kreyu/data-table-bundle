@@ -5,11 +5,6 @@
 {# Tabler Theme #}
 {# @see https://tabler.io/ #}
 
-{% block column_template_paths %}
-    {{ parent() }}
-    @KreyuDataTable/themes/tabler/column
-{% endblock %}
-
 {% block table %}
     {% with { table_attr: { class: 'table table-hover card-table table-vcenter' }|merge(table_attr|default({})) } %}
         {{ parent() }}

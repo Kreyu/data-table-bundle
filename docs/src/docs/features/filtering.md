@@ -1,6 +1,6 @@
 # Filtering
 
-The data tables can be _filtered_, with use of the [filters](../components/filters.md).
+Data tables can be _filtered_ with [filters](../components/filters.md).
 
 [[toc]]
 
@@ -85,7 +85,7 @@ class ProductController
 :::
 
 ::: warning Upgrading: dotted filter names in URLs
-**A dot in a filter name now becomes `:` in the URL, not `__`:** `filter_products[author:name]`, previously `filter_products[author__name]`.
+**Dots in filter names now become `:` in the URL, not `__`:** `filter_products[author:name]`, previously `filter_products[author__name]`.
 Bookmarked URLs with the old key no longer apply that filter.
 :::
 
@@ -118,7 +118,7 @@ $builder
 - The filter queries the column's `property_path` when it's a string: `category?.name` → `category.name`. Index paths (`tags[0]`) fall back to the column name. Set `query_path` in `filter_options` to query something else.
 
 ::: warning
-A column filter and an `addFilter()` filter can't share a name: `getDataTable()` throws a `LogicException`. Remove one of them.
+If a column filter and an `addFilter()` filter share a name, `getDataTable()` throws a `LogicException`. Remove one of them.
 Search filters can't go in a header either; they render in the search bar, so add them with `addFilter()`.
 :::
 
@@ -145,7 +145,7 @@ $filtrationData?->hasActiveFiltersExcept(['search']); // any filter but "search"
 ```
 
 **Open the filter panel only for real filters** with `has_active_non_search_filters`.
-It ignores [search filters](../../reference/types/filter/search.md) and the filters of visible column headers, so typing in the search box or a header doesn't pop the panel open:
+It ignores [search filters](../../reference/types/filter/search.md) and filters in visible column headers, so typing in the search box or a header doesn't pop the panel open:
 
 ```twig
 <details{{ products.vars.has_active_non_search_filters ? ' open' }}>

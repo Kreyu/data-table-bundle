@@ -129,7 +129,7 @@ This is the type that defines all the basic options, such as `attr`, `label`, et
 Because our offcanvas action is based off the built-in [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php),
 it will be rendered as a button without any additional configuration. However, in our case, we want to add the offcanvas panel itself.
 
-First, create a custom theme for the data table, and create an `action_offcanvas_control` block:
+First, create a custom data table theme with an `action_offcanvas_control` block:
 
 ```twig
 {# templates/data_table/theme.html.twig #}
@@ -146,21 +146,21 @@ First, create a custom theme for the data table, and create an `action_offcanvas
 {% endblock %}
 ```
 
-The `identifier` variable is unique for each row, so every row action gets its own panel.
+`identifier` is unique for each row, so every row action gets its own panel.
 
 The block naming follows a set of rules:
 
 - for actions, it always starts with `action_` prefix;
 - next comes the block prefix of the action type;
-- last part is always the `_control` suffix;
+- it always ends with the `_control` suffix;
 
 If you take a look at the [`AbstractActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/AbstractActionType.php),
 you'll see that `getBlockPrefix()` returns snake cased short name of the type class, without the `ActionType` suffix.
 
-In our case, because the type class is named `OffcanvasActionType`, the default block prefix equals `offcanvas`. Simple as that.
+Because our type class is named `OffcanvasActionType`, its default block prefix is `offcanvas`.
 
 ::: warning
-Pick a block prefix that no built-in type uses. A type named `ModalActionType` gets the prefix `modal`, so its `action_modal_control` block replaces the one of the built-in [`ModalActionType`](../../reference/types/action/modal.md) in every data table that uses your theme.
+Pick a block prefix that no built-in type uses. If you name your type `ModalActionType`, it gets the prefix `modal`, so its `action_modal_control` block replaces the built-in [`ModalActionType`](../../reference/types/action/modal.md) block in every data table that uses your theme.
 :::
 
 Now, the custom theme should be added to the bundle configuration:
@@ -192,7 +192,7 @@ return static function (ContainerConfigurator $container): void {
 
 :::
 
-If no configured theme defines the `action_offcanvas_control` block, the bundle renders the block of the parent type.
+If no configured theme defines the `action_offcanvas_control` block, the bundle renders the parent type's block.
 Here the parent is [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php), so the action renders the `action_button_control` block: a plain button without the panel.
 
 ### Adding configuration options
@@ -200,7 +200,7 @@ Here the parent is [`ButtonActionType`](https://github.com/Kreyu/data-table-bund
 Action type options allow to configure the behavior of the action types.
 The options are defined in the `configureOptions()` method, using the [OptionsResolver component](https://symfony.com/doc/current/components/options_resolver.html).
 
-Imagine, that you want to provide a template to render as the offcanvas panel contents.
+Imagine you want to provide a template to render as the offcanvas panel's contents.
 The template could be provided by a custom `template_path` and `template_vars` options:
 
 ```php
@@ -419,7 +419,7 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 ]);
 ```
 
-**Works in every theme.** The base, Tailwind and daisyUI themes open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
+**Works in every theme.** Base, Tailwind and daisyUI open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
 
 Turbo doesn't prefetch the confirm link, so the action's URL is requested only after the user confirms.
 
@@ -438,13 +438,13 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 ]);
 ```
 
-For reference, see details about the [`confirmation`](../../reference/types/action/action.md#confirmation) option.
+For details, see the [`confirmation`](../../reference/types/action/action.md#confirmation) option.
 
 Form actions send a CSRF token once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
 ## Conditionally rendering the action
 
-Action visibility can be configured using its [`visible`](../../reference/types/action/action.md#visible) option:
+Configure action visibility with its [`visible`](../../reference/types/action/action.md#visible) option:
 
 ```php
 $builder->addRowAction('remove', ButtonActionType::class, [
@@ -508,9 +508,9 @@ Using the above configuration, checking rows with ID 1, 2 will result in:
 - every batch action's `href` attribute gets `product_id[]=1&product_id[]=2` in its query string
 - every batch action's `data-product-id` attribute is set to `["1","2"]`
 
-The data attribute name replaces underscores in the identifier name with hyphens.
+Data attribute names turn underscores in the identifier name into hyphens.
 
-An action without an `href` attribute, such as a form action, gets no query parameters and no `href`.
+Actions without an `href` attribute, such as form actions, get no query parameters and no `href`.
 The bundle doesn't read the data attributes. Use them in your own scripts.
 
 If `FormActionType` is used, the scripts will append hidden inputs with selected values, for example:
@@ -583,7 +583,7 @@ Checking the first row's product and second row's category will result in:
 - every batch action's `href` attribute gets `product_id[]=1&category_id[]=4` in its query string
 - every batch action's `data-product-id` attribute is set to `["1"]` and `data-category-id` to `["4"]`
 
-An action without an `href` attribute, such as a form action, gets no query parameters and no `href`.
+Actions without an `href` attribute, such as form actions, get no query parameters and no `href`.
 The bundle doesn't read the data attributes. Use them in your own scripts.
 
 If `FormActionType` is used, the scripts will append hidden inputs with selected values, for example:
@@ -629,13 +629,13 @@ $builder
 You can define an action to open a modal with contents loaded from given URL.
 For example, let's define a modal that displays a post details.
 
-**The base, Tailwind and daisyUI themes open a native `<dialog>`; Bootstrap 5 and Tabler open a Bootstrap modal.** Both need the `dialog` Stimulus controller — [enable it](../installation.md#enable-the-stimulus-controllers).
+**Base, Tailwind and daisyUI open a native `<dialog>`; Bootstrap 5 and Tabler open a Bootstrap modal.** Both need the `dialog` Stimulus controller — [enable it](../installation.md#enable-the-stimulus-controllers).
 
 ::: warning
-The `bootstrap-modal` controller is deprecated. Enable `dialog` instead.
+`bootstrap-modal` is deprecated. Enable the `dialog` controller instead.
 :::
 
-Add a row action using the `ModalActionType`:
+Add a row action with `ModalActionType`:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
@@ -672,7 +672,7 @@ public function details(Post $post): Response
 
 The response replaces the modal contents as is. What to render depends on the theme.
 
-**Base, Tailwind, daisyUI** → just the body content:
+**Base, Tailwind, daisyUI** → only the body content:
 
 ```twig
 {# templates/posts/details_modal.html.twig #}
@@ -714,7 +714,7 @@ $builder->addRowAction('delete', FormActionType::class, [
 ]);
 ```
 
-With the Bootstrap 5 and Tabler themes, the action gets the `btn-danger` class.
+In Bootstrap 5 and Tabler, the action gets the `btn-danger` class.
 
 There are no limitations on the variant name, you can use any string you like, as long as the theme can support it.
 
@@ -747,7 +747,7 @@ $builder->addRowAction('toggle', FormActionType::class, [
 
 ### Variants in built-in themes
 
-The tables below list the Bootstrap 5 and Tabler classes.
+The tables below list Bootstrap 5 and Tabler classes.
 
 Link-based actions, [`LinkActionType`](../../reference/types/action/link.md) and [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md), support the following variants:
 

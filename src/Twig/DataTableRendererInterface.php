@@ -38,7 +38,7 @@ interface DataTableRendererInterface
      *
      * @throws TwigException|\Throwable
      *
-     * @deprecated The "data_table_form_aware" function is deprecated. Instead of wrapping the data table with form, reference it by using the "form" HTML attribute.
+     * @deprecated Render the table with "data_table()" and link its fields to your form with the "form" HTML attribute.
      */
     public function renderDataTableFormAware(
         Environment $environment,

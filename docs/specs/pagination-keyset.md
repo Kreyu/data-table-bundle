@@ -44,12 +44,12 @@ model below.
 | **Counted keyset** (default) | Yes | Yes — same windowed UI as offset | next / prev / jump, via per-boundary cursors ("bookmarks") | Drop-in faster replacement for offset, UI unchanged |
 | **Count-less keyset** (`count_less: true`) | No | No | next / prev only | Maximum performance, infinite-scroll / "load more" feel, large exports |
 
-**Bookmark model (counted mode).** Each page boundary is identified by an **opaque cursor** — the sort-key
-tuple of that boundary row. As the user pages, the cursor for each visited boundary is remembered, so
+**Bookmark model (counted mode).** Each page boundary is identified by an **opaque cursor** — that boundary
+row's sort-key tuple. As the user pages, the table remembers each visited boundary's cursor, so
 next/prev and re-visiting passed pages issue a keyset `WHERE` instead of `OFFSET`. Because COUNT still
 runs, `getPageCount()` and the windowed page-link UI keep working unchanged.
 
-**The one honest leak (documented constraint, not a bug).** A keyset query alone cannot jump to an
+**The one honest leak (documented constraint, not a bug).** Keyset queries alone cannot jump to an
 *arbitrary, not-yet-visited* page (e.g. clicking "page 8" from page 1) — there is no cursor for that
 boundary yet. Resolution options, to be chosen in Phase 1 (Open Question OQ-4):
 - (a) fall back to `OFFSET` for that single jump, then bookmark the resulting boundary cursor; or
@@ -63,7 +63,7 @@ arbitrary jumps. This preserves the existing UX while delivering the perf win wh
 existing spec records "don't add methods to `ProxyQueryInterface`" as an anti-pattern
 ([query-and-data-sources.md](query-and-data-sources.md):86); the seam stays minimal.
 
-Make `PaginationData` able to express a keyset request. Two candidate shapes (decide in Phase 1, OQ-1):
+Let `PaginationData` express a keyset request. Two candidate shapes (decide in Phase 1, OQ-1):
 
 - **K-A — strategy + cursor on `PaginationData`:** add an enum `PaginationStrategy { Offset, Keyset }` and an
   optional opaque `cursor` payload. `DoctrineOrmProxyQuery::paginate` branches on the strategy.
@@ -83,8 +83,8 @@ persistence adapter and `fromArray` both ignore. Under either, "drop the cursor 
 means clearing that request-scoped value — there is nothing persisted to clear, so C-4 holds with no
 contradiction.
 
-The keyset **view-model** is a separate `PaginationInterface` implementation, produced by the
-`PaginationFactoryInterface` from #219:
+#219's `PaginationFactoryInterface` produces the keyset **view-model**, a separate
+`PaginationInterface` implementation:
 - counted mode → reuse `Pagination` (page numbers stay valid because COUNT runs);
 - count-less mode → a new `KeysetPagination implements PaginationInterface` exposing `hasNextPage`/
   `hasPreviousPage` + next/prev cursors. `PaginationView` calls all 12 interface methods unconditionally

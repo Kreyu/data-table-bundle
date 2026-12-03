@@ -46,7 +46,7 @@ From [`LinkActionType`](link.md):
 - **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'#'`
 
-A value used as an action link [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
+Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
@@ -63,7 +63,7 @@ $builder
 ;
 ```
 
-When using the `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
+When using `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
 that gets the row data and returns a string.
 
 ```php
@@ -108,7 +108,7 @@ $builder
 ;
 ```
 
-When using the `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
+When using `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
 that gets the row data and returns a string.
 
 ```php

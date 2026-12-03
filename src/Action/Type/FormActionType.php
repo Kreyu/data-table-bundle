@@ -52,7 +52,7 @@ final class FormActionType extends AbstractActionType
 
         if ($hasCsrfTokenId && $method === 'GET') {
             throw new LogicException(
-                'The "csrf_token_id" option cannot be used with the "GET" method, because the token would be sent in the URL. Set the "method" option to "POST".',
+                'Option "csrf_token_id" cannot be used with method "GET", because the token would be sent in the URL. Set option "method" to "POST".',
             );
         }
 
@@ -92,14 +92,14 @@ final class FormActionType extends AbstractActionType
 
         if (!$isString) {
             throw new LogicException(sprintf(
-                'The "csrf_token_id" option must resolve to a string or null, "%s" given.',
+                'Option "csrf_token_id" must resolve to a string or null, "%s" given.',
                 get_debug_type($csrfTokenId),
             ));
         }
 
         if ($this->csrfTokenManager === null) {
             throw new LogicException(
-                'The "csrf_token_id" option requires "symfony/security-csrf". Run "composer require symfony/security-csrf" and enable "framework.csrf_protection".',
+                'Option "csrf_token_id" requires "symfony/security-csrf". Run "composer require symfony/security-csrf" and enable "framework.csrf_protection".',
             );
         }
 

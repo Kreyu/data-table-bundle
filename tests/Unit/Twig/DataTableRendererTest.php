@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
+use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGeneratorInterface;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Config\Definition\Processor;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Extra\Intl\IntlExtension;
@@ -52,13 +54,13 @@ class DataTableRendererTest extends TestCase
     {
         $environment = new Environment(new ArrayLoader([
             'base.html.twig' => '',
-            // This theme contains the block, and is the first occurrence.
+            // Defines the block first.
             'bootstrap_5.html.twig' => <<<TWIG
                     {% block content -%}
                         Hello from bootstrap_5.html.twig
                     {%- endblock %}
                 TWIG,
-            // This theme contains the block, but is second occurrence, so it overrides the Bootstrap 5.
+            // Defines the block second, so it overrides bootstrap_5.html.twig.
             'tabler.html.twig' => <<<TWIG
                     {% block content -%}
                         Hello from tabler.html.twig
@@ -91,7 +93,7 @@ class DataTableRendererTest extends TestCase
         $dataTable->vars['themes'] = ['base.html.twig', 'bootstrap_5.html.twig', 'tabler.html.twig'];
 
         $this->expectExceptionObject(new RuntimeError(
-            'Block "content" does not exist on any of the configured data table themes: "base.html.twig", "bootstrap_5.html.twig", "tabler.html.twig"',
+            'Block "content" does not exist in any configured data table theme: "base.html.twig", "bootstrap_5.html.twig", "tabler.html.twig".',
         ));
 
         $this->createRenderer()->renderThemeBlock(
@@ -221,22 +223,14 @@ class DataTableRendererTest extends TestCase
 
     public function testRenderColumnValueWithThemedTemplateFromDataTableThemes(): void
     {
-        $renderer = $this->createRenderer();
+        $renderer = $this->createRenderer([
+            'parent_theme.html.twig' => ['parent_theme/column'],
+            'child_theme.html.twig' => ['child_theme/column'],
+        ]);
 
         $environment = $this->createColumnEnvironment($renderer, [
-            'parent_theme.html.twig' => <<<'TWIG'
-                {% block column_template_paths %}
-                    parent_theme/column
-                {% endblock %}
-                TWIG,
-            'child_theme.html.twig' => <<<'TWIG'
-                {% extends 'parent_theme.html.twig' %}
-
-                {% block column_template_paths %}
-                    {{ parent() }}
-                    child_theme/column
-                {% endblock %}
-                TWIG,
+            'parent_theme.html.twig' => '',
+            'child_theme.html.twig' => "{% extends 'parent_theme.html.twig' %}",
             'parent_theme/column/number.html.twig' => <<<'TWIG'
                 {% extends '@KreyuDataTable/column/number.html.twig' %}
 
@@ -269,16 +263,43 @@ class DataTableRendererTest extends TestCase
         $this->assertSame('<s><span>Foo</span></s>', $this->normalizeHtml($textHtml));
     }
 
+    public function testGetTemplatePathsFollowsThemeExtendsChain(): void
+    {
+        $processedConfig = (new Processor())->processConfiguration(new Configuration(), [[
+            'column_template_paths' => [
+                'app_theme.html.twig' => ['app/column'],
+                '@KreyuDataTable/themes/bootstrap_5.html.twig' => ['app/bootstrap_5_column'],
+            ],
+        ]]);
+
+        /** @var array<string, list<string>> $columnTemplatePaths */
+        $columnTemplatePaths = $processedConfig['column_template_paths'];
+
+        $resolver = new ColumnTemplateResolver($columnTemplatePaths);
+
+        $environment = $this->createColumnEnvironment($this->createRenderer(), [
+            'app_theme.html.twig' => "{% extends '@KreyuDataTable/themes/tabler.html.twig' %}",
+        ]);
+
+        $this->assertSame(
+            [
+                'app/column',
+                '@KreyuDataTable/themes/tabler/column',
+                'app/bootstrap_5_column',
+                '@KreyuDataTable/themes/bootstrap_5/column',
+            ],
+            $resolver->getTemplatePaths($environment, ['app_theme.html.twig']),
+        );
+    }
+
     public function testRenderColumnValueKeepsTemplateNamedLikeThemedBundleTemplate(): void
     {
-        $renderer = $this->createRenderer();
+        $renderer = $this->createRenderer([
+            'theme.html.twig' => ['theme/column'],
+        ]);
 
         $environment = $this->createColumnEnvironment($renderer, [
-            'theme.html.twig' => <<<'TWIG'
-                {% block column_template_paths %}
-                    theme/column
-                {% endblock %}
-                TWIG,
+            'theme.html.twig' => '',
             'theme/column/number.html.twig' => <<<'TWIG'
                 {% extends '@KreyuDataTable/column/number.html.twig' %}
 
@@ -307,8 +328,10 @@ class DataTableRendererTest extends TestCase
     }
 
     #[DataProvider('provideRemovedColumnBlocks')]
-    public function testRenderColumnValueThrowsOnThemeWithRemovedColumnBlock(string $blockName, string $target): void
-    {
+    public function testRenderColumnValueThrowsOnThemeWithRemovedColumnBlock(
+        string $blockName,
+        string $instruction,
+    ): void {
         $renderer = $this->createRenderer();
 
         $environment = $this->createColumnEnvironment($renderer, [
@@ -323,9 +346,9 @@ class DataTableRendererTest extends TestCase
             '/^%s$/',
             preg_quote(
                 sprintf(
-                    'The data table theme "theme.html.twig" defines the "%s" block, which data tables no longer render. Move its markup to %s.',
+                    'Data table theme "theme.html.twig" defines block "%s", which data tables no longer render. %s',
                     $blockName,
-                    $target,
+                    $instruction,
                 ),
                 delimiter: '/',
             ),
@@ -341,22 +364,30 @@ class DataTableRendererTest extends TestCase
     {
         yield 'value' => [
             'kreyu_data_table_column_value',
-            'the "value" block of the column templates in a directory listed in the "column_template_paths" block of the theme',
+            'Move its markup to block "value" of the column templates, in a directory listed for the theme in "kreyu_data_table.column_template_paths".',
         ];
 
         yield 'header' => [
             'kreyu_data_table_column_header',
-            'the "column_header" block of the theme',
+            'Move its markup to the theme\'s "column_header" block.',
+        ];
+
+        yield 'template paths' => [
+            'column_template_paths',
+            'Move its directories to "kreyu_data_table.column_template_paths", under the theme template name.',
         ];
     }
 
-    private function createRenderer(): DataTableRenderer
+    /**
+     * @param array<string, list<string>> $columnTemplatePaths
+     */
+    private function createRenderer(array $columnTemplatePaths = []): DataTableRenderer
     {
         return new DataTableRenderer(
             $this->createStub(ColumnSortUrlGeneratorInterface::class),
             $this->createStub(FilterClearUrlGeneratorInterface::class),
             $this->createStub(PaginationUrlGeneratorInterface::class),
-            new ColumnTemplateResolver(),
+            new ColumnTemplateResolver($columnTemplatePaths),
         );
     }
 

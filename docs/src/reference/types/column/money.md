@@ -63,7 +63,7 @@ In this case, if the price field is set to 9950, then the value 99.5 will actual
 
 ## Inherited options
 
-The parent [`NumberColumnType`](number.md) defines `use_intl_formatter` and `intl_formatter_options`.
+[`NumberColumnType`](number.md), the parent type, defines `use_intl_formatter` and `intl_formatter_options`.
 
 ### `use_intl_formatter`
 

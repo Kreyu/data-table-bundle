@@ -188,7 +188,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->columns)) {
-            throw new InvalidArgumentException(sprintf('The column with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Column "%s" does not exist.', $name));
         }
 
         return $this->columns[$name] ?? $this->resolveColumn($name);
@@ -247,7 +247,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->filters)) {
-            throw new InvalidArgumentException(sprintf('The filter with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Filter "%s" does not exist.', $name));
         }
 
         return $this->filters[$name] ?? $this->resolveFilter($name);
@@ -338,7 +338,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->actions)) {
-            throw new InvalidArgumentException(sprintf('The action with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Action "%s" does not exist.', $name));
         }
 
         return $this->actions[$name] ?? $this->resolveAction($name);
@@ -397,7 +397,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->batchActions)) {
-            throw new InvalidArgumentException(sprintf('The batch action with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Batch action "%s" does not exist.', $name));
         }
 
         return $this->batchActions[$name] ?? $this->resolveBatchAction($name);
@@ -479,7 +479,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->rowActions)) {
-            throw new InvalidArgumentException(sprintf('The row action with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Row action "%s" does not exist.', $name));
         }
 
         return $this->rowActions[$name] ?? $this->resolveRowAction($name);
@@ -561,7 +561,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if (!array_key_exists($name, $this->exporters)) {
-            throw new InvalidArgumentException(sprintf('The exporter with the name "%s" does not exist.', $name));
+            throw new InvalidArgumentException(sprintf('Exporter "%s" does not exist.', $name));
         }
 
         return $this->exporters[$name] ?? $this->resolveExporter($name);
@@ -617,7 +617,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
 
         if (null === $this->query) {
             throw new BadMethodCallException(sprintf(
-                'Unable to create data table without a query. Use the "%s::setQuery()" method to set a query.',
+                'Unable to create a data table without a query. Call "%s::setQuery()" first.',
                 $this::class,
             ));
         }
@@ -738,7 +738,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
 
             if ($isSearchFilter) {
                 throw new LogicException(sprintf(
-                    'The column "%s" uses the search filter "%s" as its header filter. Search filters render in the search bar; add it with "addFilter()" instead.',
+                    'Column "%s" uses search filter "%s" as its header filter. Search filters render in the search bar; add it with "addFilter()" instead.',
                     $name,
                     $filterType,
                 ));
@@ -757,7 +757,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
 
             if ($hasSameNamedFilter) {
                 throw new LogicException(sprintf(
-                    'The column "%1$s" has a header filter, but a filter named "%1$s" already exists. Remove either the "filter" column option or the "%1$s" filter.',
+                    'Column "%1$s" has a header filter, but filter "%1$s" already exists. Remove the column\'s "filter" option or the "%1$s" filter.',
                     $name,
                 ));
             }

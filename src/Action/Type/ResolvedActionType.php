@@ -74,7 +74,7 @@ class ResolvedActionType implements ResolvedActionTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'An error has occurred resolving the options of the action "%s": %s',
+                    'Resolving options of action "%s" failed: %s',
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),

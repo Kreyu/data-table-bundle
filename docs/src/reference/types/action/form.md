@@ -49,7 +49,7 @@ $builder
 - **type**: `array` or `\Closure`
 - **default**: `[]`
 
-An array of attributes used to render the form submit button.
+Attributes used to render the form submit button.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -71,7 +71,7 @@ $builder
 Adds a hidden `_token` field with a CSRF token for this id.
 
 ::: warning
-Set `method` to anything but `GET`. A `GET` form would send the token in the URL, so the action throws a `LogicException`.
+Set `method` to anything but `GET`. With `GET`, the form would send the token in the URL, so the action throws a `LogicException`.
 :::
 
 Requires `symfony/security-csrf` and `framework.csrf_protection` enabled:

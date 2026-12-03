@@ -3,7 +3,7 @@
 **Document type:** Implementation
 **Source pinned to:** commit `2ace2d9`, version `0.17`
 
-The `ProxyQuery` abstraction is the seam between the data table and any data source. Pagination and
+`ProxyQuery` is the seam between the data table and any data source. Pagination and
 sorting are specified here because they are applied **through** that seam.
 
 ## 1. ProxyQuery abstraction
@@ -17,9 +17,9 @@ getResult(): ResultSetInterface;
 ```
 
 Filtering is **not** here — filters apply themselves via handlers (see [filters.md](filters.md) §2).
-Each data source implements this interface; the right one is chosen by the first
+Each data source implements this interface; the first
 `ProxyQueryFactoryInterface` (`src/Query/ProxyQueryFactoryInterface.php`) whose `supports($data)`
-returns true (`src/DataTableFactory.php:36-42`), in registration order (Doctrine before array, so a
+returns true picks one (`src/DataTableFactory.php:36-42`), in registration order (Doctrine before array, so a
 `QueryBuilder` is not mistaken for an array).
 
 | Source | ProxyQuery | Factory | `supports()` | Source |
@@ -70,7 +70,7 @@ Request: `HttpFoundationRequestHandler::paginate` skips entirely when no page pa
 
 **Problem (verified).** `Pagination` is instantiated in exactly one place — `new Pagination(...)` at
 `src/DataTable.php:681` — with no factory seam, and `SIDE_PAGE_LIMIT = 3` is a `public const`
-(`src/Pagination/Pagination.php:9`) used only by the view-window methods (`:64-74`). A user cannot adjust
+(`src/Pagination/Pagination.php:9`) used only by the view-window methods (`:64-74`). Users cannot adjust
 the window or substitute their own `Pagination` without forking `createPagination`.
 
 **Design.** New types under `src/Pagination/`:
@@ -93,8 +93,8 @@ final class PaginationFactory implements PaginationFactoryInterface { /* returns
   **propagate** — `DataTable::createPagination` depends on the throw to reset to page 1 (`:687-695`).
 - `Pagination::__construct` gains one **optional, trailing** param `int $visiblePagesRange = self::SIDE_PAGE_LIMIT`;
   the two window methods read `$this->visiblePagesRange`. The const is retained, so all existing call
-  sites and constant-readers are unaffected (BC-safe for construction + the constant; a subclass that
-  overrides the window methods is unaffected unless it opts to read the new property). `PaginationInterface`
+  sites and constant-readers are unaffected (BC-safe for construction + the constant; subclasses that
+  override the window methods are unaffected unless they opt to read the new property). `PaginationInterface`
   is untouched — the range stays a view-window detail.
 - `DataTable::createPagination` (`:676-696`) delegates:
   `$factory = $this->config->getPaginationFactory() ?? new PaginationFactory();` then

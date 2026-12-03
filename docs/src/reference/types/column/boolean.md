@@ -4,7 +4,7 @@
 
 # BooleanColumnType
 
-The [`BooleanColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/BooleanColumnType.php) represents a column with value displayed as a "yes" or "no".
+[`BooleanColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/BooleanColumnType.php) represents a column with value displayed as a "yes" or "no".
 
 ## Options
 

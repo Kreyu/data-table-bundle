@@ -45,7 +45,7 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
     ) {
         if (!class_exists(ClassStub::class)) {
             throw new \LogicException(sprintf(
-                'The VarDumper component is needed for using the "%s" class. Install symfony/var-dumper version 3.4 or above.',
+                'Class "%s" needs the VarDumper component. Install "symfony/var-dumper" version 3.4 or above.',
                 __CLASS__,
             ));
         }

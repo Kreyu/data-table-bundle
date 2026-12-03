@@ -31,7 +31,7 @@ $builder->addRowAction('show', LinkActionType::class, [
 - **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'#'`
 
-A value used as an action link [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
+Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;

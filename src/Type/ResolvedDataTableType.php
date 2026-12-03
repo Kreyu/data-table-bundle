@@ -63,7 +63,7 @@ class ResolvedDataTableType implements ResolvedDataTableTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'An error has occurred resolving the options of the data table "%s": %s',
+                    'Resolving options of data table "%s" failed: %s',
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),

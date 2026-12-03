@@ -43,13 +43,13 @@ Pass a callable to compute the group value. It gets the row data:
 $resolver->setDefault('group_by', static fn (Product $product): string => $product->getCreatedAt()->format('Y-m'));
 ```
 
-::: warning A callable doesn't sort the query.
+::: warning Callables don't sort the query.
 Sort it so equal values sit next to each other, e.g. with [default sorting](sorting.md#default-sorting).
 :::
 
 ## How rows are grouped
 
-- **A new header starts whenever the value changes** from the previous row.
+- **The table starts a new header whenever the value changes** from the previous row.
 - Values are compared with `===`. Two `DateTime` objects with the same date and time are one group, even as separate objects.
 - Other objects are one group only when they're the same instance. Grouping by a value object (UUID, money)? Return a scalar from a `group_by` callable.
 - Each page starts with a header, even when its group began on the previous page.
@@ -57,7 +57,7 @@ Sort it so equal values sit next to each other, e.g. with [default sorting](sort
 
 ## How the header shows the value
 
-The built-in themes print the group label:
+Built-in themes print the group label:
 
 | Group value                                           | Header shows                                                |
 |-------------------------------------------------------|-------------------------------------------------------------|

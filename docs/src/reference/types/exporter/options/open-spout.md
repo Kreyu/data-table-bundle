@@ -3,30 +3,30 @@
 - **type**: `null`, `callable` or `OpenSpout\Common\Entity\Style\Style`
 - **default**: `null`
 
-Sets the style of the header row.
+Sets the header row's style.
 
 ### `header_cell_style`
 
 - **type**: `null`, `callable` or `OpenSpout\Common\Entity\Style\Style`
 - **default**: `null`
 
-Sets the style of each header cell.
+Sets each header cell's style.
 
 ### `value_row_style`
 
 - **type**: `null`, `callable` or `OpenSpout\Common\Entity\Style\Style`
 - **default**: `null`
 
-Sets the style of each value row.
+Sets each value row's style.
 
 ### `value_cell_style`
 
 - **type**: `null`, `callable` or `OpenSpout\Common\Entity\Style\Style`
 - **default**: `null`
 
-Sets the style of each value cell.
+Sets each value cell's style.
 
-A callable picks the style per row or cell. It gets the row or cell view and the exporter options, and returns a `Style` or `null`.
+Pass a callable to pick the style per row or cell. It gets the row or cell view and the exporter options, and returns a `Style` or `null`.
 `null` writes the row or cell without a style.
 
 ```php

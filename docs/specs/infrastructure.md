@@ -54,8 +54,8 @@ provider to token-storage (if `TokenStorageInterface` exists).
 `data_table_value_row`, `data_table_column_{label,header,value}`, `data_table_action`,
 `data_table_pagination`, `data_table_{filters,personalization,export}_form` — plus URL helpers
 `data_table_{filter_clear,column_sort,pagination}_url`, and the core `data_table_theme_block`
-(`:36-79`). The `{% data_table_theme %}` tag is parsed by `DataTableThemeTokenParser`/
-`DataTableThemeNode`.
+(`:36-79`). `DataTableThemeTokenParser`/`DataTableThemeNode` parse the
+`{% data_table_theme %}` tag.
 
 **Theme resolution** (`renderThemeBlock`, `:389-408`): themes are iterated in **reverse** (last theme
 wins); for each, the first block matching the view's block-prefix hierarchy
@@ -63,7 +63,7 @@ wins); for each, the first block matching the view's block-prefix hierarchy
 
 ### Built-in themes (`src/Resources/views/themes/`)
 `base`, `bootstrap_5`, `tabler`, and icon variants `icons_{webfont,ux}`,
-`bootstrap_icons_{webfont,ux}`, `tabler_icons_{webfont,ux}`. The base theme defines the
+`bootstrap_icons_{webfont,ux}`, `tabler_icons_{webfont,ux}`. `base` defines the
 `kreyu_data_table*` block structure (wrapper, action bar, table head/body, results / no-results) and
 wires the Stimulus `state` and `batch` controllers.
 

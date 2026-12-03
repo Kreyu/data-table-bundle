@@ -98,7 +98,7 @@ $builder
 If the worksheet you are exporting contains numbers with decimal separators,
 then you should think about what characters you want to use for those before doing the export.
 
-With `null`, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
+With `null`, PhpSpreadsheet picks the character from the server's locale settings.
 But to avoid problems, it is recommended to set the character explicitly.
 The setting applies to this export only.
 
@@ -110,7 +110,7 @@ The setting applies to this export only.
 If the worksheet you are exporting contains numbers with thousands separators,
 then you should think about what characters you want to use for those before doing the export.
 
-With `null`, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
+With `null`, PhpSpreadsheet picks the character from the server's locale settings.
 But to avoid problems, it is recommended to set the character explicitly.
 The setting applies to this export only.
 

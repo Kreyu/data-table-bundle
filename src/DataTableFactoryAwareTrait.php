@@ -27,7 +27,7 @@ trait DataTableFactoryAwareTrait
     {
         if (null === $this->dataTableFactory) {
             throw new LogicException(sprintf(
-                'You cannot use the "%s" method on controller without data table factory.',
+                'You cannot use "%s()" on a controller without a data table factory.',
                 __METHOD__,
             ));
         }
@@ -47,7 +47,7 @@ trait DataTableFactoryAwareTrait
     ): DataTableInterface {
         if (null === $this->dataTableFactory) {
             throw new LogicException(sprintf(
-                'You cannot use the "%s" method on controller without data table factory.',
+                'You cannot use "%s()" on a controller without a data table factory.',
                 __METHOD__,
             ));
         }
@@ -62,7 +62,7 @@ trait DataTableFactoryAwareTrait
     {
         if (null === $this->dataTableFactory) {
             throw new LogicException(sprintf(
-                'You cannot use the "%s" method on controller without data table factory.',
+                'You cannot use "%s()" on a controller without a data table factory.',
                 __METHOD__,
             ));
         }
@@ -80,7 +80,7 @@ trait DataTableFactoryAwareTrait
     ): DataTableBuilderInterface {
         if (null === $this->dataTableFactory) {
             throw new LogicException(sprintf(
-                'You cannot use the "%s" method on controller without data table factory.',
+                'You cannot use "%s()" on a controller without a data table factory.',
                 __METHOD__,
             ));
         }

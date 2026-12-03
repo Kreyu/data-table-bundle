@@ -301,14 +301,14 @@ class ProductController extends AbstractController
 ```
 :::
 
-A per-page value from the request that isn't one of the choices falls back to the default per-page limit.
+Per-page values from the request that aren't one of the choices fall back to the default per-page limit.
 
-Setting the `per_page_choices` to an empty array will hide the per-page select field and accept any per-page value from the request.
+Setting `per_page_choices` to an empty array hides the per-page select field and accepts any per-page value from the request.
 
 ## Configuring the visible page range
 
 The pagination controls show a window of page numbers around the current page.
-The `page_visible_range` option controls how many page numbers are shown on **each side** of the current
+`page_visible_range` controls how many page numbers are shown on **each side** of the current
 page — the default of `3` shows up to 7 numbers (current ± 3), shifting to stay within range near the
 first and last page.
 
@@ -414,7 +414,7 @@ Do not catch `CurrentPageOutOfRangeException` inside the factory — the data ta
 thrown to reset an out-of-range page back to the first one.
 :::
 
-To swap the factory for a single data table type (or specific data table), set the `pagination_factory`
+To swap the factory for a single data table type (or a specific data table), set the `pagination_factory`
 option to your service instead of decorating the default:
 
 ```php

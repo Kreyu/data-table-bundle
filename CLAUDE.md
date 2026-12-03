@@ -32,7 +32,7 @@ make matrix     # PHPUnit on PHP 8.1–8.5 × lowest/highest deps
 
 Mago runs without baselines and must report zero issues. It checks against PHP 8.5 dependencies, so run `make quality` after `make install PHP_VERSION=8.5`.
 
-A change is done when `make test` and `make quality` pass.
+You're done when `make test` and `make quality` pass.
 
 ## Rules
 

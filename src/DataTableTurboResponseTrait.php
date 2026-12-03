@@ -24,7 +24,7 @@ trait DataTableTurboResponseTrait
     ): Response {
         if ($this->twig === null) {
             throw new LogicException(sprintf(
-                'You cannot use the "%s::createDataTableTurboResponse()" method on controller without Twig.',
+                'You cannot use "%s::createDataTableTurboResponse()" on a controller without Twig.',
                 static::class,
             ));
         }

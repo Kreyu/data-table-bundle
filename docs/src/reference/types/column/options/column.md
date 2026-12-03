@@ -35,7 +35,7 @@ When value equals `null`, a sentence cased column name is used as a label, for e
 
 Sets the translation domain used when translating the column header.  
 Setting the option to `false` disables its translation.
-When the option is `null`, the column uses the data table's `translation_domain` option.
+If `null`, the column uses the data table's `translation_domain` option.
 
 ### `header_translation_parameters`
 
@@ -73,7 +73,7 @@ For more details, see [translating column values](../../../../docs/components/co
 
 Sets the translation domain used when translating the column value.  
 Setting the option to `false` disables its translation.
-When the option is `null`, the column uses the data table's `translation_domain` option.
+If `null`, the column uses the data table's `translation_domain` option.
 
 ### `value_translation_parameters`
 
@@ -95,7 +95,7 @@ $builder->addColumn('firstName', options: [
 ]);
 ```
 
-The `ColumnValueView` gets the array that the callable returns.
+`ColumnValueView` gets the array the callable returns.
 
 ### `property_path`
 
@@ -103,7 +103,7 @@ The `ColumnValueView` gets the array that the callable returns.
 - **default**: `{{ defaults.property_path }}`
 
 Sets the property path used by the [PropertyAccessor](https://symfony.com/doc/current/components/property_access.html) to retrieve column value of each row.  
-Setting the option to `false` disables property accessor. The column then gets the whole row data.
+`false` disables the property accessor. The column then gets the whole row data.
 
 ```php
 $builder
@@ -128,7 +128,7 @@ Sets the property accessor that reads the [`property_path`](#property-path) from
 - **default**: `null`
 
 When provided, this callable will be invoked to read the value from the underlying object that will be used within the column.
-This disables the usage of the [PropertyAccessor](https://symfony.com/doc/current/components/property_access.html), described in the [property_path](#property-path) option.
+This disables the [PropertyAccessor](https://symfony.com/doc/current/components/property_access.html), described in the [property_path](#property-path) option.
 
 ```php
 $builder
@@ -200,9 +200,9 @@ $builder
 ;
 ```
 
-The `value` block gets the [column value variables](../../../twig.md#column-value-variables), and the `header` block gets the [column header variables](../../../twig.md#column-header-variables).
+Its `value` block gets the [column value variables](../../../twig.md#column-value-variables), and its `header` block gets the [column header variables](../../../twig.md#column-header-variables).
 
-> A theme replaces a template with its copy in one of its [`column_template_paths`](../../../twig.md#column-template-paths) directories.
+> Themes replace a template with their copy in one of their [`column_template_paths`](../../../configuration.md#column-template-paths) directories.
 > The copy of `@KreyuDataTable/column/number.html.twig` is `<directory>/number.html.twig`. The copy of `data_table/column/quantity.html.twig` is `<directory>/data_table/column/quantity.html.twig`.
 > For example, `bootstrap_5` right-aligns numbers with its own `number.html.twig`.
 > To keep that, extend `@KreyuDataTable/themes/bootstrap_5/column/number.html.twig` instead.
@@ -280,7 +280,7 @@ $builder
 - **type**: `array` or `callable`
 - **default**: `[]`
 
-If you want to add extra attributes to an HTML column value representation (the element inside `<td>`) you can use the attr option.
+To add extra attributes to the column value's HTML element (the element inside `<td>`), use the `attr` option.
 To set attributes on the `<td>` itself, use [`value_cell_attr`](#value-cell-attr).
 It's an associative array with HTML attributes as keys.
 This can be useful when you need to set a custom class for a column:
@@ -326,7 +326,7 @@ $builder
 ;
 ```
 
-A `callable` gets the value and the row data:
+If you pass a `callable`, it gets the value and the row data:
 
 ```php
 $builder
@@ -347,7 +347,7 @@ Columns are rendered in the same order as they are included in the data table.
 This option changes the column rendering priority, allowing you to display columns earlier or later than their original order.
 
 The higher this priority, the earlier the column will be rendered.
-Priority can also be negative and columns with the same priority will keep their original order.
+Priority can also be negative. Columns with the same priority keep their original order.
 
 **Note**: column priority can be changed by the [personalization feature](../../../../docs/features/personalization.md).
 

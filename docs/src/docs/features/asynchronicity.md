@@ -89,8 +89,8 @@ Notes:
 
 ## Deferred (lazy) loading
 
-By default, a data table queries its data while the page is being rendered. For slow data sources — or
-pages with several tables — you can **defer** the data loading: the page renders immediately with a
+By default, data tables query their data while the page renders. For slow data sources — or
+pages with several tables — you can **defer** data loading: the page renders immediately with a
 loading placeholder, and the table data is fetched and rendered **after** the page has loaded.
 
 Enable it with the `async` option:
@@ -168,12 +168,12 @@ if (!$dataTable->isDeferred()) {
 
 ### Controlling when the data is fetched
 
-The `async_loading` option controls **when** Turbo fetches the deferred data:
+`async_loading` controls **when** Turbo fetches the deferred data:
 
 - `lazy` (default): the data is fetched when the table scrolls into view.
 - `eager`: the data is fetched immediately after the page loads.
 
-The option takes the string or a case of the `Kreyu\Bundle\DataTableBundle\AsyncLoading` enum: `AsyncLoading::Lazy` or `AsyncLoading::Eager`.
+It takes a string or a case of the `Kreyu\Bundle\DataTableBundle\AsyncLoading` enum: `AsyncLoading::Lazy` or `AsyncLoading::Eager`.
 
 ::: code-group
 ```yaml [Globally (YAML)]
@@ -212,15 +212,15 @@ $config->getAsyncLoading(); // AsyncLoading::Eager
 
 In `buildDataTable()`, the builder sets them with `setAsync(true)` and `setAsyncLoading(AsyncLoading::Eager)`.
 
-::: warning A `lazy` table inside an initially hidden element (e.g. a `display: none` container or an
-inactive tab) never enters the viewport, so it never loads. Use `async_loading: eager` for those, or
+::: warning `lazy` tables inside an initially hidden element (e.g. a `display: none` container or an
+inactive tab) never enter the viewport, so they never load. Use `async_loading: eager` for those, or
 trigger the load when the element is shown.
 :::
 
 ### Customizing the placeholder
 
-The placeholder is rendered by the `async_placeholder` theme block. The base theme renders a simple
-`<progress>` bar. The Bootstrap 5, Tabler, daisyUI and Tailwind themes render a spinner. Override the block in your own theme
+The `async_placeholder` theme block renders the placeholder. `base` renders a simple
+`<progress>` bar. Bootstrap 5, Tabler, daisyUI and Tailwind render a spinner. Override the block in your own theme
 to customize it:
 
 ```twig

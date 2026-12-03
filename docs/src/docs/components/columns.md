@@ -90,7 +90,7 @@ class PhoneNumberColumnType extends AbstractColumnType
 ::: tip
 If you take a look at the [`AbstractColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/AbstractColumnType.php),
 you'll see that `getParent()` method returns fully-qualified name of the [`ColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/ColumnType.php) type class.
-This is the type that defines all the basic options, such as `label`, `value_attr`, etc.
+This type defines all basic options, such as `label` and `value_attr`.
 :::
 
 ### Rendering the column type
@@ -134,7 +134,7 @@ class PhoneNumberColumnType extends AbstractColumnType
 }
 ```
 
-A phone number now renders as `<span>+420 123456789</span>`.
+Phone numbers now render as `<span>+420 123456789</span>`.
 
 ::: tip
 Extend the parent type's template and call <code v-pre>{{ parent() }}</code>, so your column keeps the parent's markup and attributes.

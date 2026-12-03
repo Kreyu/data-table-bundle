@@ -15,14 +15,14 @@ bundle to enable.
 ## §Bridge architecture (shared pattern)
 
 All bridges follow the same integration shape, so adding one (e.g. Elasticsearch) is mechanical:
-1. **Library-optional:** a bridge's root/base type checks the library is present
+1. **Library-optional:** each bridge's root/base type checks the library is present
    (`class_exists`/`interface_exists`) and throws `LogicException` if not — the type still exists in
    the container but fails fast when used without its dependency.
 2. **Registered like any type:** bridge types are defined and tagged in
    `src/Resources/config/{filtration,exporter,core}.php`; data-source bridges add a
    `ProxyQueryFactoryInterface` tagged `kreyu_data_table.proxy_query.factory` (see §Registration).
-3. **Resolved through the same registry** as core types ([type-system.md](type-system.md)) — a bridge
-   type's `getParent()` points at the bridge's own root type, which parents the core root type.
+3. **Resolved through the same registry** as core types ([type-system.md](type-system.md)) — bridge
+   types point `getParent()` at their bridge's own root type, which parents the core root type.
 
 ## §Doctrine — ORM data source & filters
 
@@ -61,8 +61,8 @@ requires a `DoctrineOrmProxyQueryInterface` (`UnexpectedTypeException` otherwise
 - `ParameterFactory`: unique param names `{filter}_{id}`; wraps wildcards (`%v%`, `v%`, `%v`) per
   string operator; handles Between's from/to.
 - Expression transformers (`ExpressionTransformerInterface`): `Lower`/`Upper`/`Trim` wrap both sides
-  in the DQL function; `Callback` runs a closure. Applied by the `ApplyExpressionTransformers`
-  subscriber in order trim → lower → upper → custom, driven by the filter's `trim`/`lower`/`upper`/
+  in the DQL function; `Callback` runs a closure. The `ApplyExpressionTransformers`
+  subscriber applies them in order trim → lower → upper → custom, driven by the filter's `trim`/`lower`/`upper`/
   `expression_transformers` options.
 
 ### Doctrine filter types

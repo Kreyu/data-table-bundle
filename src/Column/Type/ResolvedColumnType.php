@@ -60,7 +60,7 @@ class ResolvedColumnType implements ResolvedColumnTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'An error has occurred resolving the options of the column "%s": %s',
+                    'Resolving options of column "%s" failed: %s',
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),

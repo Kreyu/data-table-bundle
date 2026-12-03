@@ -1,8 +1,8 @@
 # Exporting
 
-The data tables can be _exported_, with use of the [exporters](../components/exporters.md).
+Data tables can be _exported_ with [exporters](../components/exporters.md).
 
-::: warning The OpenSpout exporters need OpenSpout 4
+::: warning OpenSpout exporters need OpenSpout 4
 Install it with `composer require openspout/openspout:^4.23`.
 OpenSpout 5 isn't supported, so Composer refuses to install it next to this bundle.
 :::
@@ -253,7 +253,7 @@ class ProductController extends AbstractController
 
 ## Building on a built-in exporter
 
-An exporter type without its own `export()` method uses the export of its parent type.
+If your exporter type has no `export()` method, it uses its parent type's export.
 Return a built-in type from `getParent()` and change only what you need, for example the default options:
 
 ```php
@@ -354,7 +354,7 @@ Can be used to change or replace the exported file, e.g. to pack it into a ZIP a
 **See**: [`DataTableEvents::POST_EXPORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
 :::
 
-The `PRE_EXPORT` event is an instance of the [`DataTableExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableExportEvent.php):
+`PRE_EXPORT` dispatches a [`DataTableExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableExportEvent.php):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
@@ -372,7 +372,7 @@ class DataTableExportListener
 }
 ```
 
-The `POST_EXPORT` event is an instance of the [`DataTablePostExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTablePostExportEvent.php).
+`POST_EXPORT` dispatches a [`DataTablePostExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTablePostExportEvent.php).
 Read the file with `getExportFile()` and pass the new one to `setExportFile()`.
 The data table returns the file from the event.
 For example, to pack every export into a ZIP archive:

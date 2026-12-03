@@ -859,7 +859,7 @@ class DataTable implements DataTableInterface
     {
         if (null === ($requestHandler = $this->config->getRequestHandler())) {
             throw new RuntimeException(
-                'The "handleRequest" method cannot be used on data tables without configured request handler.',
+                'You cannot use "handleRequest()" on a data table without a request handler.',
             );
         }
 

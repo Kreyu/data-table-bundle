@@ -73,7 +73,7 @@ class DataTableFactoryAwareTraitTest extends TestCase
     public function testExecutingMethodsWithoutFactoryThrows(string $method, \Closure $execute)
     {
         $this->expectExceptionObject(new LogicException(sprintf(
-            'You cannot use the "%s" method on controller without data table factory.',
+            'You cannot use "%s()" on a controller without a data table factory.',
             DataTableFactoryAwareTrait::class.'::'.$method,
         )));
 

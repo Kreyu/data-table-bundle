@@ -17,8 +17,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel;
 
 /**
- * Minimal real kernel that boots FrameworkBundle, TwigBundle and the data table
- * bundle to verify the bundle's DI wiring compiles under the resolved Symfony.
+ * Minimal kernel that boots FrameworkBundle, TwigBundle and KreyuDataTableBundle
+ * to check that the bundle's DI wiring compiles under the resolved Symfony version.
  */
 final class DataTableTestKernel extends Kernel
 {

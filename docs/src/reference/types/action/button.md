@@ -5,7 +5,7 @@
 
 # ButtonActionType
 
-The [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php) represents an action rendered as a link styled as a button.
+[`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php) represents an action rendered as a link styled as a button.
 Its parent is [`LinkActionType`](link.md).
 
 ## Prefetching
@@ -38,7 +38,7 @@ From [`LinkActionType`](link.md):
 - **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'#'`
 
-A value used as an action link [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
+Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
 
 ```php #
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;

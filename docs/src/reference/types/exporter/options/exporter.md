@@ -10,9 +10,9 @@ Determines whether the exporter should add headers to the output file.
 - **type**: `bool`
 - **default**: `false`
 
-A value that starts with `=` is written as plain text. Set this option to `true` to write it as a formula.
+Values that start with `=` are written as plain text. Set this option to `true` to write them as formulas.
 
-CSV has no text cells, so the CSV exporters put a single quote in front of such a value: `=1+1` becomes `'=1+1`.
+CSV has no text cells, so CSV exporters put a single quote in front of such values: `=1+1` becomes `'=1+1`.
 They do the same for text that starts with `+`, `-`, `@`, a tab or a carriage return, since spreadsheet apps can run those as formulas too: `@SUM(A1)` becomes `'@SUM(A1)`.
 Numbers such as `-12.50` stay as they are.
 The spreadsheet app then opens the value as text and doesn't run it.
@@ -21,9 +21,9 @@ The spreadsheet app then opens the value as text and doesn't run it.
 With `true`, text typed by your users can run as a formula when someone opens the exported file.
 :::
 
-With `true`, the PhpSpreadsheet exporters also calculate each formula and save its result in the file. That can be slow on large exports.
+With `true`, PhpSpreadsheet exporters also calculate each formula and save its result in the file. That can be slow on large exports.
 The PhpSpreadsheet CSV exporter writes only the result: `=1+1` becomes `2`.
-The OpenSpout exporters write the formula without a result, and the spreadsheet app calculates it when the file is opened.
+OpenSpout exporters write the formula without a result, and the spreadsheet app calculates it when the file is opened.
 
 The callback exporter ignores this option.
 

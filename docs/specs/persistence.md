@@ -24,7 +24,7 @@ Storage key = `urlencode(table name + context prefix + subject identifier)`
 `CacheInterface`, one instance per context (prefix). When the cache is `TagAwareCacheInterface`,
 items are tagged `kreyu_data_table_persistence_<subjectId>` so `CachePersistenceClearer` can
 invalidate all of a subject's state at once; non-tag-aware caches degrade gracefully. The default
-cache pool `kreyu_data_table.persistence.cache.default` is a tagged filesystem pool registered in
+cache pool, `kreyu_data_table.persistence.cache.default`, is a tagged filesystem pool registered in
 `prepend()` ([infrastructure.md](infrastructure.md) §DI).
 
 ## 3. Subject (the "per user" key)
@@ -46,7 +46,7 @@ Each context can use a **different** provider (`DataTable::getPersistenceSubject
 - **Read:** `initialize()` calls `getInitial{Pagination,Sorting,Filtration,Personalization}Data`;
   when persistence is enabled and adapter+provider are configured, each reads from the adapter, else
   uses the config default, else an empty value (`src/DataTable.php:130-157`, `898-961`). The applied
-  operation passes `persistence:false` to avoid writing back what was just read.
+  operation passes `persistence:false` so it doesn't write back what it read.
 - **Write:** each `paginate`/`sort`/`filter`/`personalize` writes via `setPersistenceData` when
   `persistence:true` and the context's persistence is enabled
   (`src/DataTable.php:526,555,590,615,985-995`).

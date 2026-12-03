@@ -10,7 +10,7 @@
 
 ## 1. What this bundle is
 
-`kreyu/data-table-bundle` streamlines building data tables in Symfony applications. A data table is
+`kreyu/data-table-bundle` helps you build data tables in Symfony applications. Data tables are
 defined with a **type class** (exactly as Symfony forms are), then created, hydrated from a data
 source, sorted/filtered/paginated/personalized, rendered with Twig, and optionally exported.
 

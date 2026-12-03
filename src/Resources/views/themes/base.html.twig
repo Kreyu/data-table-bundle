@@ -461,8 +461,8 @@
     {% set form_parameters = {} %}
 
     {#
-        Changing the "per page" parameter automatically changes page to the first one.
-        You can disable this behavior by in your own theme that extends this one, for example:
+        Changing the "per page" parameter goes back to the first page.
+        To turn this off, override the block in your own theme that extends this one:
 
         {% block pagination_per_page_form %}
             {% with { should_reset_to_first_page: false } %}
@@ -578,8 +578,8 @@
     {% endif %}
 
     {#
-        Submitting a filtration form should keep current "per page" and change current page to the first one.
-        You can disable this behavior by in your own theme that extends this one, for example:
+        Submitting the filtration form keeps the current "per page" and goes back to the first page.
+        To turn this off, override the block in your own theme that extends this one:
 
         {% block kreyu_data_table_filters_form %}
             {% with { should_reset_to_first_page: false, should_keep_per_page: false } %}
@@ -873,8 +873,6 @@
         <span>{{- label -}}</span>
     {% endif %}
 {% endblock %}
-
-{% block column_template_paths '' %}
 
 {# Action type templates #}
 

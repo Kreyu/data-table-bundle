@@ -34,7 +34,7 @@ What the URL should return depends on the theme:
 > }
 > ```
 >
-> The `bootstrap-modal` controller is deprecated. Only themes that copied the old Bootstrap 5 `action_modal_control` block still use it.
+> `bootstrap-modal` is deprecated. Only themes that copied the old Bootstrap 5 `action_modal_control` block still use it.
 
 ## Options
 
@@ -43,7 +43,7 @@ What the URL should return depends on the theme:
 - **type**: `null`, `string` or `\Closure` (if using as a row action)
 - **default**: `null`
 
-A URL to load the modal contents from. Can be used instead of [`route`](#route) and [`route_params`](#route-params) options,
+URL to load the modal contents from. Can be used instead of [`route`](#route) and [`route_params`](#route-params) options,
 so in most cases this would require to inject the URL generator service:
 
 ```php
@@ -80,7 +80,7 @@ $builder
 - **type**: `null`, `string` or `\Closure` (if using as a row action)
 - **default**: `null`
 
-A route name to generate the URL from. Can be used instead of [`href`](#href) option.
+Route name to generate the URL from. Can be used instead of [`href`](#href) option.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
@@ -112,7 +112,7 @@ $builder
 - **type**: `array` or `\Closure` (if using as a row action)
 - **default**: `[]`
 
-A route params passed to the route provided in [`route`](#route) option. Can be used instead of [`href`](#href) option.
+Route parameters passed to the route set in the [`route`](#route) option. Can be used instead of [`href`](#href) option.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;

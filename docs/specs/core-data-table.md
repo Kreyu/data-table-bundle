@@ -15,12 +15,12 @@ handling, lifecycle events, and parameter naming. The shared type machinery is i
 | Assemble | `DataTableBuilder::getDataTable` | auto-add batch checkbox / actions column / search filter; resolve all components; build `DataTable` with a clone of the query | `src/DataTableBuilder.php:718-779` |
 | Initialize | `DataTable::initialize` | apply persisted/default pagination → sorting → filtration → personalization (all with `persistence:false`); fire `PRE/POST_INITIALIZE` | `src/DataTable.php:130-157` |
 | Handle request | `DataTable::handleRequest` | delegate to the configured `RequestHandlerInterface` | `src/DataTable.php:830-837` |
-| Build view | `DataTable::createView` | ensure initialized, `type->buildView()` | `src/DataTable.php:839-852` |
+| Build view | `DataTable::createView` | initialize if needed, `type->buildView()` | `src/DataTable.php:839-852` |
 | Export | `DataTable::export` | clone table, optionally re-paginate to all, pick exporter, write file | `src/DataTable.php:623-655` |
 
 `getDataTable()` requires a query — it throws `BadMethodCallException` if none was set
 (`src/DataTableBuilder.php:725`). `__clone()` deep-clones config and query
-(`src/DataTable.php:124-128`); the original unfiltered query is retained as `originalQuery`
+(`src/DataTable.php:124-128`); `originalQuery` keeps the unfiltered query
 (`src/DataTable.php:121`) so filtering can reset to it.
 
 ## 2. Public contract (`DataTableInterface`, `src/DataTableInterface.php:30-222`)
@@ -56,7 +56,7 @@ a Symfony `Request` (else `UnexpectedTypeException`) and processes, **in this fi
 filter → sort → personalize → paginate → export → turbo
 ```
 
-- **filter / personalize / export** build the respective form, read the parameter from query **then**
+- **filter / personalize / export** build their form, read the parameter from query **then**
   POST (`getRequestParameter`, `:134-145`), submit, and on valid submission call the matching data
   table operation (`:43-58`, `:100-115`, `:117-132`).
 - **sort** reads the nested `[sort_<name>]` array via PropertyAccessor and applies
@@ -69,8 +69,8 @@ filter → sort → personalize → paginate → export → turbo
 ### Parameter naming
 Parameter names are `"{prefix}_{tableName}"` (`getParameterName`,
 `src/DataTableConfigBuilder.php:870-873`). Prefixes (`src/DataTableConfigInterface.php:25-30`):
-`page`, `limit` (per-page), `sort`, `filter`, `personalization`, `export`. E.g. a table named
-`product` paginates on `?page_product=2&limit_product=50`.
+`page`, `limit` (per-page), `sort`, `filter`, `personalization`, `export`. For a table named
+`product`, pagination uses `?page_product=2&limit_product=50`.
 
 ## 4. Views
 
@@ -89,8 +89,8 @@ views, and the filtration/personalization/export form views (each only when its 
 
 ## 5. Events
 
-Fired around each operation (`src/Event/DataTableEvents.php`); each event carries the data table and
-the mutable operation payload, so listeners can rewrite it before it is applied.
+Events fire around each operation (`src/Event/DataTableEvents.php`); each carries the data table and
+the operation's mutable payload, so listeners can rewrite it before it's applied.
 
 | Event pair | Operation | Payload event |
 |------------|-----------|---------------|
@@ -113,7 +113,7 @@ filters never stack across requests (`src/DataTable.php:535-597`).
 ## Assumptions
 | Assumption | If wrong, then… |
 |------------|-----------------|
-| `HttpFoundationRequestHandler` is the only request handler shipped. Verified at pinned commit. | A second handler would need its own ordering documented. |
+| `HttpFoundationRequestHandler` is the only request handler shipped. Verified at pinned commit. | If you add a second handler, document its ordering too. |
 
 ## Anti-Patterns (DO NOT)
 | Don't | Do instead | Why |

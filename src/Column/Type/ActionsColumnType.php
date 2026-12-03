@@ -75,9 +75,9 @@ final class ActionsColumnType extends AbstractColumnType
                         ->setAllowedTypes('type', ['string'])
                         ->setAllowedTypes('type_options', ['array'])
                         ->setAllowedTypes('visible', ['bool', 'callable'])
-                        ->setInfo('type', 'A fully-qualified class name of the action type.')
-                        ->setInfo('type_options', 'An array of options passed to the action type.')
-                        ->setInfo('visible', 'Determines whether the action should be visible.')
+                        ->setInfo('type', 'Fully-qualified class name of the action type.')
+                        ->setInfo('type_options', 'Options passed to the action type.')
+                        ->setInfo('visible', 'Whether the action is visible.')
                     ;
 
                     foreach ($value as $name => $action) {

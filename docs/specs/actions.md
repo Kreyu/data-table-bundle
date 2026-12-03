@@ -24,7 +24,7 @@ value to evaluate against) and is exposed in the view as `context` + the `batch`
 
 All extend `AbstractActionType` (root `ActionType`); registered in `src/Resources/config/actions.php`.
 
-| Type | Parent | Purpose / key options | Source |
+| Type | Parent | Purpose / options | Source |
 |------|--------|-----------------------|--------|
 | `LinkActionType` | ActionType | anchor; `href` (default `#`), `target` | `Type/LinkActionType.php:12` |
 | `ButtonActionType` | Link | button styling; inherits href/target | `Type/ButtonActionType.php:11` |
@@ -52,7 +52,7 @@ Setting `confirmation` truthy makes the action confirmable
 (`src/Action/Type/ActionType.php:20`, `setConfirmable`). The option resolves to a structured config —
 `translation_domain` (default `KreyuDataTable`), `label_title`, `label_description`, `label_confirm`,
 `label_cancel`, and `type` ∈ {`danger`,`warning`,`info`} — via `resolveConfirmationOption`
-(`:133-158`). A per-action identifier is generated as
+(`:133-158`). Each action gets an identifier generated as
 `{table}--{context}-action--{name}[--{rowIndex}]` (`:54-69`).
 
 ## 5. View

@@ -3,7 +3,7 @@
 
 # PhpSpreadsheet OdsExporterType
 
-The [`OdsExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/PhpSpreadsheet/Exporter/Type/OdsExporterType.php) represents an exporter that uses an [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) ODS writer.
+[`OdsExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/PhpSpreadsheet/Exporter/Type/OdsExporterType.php) represents an exporter that uses a [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) ODS writer.
 
 ## Options
 

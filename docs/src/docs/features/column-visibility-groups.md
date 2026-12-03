@@ -6,7 +6,7 @@
 
 ## Defining groups
 
-Set the data table `column_visibility_groups` option (name → label), then list the groups of each column:
+Set the data table's `column_visibility_groups` option (name → label), then list each column's groups:
 
 ```php src/DataTable/Type/CustomerDataTableType.php
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
@@ -45,14 +45,14 @@ class CustomerDataTableType extends AbstractDataTableType
 ```
 
 - **The first group is the default.** `contact` here.
-- **A column without groups shows in every group.** `name` here.
-- **An unknown group name throws** when the data table is built.
-- **Labels are translated** with the data table [`translation_domain`](../../reference/types/data-table.md#translation-domain). A `TranslatableInterface` label, e.g. `t('Address', domain: 'customer')`, uses its own domain.
+- **Columns without groups show in every group.** `name` here.
+- **Unknown group names throw** when the data table is built.
+- **Labels are translated** with the data table's [`translation_domain`](../../reference/types/data-table.md#translation-domain). `TranslatableInterface` labels, e.g. `t('Address', domain: 'customer')`, use their own domain.
 
 The select shows up in the action bar once there are two or more groups.
 
 ::: tip Switching the group does nothing?
-Ensure that the `handleRequest()` method of the data table is called:
+Make sure you call the data table's `handleRequest()` method:
 
 ```php
 class CustomerController
@@ -72,7 +72,7 @@ class CustomerController
 |---------------------|----------------------------------------------------------------------------------------|
 | `visible: false`    | Column stays hidden in every group.                                                    |
 | Personalization     | Applied first; the group then hides columns outside it. It can't show them.            |
-| Exporting           | Exports the columns of the selected group, even with "Include personalization" off.   |
+| Exporting           | Exports the selected group's columns, even with "Include personalization" off.        |
 | Sorting, pagination | Links and the per-page select keep the selected group.                                 |
 | Filters, search     | Applying or clearing filters and searching keep the selected group.                    |
 | Persistence         | Not persisted, unlike page and sort. Revisit without the query string → default group. |

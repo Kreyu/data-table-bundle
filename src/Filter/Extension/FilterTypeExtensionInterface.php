@@ -15,7 +15,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 interface FilterTypeExtensionInterface
 {
     /**
-     * @deprecated since kreyu/data-table-bundle 0.34, the method is never called. Use a filter handler or the PRE_HANDLE / POST_HANDLE events instead.
+     * @deprecated since kreyu/data-table-bundle 0.34, use a filter handler or the PRE_HANDLE / POST_HANDLE events instead. The bundle no longer calls this method.
      */
     public function apply(ProxyQueryInterface $query, FilterData $data, FilterInterface $filter, array $options): void;
 

@@ -62,7 +62,7 @@ class ResolvedExporterType implements ResolvedExporterTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'An error has occurred resolving the options of the exporter "%s": %s',
+                    'Resolving options of exporter "%s" failed: %s',
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),
@@ -99,7 +99,7 @@ class ResolvedExporterType implements ResolvedExporterTypeInterface
 
         if ($this->parent === null) {
             throw new LogicException(sprintf(
-                'No exporter type up to the root type "%s" returns an export file. Return an "%s" from the "export()" method of your exporter type or of one of its parent types.',
+                'No exporter type up to root type "%s" returns an export file. Return an "%s" from "export()" in your exporter type or one of its parents.',
                 get_debug_type($this->innerType),
                 ExportFile::class,
             ));

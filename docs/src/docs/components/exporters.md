@@ -67,7 +67,7 @@ class CustomExporterType extends AbstractExporterType
 }
 ```
 
-**A type without its own `export()` method exports with its parent type's `export()`.**
+**If your type has no `export()` method, it exports with its parent type's `export()`.**
 `AbstractExporterType::export()` returns `null`, and `null` passes the export to the parent type.
 Override `export()` and return `null` in the cases the parent should handle.
 If no type up to the root `ExporterType` returns an `ExportFile`, the export throws a `LogicException`.

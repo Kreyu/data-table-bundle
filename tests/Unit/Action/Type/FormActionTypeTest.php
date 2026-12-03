@@ -39,7 +39,7 @@ class FormActionTypeTest extends TestCase
     public function testCsrfTokenIdWithoutManagerThrows(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessageMatches('/^The "csrf_token_id" option requires "symfony\/security-csrf"\./');
+        $this->expectExceptionMessageMatches('/^Option "csrf_token_id" requires "symfony\/security-csrf"\./');
 
         $this->buildView(new FormActionType(), $this->createRowActionView(rowValue: 7), [
             'method' => 'POST',

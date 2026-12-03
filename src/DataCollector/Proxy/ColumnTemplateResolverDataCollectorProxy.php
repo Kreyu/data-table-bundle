@@ -116,6 +116,10 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
     {
         $this->checkedColumns = [];
         $this->extendsChains = [];
+
+        if ($this->resolver instanceof ResetInterface) {
+            $this->resolver->reset();
+        }
     }
 
     /**
@@ -171,10 +175,11 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
                         $chainTemplate,
                     ),
                     sprintf(
-                        'Or create "%s" that extends "%s", in a directory listed in the "column_template_paths" block of "%s" or of a theme that extends it.',
+                        'Or create "%s" that extends "%s", in a directory listed for "%s" or for a theme that extends it in "%s".',
                         ColumnTemplateResolver::getThemedTemplate(self::DIRECTORY_PLACEHOLDER, $column['template']),
                         $column['template'],
                         $theme,
+                        ColumnTemplateResolver::TEMPLATE_PATHS_CONFIG,
                     ),
                 ],
             );

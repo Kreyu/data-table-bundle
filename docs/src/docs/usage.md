@@ -23,7 +23,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 <div class="tip custom-block" style="padding-top: 8px;">
 
-Recommended namespace for the data table type classes is `App\DataTable\Type\`.
+We recommend the `App\DataTable\Type\` namespace for data table type classes.
 
 </div>
 
@@ -61,7 +61,7 @@ This allows the bundle to paginate the results, apply filtration, and more.
 
 ## Default query
 
-**A type can provide its own query**, so the controller doesn't have to pass data.
+**Your data table type can provide its own query**, so the controller doesn't have to pass data.
 Return it from `createDefaultQuery()`. It gets the resolved options, so the type's options can shape the query:
 
 ```php

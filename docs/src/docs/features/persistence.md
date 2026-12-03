@@ -72,7 +72,7 @@ class DatabasePersistenceAdapter implements PersistenceAdapterInterface
 
 <div class="tip custom-block" style="padding-top: 8px;">
 
-Recommended namespace for the persistence adapter classes is `App\DataTable\Persistence\`.
+We recommend the `App\DataTable\Persistence\` namespace for persistence adapter classes.
 
 </div>
 
@@ -266,10 +266,10 @@ For more information, see [troubleshooting section](../troubleshooting.md#persis
 
 ### Built-in static subject provider
 
-The `kreyu_data_table.persistence.subject_provider.static` provider returns the same subject for every visitor.
+`kreyu_data_table.persistence.subject_provider.static` returns the same subject for every visitor.
 
 ::: danger Every visitor shares one saved state
-A filter, page or column layout saved by one visitor is applied for everyone else.
+When one visitor saves a filter, page or column layout, everyone else gets it too.
 Use it only for tables where that's what you want.
 :::
 
@@ -296,7 +296,7 @@ already registers it, with the class name as the service id.
 
 ### Replacing the default subject provider
 
-A feature with persistence enabled and no `persistence_subject_provider` of its own uses the `PersistenceSubjectProviderInterface` service.
+Features with persistence enabled and no `persistence_subject_provider` of their own use the `PersistenceSubjectProviderInterface` service.
 When Symfony Security is installed, the bundle points that alias at the token storage provider.
 Alias the interface to your provider to use it for every feature:
 
@@ -414,7 +414,7 @@ To list the tagged clearers, run:
 $ bin/console debug:container --tag=kreyu_data_table.persistence.clearer
 ```
 
-`clear()` takes a `PersistenceSubjectInterface`. A user that doesn't implement it needs a wrapper with the identifier the [token storage subject provider](#built-in-token-storage-subject-provider) saved the data under, `getUserIdentifier()`.
+`clear()` takes a `PersistenceSubjectInterface`. If your user doesn't implement it, wrap the user with the identifier the [token storage subject provider](#built-in-token-storage-subject-provider) saved the data under, `getUserIdentifier()`.
 For example, to handle a "Clear data table persistence" button on the user's settings page:
 
 ```php
@@ -435,11 +435,11 @@ class UserController
 }
 ```
 
-A user that implements `PersistenceSubjectInterface` goes in as is: `$persistenceClearer->clear($user)`.
+If your user implements `PersistenceSubjectInterface`, pass it as is: `$persistenceClearer->clear($user)`.
 
 ### Creating custom clearers
 
-A [custom adapter](#creating-custom-adapters) needs a clearer for its own storage.
+[Custom adapters](#creating-custom-adapters) need a clearer for their own storage.
 Create a class that implements `PersistenceClearerInterface`:
 
 ```php
@@ -482,6 +482,6 @@ return static function (ContainerConfigurator $configurator) {
 `PersistenceClearerInterface` now clears both the cache and the database.
 
 ::: warning Don't tag a decorator
-A decorator of `PersistenceClearerInterface` wraps the service that runs the tagged clearers.
+If you decorate `PersistenceClearerInterface`, your decorator wraps the service that runs the tagged clearers.
 If you tag the decorator too, it calls itself without end.
 :::

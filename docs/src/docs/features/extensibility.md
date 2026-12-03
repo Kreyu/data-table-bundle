@@ -231,7 +231,7 @@ class ProductController extends AbstractController
 ```
 
 The bundle asks each registered proxy query factory whether it `supports()` the data,
-and calls `create()` on the first one that does. A proxy query passed as data skips the factories.
+and calls `create()` on the first one that does. If you pass a proxy query as data, it skips the factories.
 If no factory supports the data, the bundle throws an [UnexpectedTypeException](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exception/UnexpectedTypeException.php):
 
 > Expected argument of type Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface, stdClass given
@@ -269,7 +269,7 @@ Proxy query factories must be registered as services and tagged with the `kreyu_
 If you're using the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example),
 this is already done for you, thanks to [autoconfiguration](https://symfony.com/doc/current/service_container.html#services-autoconfigure).
 
-**Factories with a higher priority are asked first.** The built-in factories for arrays and Doctrine ORM query builders have priority 0.
+**Factories with a higher priority are asked first.** Built-in factories for arrays and Doctrine ORM query builders have priority 0.
 The bundle already turns arrays into its own `ArrayProxyQuery`, so the factory above needs a priority above 0 to win.
 
 - With autoconfiguration, `#[AsTaggedItem(priority: 10)]` sets the priority.
@@ -323,7 +323,7 @@ One class for several events → implement `EventSubscriberInterface` and call `
 
 ### Listeners with dependencies
 
-A listener that needs services is a service itself. Inject it into the data table type and pass it to `addEventListener()`:
+Listeners that need services are services themselves. Inject it into the data table type and pass it to `addEventListener()`:
 
 ::: code-group
 ```php [Listener]
@@ -369,7 +369,7 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 :::
 
-With the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example), both classes are autowired. A subscriber works the same way: inject it and pass it to `addEventSubscriber()`.
+With the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example), both classes are autowired. Subscribers work the same way: inject it and pass it to `addEventSubscriber()`.
 
 ::: warning
 `#[AsEventListener]` and listeners on Symfony's global event dispatcher don't receive data table events.
@@ -496,5 +496,5 @@ services:
 To replace the whole filter handler, decorate the `kreyu_data_table.doctrine_orm.filter.handler` service.
 
 ::: tip
-A `DoctrineOrmProxyQuery` you create yourself with `new` keeps the default classes. Pass your services to `setPaginatorFactory()`, `setAliasResolver()` and `setResultSetFactory()`.
+If you create a `DoctrineOrmProxyQuery` yourself with `new`, it keeps the default classes. Pass your services to `setPaginatorFactory()`, `setAliasResolver()` and `setResultSetFactory()`.
 :::

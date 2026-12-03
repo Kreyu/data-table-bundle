@@ -24,28 +24,28 @@ option or the filter name), `handle(ProxyQueryInterface, FilterData)`, and
 ## 2. Application seam — handlers
 
 The core deliberately keeps filtering **out** of `ProxyQueryInterface`
-(`src/Query/ProxyQueryInterface.php:10-17` exposes only `sort`/`paginate`/`getResult`). A filter
-applies itself through a `FilterHandlerInterface` (`src/Filter/FilterHandlerInterface.php:9-12`):
+(`src/Query/ProxyQueryInterface.php:10-17` exposes only `sort`/`paginate`/`getResult`). Filters
+apply themselves through a `FilterHandlerInterface` (`src/Filter/FilterHandlerInterface.php:9-12`):
 
 ```php
 handle(ProxyQueryInterface $query, FilterData $data, FilterInterface $filter): void;
 ```
 
 `Filter::handle` (`src/Filter/Filter.php:74-81`) dispatches `FilterEvents::PRE_HANDLE`, invokes the
-configured handler, then dispatches `POST_HANDLE`. The handler is responsible for narrowing the query
+configured handler, then dispatches `POST_HANDLE`. Each handler narrows the query
 for **its** backend — e.g. `DoctrineOrmFilterHandler` casts to `DoctrineOrmProxyQueryInterface` (see
-[bridges.md](bridges.md)). This is what lets the same filter type work across data sources.
+[bridges.md](bridges.md)). This lets the same filter type work across data sources.
 
 Built-in self-handling types: `SearchFilterType` (`callable handler` option; `src/Filter/Type/SearchFilterType.php`)
-and `CallbackFilterType` (`callback` option; `src/Filter/Type/CallbackFilterType.php`). A custom
-filter type must call `$builder->setHandler(...)` in `buildFilter` or `getHandler()` throws
+and `CallbackFilterType` (`callback` option; `src/Filter/Type/CallbackFilterType.php`). Custom
+filter types must call `$builder->setHandler(...)` in `buildFilter` or `getHandler()` throws
 `BadMethodCallException` (`src/Filter/FilterConfigBuilder.php:134-141`).
 
 ## 3. Operators
 
 `Operator` enum (`src/Filter/Operator.php:7-41`): `Equals`, `NotEquals`, `Contains`, `NotContains`,
 `In`, `NotIn`, `GreaterThan`, `GreaterThanEquals`, `LessThan`, `LessThanEquals`, `StartsWith`,
-`EndsWith`, `Between`; each has a `getLabel()`. The configured `default_operator` is always merged
+`EndsWith`, `Between`; each has a `getLabel()`. `default_operator` is always merged
 into `getSupportedOperators()` so it is never unselectable
 (`src/Filter/FilterConfigBuilder.php:218-221`). `OperatorType` is a Symfony `EnumType` over `Operator`
 labelled via `getLabel` (`src/Filter/Form/Type/OperatorType.php`).

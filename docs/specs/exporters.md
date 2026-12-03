@@ -41,7 +41,7 @@ Concrete CSV/XLSX/ODS/XLS/PDF/HTML exporters are provided by the OpenSpout and P
   `includePersonalization`; `fromArray`/`fromDataTable` factories.
 - `ExportStrategy` enum (`src/Exporter/ExportStrategy.php`): `IncludeCurrentPage`,
   `IncludeAll` (+ deprecated aliases normalized via `getNonDeprecatedCase()`).
-- The export form is built by the data table when exporting is enabled (see
+- The data table builds the export form when exporting is enabled (see
   [core-data-table.md](core-data-table.md) §4); submission sets `ExportData`
   (`src/Request/HttpFoundationRequestHandler.php:117-132`).
 

@@ -21,6 +21,7 @@ return static function (ContainerConfigurator $container) {
         ->set('kreyu_data_table.debug.data_collector', DataTableDataCollector::class)
         ->args([service('kreyu_data_table.debug.data_collector.extractor')])
         ->tag('data_collector')
+        ->tag('kernel.reset', ['method' => 'reset'])
         ->set('kreyu_data_table.debug.data_collector.extractor', DataTableDataExtractor::class)
         ->set('kreyu_data_table.debug.data_collector.type_extension', DataCollectorTypeExtension::class)
         ->args([service('kreyu_data_table.debug.data_collector')])

@@ -1,6 +1,6 @@
 # Exporter types
 
-The following exporter types are natively available in the bundle:
+The bundle ships these exporter types:
 
 - [Callback](./exporter/callback)
 - [Exporter](./exporter/exporter)

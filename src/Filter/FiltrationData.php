@@ -28,7 +28,7 @@ class FiltrationData implements \ArrayAccess
 
     /**
      * Creates a new instance of filtration data from an array.
-     * The array keys are the filter names, and values can be either:
+     * Keys are filter names, and each value is one of:
      *
      * - an instance of {@see FilterData}
      * - an array with a "value" key and an optional "operator" key, read as filter data

@@ -3,7 +3,7 @@
 
 # PhpSpreadsheet XlsExporterType
 
-The [`XlsExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/PhpSpreadsheet/Exporter/Type/XlsExporterType.php) represents an exporter that uses an [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) XLS writer.
+[`XlsExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/PhpSpreadsheet/Exporter/Type/XlsExporterType.php) represents an exporter that uses a [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) XLS writer.
 
 ## Options
 

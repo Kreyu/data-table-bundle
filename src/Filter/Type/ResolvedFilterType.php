@@ -59,7 +59,7 @@ class ResolvedFilterType implements ResolvedFilterTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'An error has occurred resolving the options of the filter "%s": %s',
+                    'Resolving options of filter "%s" failed: %s',
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),

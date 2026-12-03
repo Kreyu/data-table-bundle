@@ -20,7 +20,7 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
 
         if ($firstResult < 0) {
             throw new \InvalidArgumentException(sprintf(
-                'Expected the query first result to be greater than or equal to 0, got %d.',
+                'Expected the query\'s first result to be greater than or equal to 0, got %d.',
                 $firstResult,
             ));
         }
@@ -33,7 +33,7 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
 
         if ($batchSize < 1) {
             throw new \InvalidArgumentException(sprintf(
-                'Expected the batch size to be greater than or equal to 1, got %d.',
+                'Expected batch size to be greater than or equal to 1, got %d.',
                 $batchSize,
             ));
         }

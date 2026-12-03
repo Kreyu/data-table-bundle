@@ -3,11 +3,6 @@
 {# Bootstrap 5 Theme #}
 {# @see https://getbootstrap.com/docs/5.0/ #}
 
-{% block column_template_paths %}
-    {{ parent() }}
-    @KreyuDataTable/themes/bootstrap_5/column
-{% endblock %}
-
 {% block table %}
     <div class="table-responsive">
         {% with { table_attr: { class: 'table table-hover align-middle mb-0' }|merge(table_attr|default({})) } %}

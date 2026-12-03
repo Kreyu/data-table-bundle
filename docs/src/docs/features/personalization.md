@@ -13,7 +13,7 @@ The data tables can be _personalized_, which can be helpful when working with ma
 
 ## Prerequisites
 
-To begin with, make sure the [Stimulus controllers are enabled](../installation.md#enable-the-stimulus-controllers).
+First, make sure the [Stimulus controllers are enabled](../installation.md#enable-the-stimulus-controllers).
 Then, enable the **personalization** controller in your `assets/controllers.json` file:
 
 ```json

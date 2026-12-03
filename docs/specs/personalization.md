@@ -3,7 +3,7 @@
 **Document type:** Implementation
 **Source pinned to:** commit `2ace2d9`, version `0.17`
 
-Personalization lets a user reorder and show/hide columns; the state is persistable
+Personalization lets users reorder and show/hide columns; its state is persistable
 ([persistence.md](persistence.md)). Disabled by default in config.
 
 ## 1. Model
@@ -12,7 +12,7 @@ Personalization lets a user reorder and show/hide columns; the state is persista
 `PersonalizationColumnData`. `PersonalizationColumnData`
 (`src/Personalization/PersonalizationColumnData.php:14-19`): `name`, `priority` (int, default 0),
 `visible` (bool, default true). `fromArray` validates the schema and auto-fills `name` from the array
-key; a BC layer maps a legacy `order` key to `priority` (`:62-65`).
+key; legacy `order` keys map to `priority` through a BC layer (`:62-65`).
 
 `PersonalizationData` keeps itself in sync with the table: `addMissingColumns` /
 `removeRedundantColumns` (called from `DataTable::personalize`, `src/DataTable.php:611-612`), and
@@ -20,14 +20,14 @@ rejects adding a non-personalizable column (`InvalidArgumentException`,
 `PersonalizationData.php:98-100`).
 
 Personalization state is one of the four `PersistenceContext::Personalization` cases and is
-optionally stored per user via the `PersistenceAdapterInterface` — see [persistence.md](persistence.md).
+optionally stored per user via `PersistenceAdapterInterface` — see [persistence.md](persistence.md).
 
 ## 2. Application to the view
 
 `DataTable::getColumns` sorts by priority, using the personalization priority when personalization is
 enabled and the column is personalizable, else the column's default priority
 (`src/DataTable.php:174-194`). `getVisibleColumns` filters by the personalization `visible` flag the
-same way (`:196-207`); `getHiddenColumns` is the inverse; `getExportableColumns` additionally honors
+same way (`:196-207`); `getHiddenColumns` is the inverse; `getExportableColumns` also honors
 the `export` option (`:222-262`).
 
 ## 3. Form

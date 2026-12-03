@@ -4,11 +4,6 @@
 
 {% trans_default_domain 'KreyuDataTable' %}
 
-{% block column_template_paths %}
-    {{ parent() }}
-    @KreyuDataTable/themes/tailwind/column
-{% endblock %}
-
 {% block kreyu_data_table %}
     {% set root_attr = root_attr|default({}) %}
 

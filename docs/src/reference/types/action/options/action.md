@@ -3,7 +3,7 @@
 - **type**: `null`, `bool`, `string`, `\Closure` (row actions) or `Symfony\Contracts\Translation\TranslatableInterface`
 - **default**: `null`
 
-A label representing the action.
+Label of the action.
 When value equals `null`, a sentence cased action name is used as a label, for example:
 
 | Action name  | Guessed label  |
@@ -16,7 +16,7 @@ When value equals `null`, a sentence cased action name is used as a label, for e
 - **type**: `array` or `\Closure` (row actions)
 - **default**: `[]`
 
-An array of parameters used to translate the action label.
+Parameters used to translate the action label.
 
 ### `translation_domain`
 
@@ -60,7 +60,7 @@ $builder
 - **type**: `array` or `\Closure` (row actions)
 - **default**: `[]`
 
-An array of attributes used to render the action.
+HTML attributes used to render the action.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;

@@ -20,7 +20,7 @@ For details, see [adding checkbox column](../../../docs/components/actions.md#ad
 - **type**: `string`
 - **default**: `'id'`
 
-A name of the property to use in the batch actions.
+Name of the property to use in the batch actions.
 
 For more details about this option's influence on the batch actions, see ["Changing identifier parameter name"](../../../docs/components/actions.md#changing-identifier-parameter-name) section.
 

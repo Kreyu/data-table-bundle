@@ -8,18 +8,26 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Environment;
+use Twig\Error\Error as TwigError;
+use Twig\Template;
 use Twig\TemplateWrapper;
 
 class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetInterface
 {
-    private const TEMPLATE_PATHS_BLOCK = 'column_template_paths';
+    public const TEMPLATE_PATHS_CONFIG = 'kreyu_data_table.column_template_paths';
+
     private const COLUMN_BLOCK_PATTERN = '/^column_(?<prefix>.+)_(?<block>value|header)$/';
     private const BUNDLE_COLUMN_TEMPLATE_PREFIX = '@KreyuDataTable/column/';
     private const TEMPLATE_NAMESPACE_PREFIX = '@';
 
-    private const REMOVED_COLUMN_BLOCK_TARGETS = [
-        'kreyu_data_table_column_value' => 'the "value" block of the column templates in a directory listed in the "column_template_paths" block of the theme',
-        'kreyu_data_table_column_header' => 'the "column_header" block of the theme',
+    private const REMOVED_BLOCK_INSTRUCTIONS = [
+        'kreyu_data_table_column_value' =>
+            'Move its markup to block "value" of the column templates, in a directory listed for the theme in "'
+                .self::TEMPLATE_PATHS_CONFIG
+                .'".',
+        'kreyu_data_table_column_header' => 'Move its markup to the theme\'s "column_header" block.',
+        'column_template_paths' =>
+            'Move its directories to "'.self::TEMPLATE_PATHS_CONFIG.'", under the theme template name.',
     ];
 
     /**
@@ -31,6 +39,13 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
      * @var array<string, list<string>>
      */
     private array $themeTemplatePaths = [];
+
+    /**
+     * @param array<string, list<string>> $columnTemplatePaths
+     */
+    public function __construct(
+        private readonly array $columnTemplatePaths = [],
+    ) {}
 
     public function resolve(Environment $environment, ColumnHeaderView|ColumnValueView $view): string
     {
@@ -114,30 +129,59 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
 
         $this->assertNoColumnBlocks($wrapper, $theme);
 
-        $hasTemplatePaths = $wrapper->hasBlock(self::TEMPLATE_PATHS_BLOCK);
+        $paths = [];
 
-        if (!$hasTemplatePaths) {
-            return $this->themeTemplatePaths[$cacheKey] = [];
+        foreach ($this->getExtendsChain($environment, $wrapper) as $chainTemplate) {
+            $configuredPaths = $this->columnTemplatePaths[$chainTemplate] ?? [];
+            $paths = [...$paths, ...array_reverse($configuredPaths)];
         }
 
-        $renderedPaths = $wrapper->renderBlock(self::TEMPLATE_PATHS_BLOCK);
-        $lines = explode("\n", $renderedPaths);
-        $paths = array_filter(array_map(trim(...), $lines), static fn (string $path): bool => $path !== '');
+        return $this->themeTemplatePaths[$cacheKey] = $paths;
+    }
 
-        return $this->themeTemplatePaths[$cacheKey] = array_reverse(array_values($paths));
+    /**
+     * @return list<string>
+     */
+    private function getExtendsChain(Environment $environment, TemplateWrapper $wrapper): array
+    {
+        $extendsChain = [];
+        $template = $wrapper->unwrap($environment);
+
+        while ($template !== false) {
+            $templateName = $template->getTemplateName();
+            $isCircularChain = in_array($templateName, $extendsChain, strict: true);
+
+            if ($isCircularChain) {
+                break;
+            }
+
+            $extendsChain[] = $templateName;
+            $template = $this->findParentTemplate($template);
+        }
+
+        return $extendsChain;
+    }
+
+    private function findParentTemplate(Template $template): Template|false
+    {
+        try {
+            return $template->getParent([]);
+        } catch (TwigError) {
+            return false;
+        }
     }
 
     private function assertNoColumnBlocks(TemplateWrapper $wrapper, string $theme): void
     {
         foreach ($wrapper->getBlockNames() as $blockName) {
-            $removedBlockTarget = self::REMOVED_COLUMN_BLOCK_TARGETS[$blockName] ?? null;
+            $removedBlockInstruction = self::REMOVED_BLOCK_INSTRUCTIONS[$blockName] ?? null;
 
-            if ($removedBlockTarget !== null) {
+            if ($removedBlockInstruction !== null) {
                 throw new \LogicException(sprintf(
-                    'The data table theme "%s" defines the "%s" block, which data tables no longer render. Move its markup to %s.',
+                    'Data table theme "%s" defines block "%s", which data tables no longer render. %s',
                     $theme,
                     $blockName,
-                    $removedBlockTarget,
+                    $removedBlockInstruction,
                 ));
             }
 
@@ -151,12 +195,12 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
             }
 
             throw new \LogicException(sprintf(
-                'The data table theme "%s" defines the "%s" block, which columns no longer render. Move it to the "%s" block of a "%s" column template in a directory listed in the "%s" block of the theme.',
+                'Data table theme "%s" defines block "%s", which columns no longer render. Move it to block "%s" of a "%s" column template, in a directory listed for the theme in "%s".',
                 $theme,
                 $blockName,
                 $matches['block'] ?? 'value',
                 ($matches['prefix'] ?? 'column').'.html.twig',
-                self::TEMPLATE_PATHS_BLOCK,
+                self::TEMPLATE_PATHS_CONFIG,
             ));
         }
     }

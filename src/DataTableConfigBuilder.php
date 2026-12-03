@@ -200,7 +200,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     {
         if ($this->columnFactory === null) {
             throw new BadMethodCallException(sprintf(
-                'The column factory is not set, use the "%s::setColumnFactory()" method to set the column factory.',
+                'Column factory is not set. Call "%s::setColumnFactory()" first.',
                 $this::class,
             ));
         }
@@ -221,7 +221,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     {
         if ($this->filterFactory === null) {
             throw new BadMethodCallException(sprintf(
-                'The filter factory is not set, use the "%s::setFilterFactory()" method to set the filter factory.',
+                'Filter factory is not set. Call "%s::setFilterFactory()" first.',
                 $this::class,
             ));
         }
@@ -242,7 +242,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     {
         if ($this->actionFactory === null) {
             throw new BadMethodCallException(sprintf(
-                'The action factory is not set, use the "%s::setActionFactory()" method to set the action factory.',
+                'Action factory is not set. Call "%s::setActionFactory()" first.',
                 $this::class,
             ));
         }
@@ -263,7 +263,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     {
         if ($this->exporterFactory === null) {
             throw new BadMethodCallException(sprintf(
-                'The exporter factory is not set, use the "%s::setExporterFactory()" method to set the exporter factory.',
+                'Exporter factory is not set. Call "%s::setExporterFactory()" first.',
                 $this::class,
             ));
         }
@@ -753,7 +753,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 
         if ($unknownKeys !== []) {
             throw new InvalidArgumentException(sprintf(
-                'The parameter names do not support the "%s" key. Supported keys are "%s".',
+                'Parameter names do not support key "%s". Supported keys are "%s".',
                 implode('", "', $unknownKeys),
                 implode('", "', array_keys($prefixes)),
             ));
@@ -981,7 +981,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 
         if ($duplicateNames !== []) {
             throw new InvalidArgumentException(sprintf(
-                'The parameter names of data table "%s" must be distinct, "%s" is used more than once.',
+                'Data table "%s" must use distinct parameter names, "%s" is used more than once.',
                 $this->name,
                 implode('", "', $duplicateNames),
             ));
@@ -994,7 +994,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 
         if (!$nameValid) {
             throw new InvalidArgumentException(sprintf(
-                'The "%s" parameter name "%s" of data table "%s" is invalid. Names must start with a letter, digit or underscore and contain only letters, digits, underscores ("_"), hyphens ("-") and colons (":").',
+                'Data table "%3$s" has an invalid "%1$s" parameter name "%2$s". Names must start with a letter, digit or underscore and contain only letters, digits, underscores ("_"), hyphens ("-") and colons (":").',
                 $key,
                 $parameterName,
                 $this->name,

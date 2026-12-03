@@ -16,7 +16,7 @@ final class OpenSpoutExporterType extends AbstractExporterType
     {
         if (!interface_exists(WriterInterface::class)) {
             throw new LogicException(
-                'Trying to use exporter that requires OpenSpout which is not installed. Try running "composer require openspout/openspout".',
+                'This exporter requires OpenSpout, which is not installed. Run "composer require openspout/openspout".',
             );
         }
 

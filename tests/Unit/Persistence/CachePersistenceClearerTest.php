@@ -26,7 +26,7 @@ class CachePersistenceClearerTest extends TestCase
         $cache = $this->createMock(CacheInterface::class);
 
         $this->expectExceptionObject(new \LogicException(sprintf(
-            'Cache instance must be an instance of %s',
+            'Cache must be an instance of "%s".',
             TagAwareCacheInterface::class,
         )));
 

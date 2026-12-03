@@ -1,6 +1,6 @@
 # DataTable type
 
-The [`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php) represents a base data table, and should be used as a base for every data table defined in the system.
+[`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php) represents a base data table, and should be used as a base for every data table defined in the system.
 
 ## Options
 
@@ -81,7 +81,7 @@ Read it with `$dataTable->getConfig()->getAsyncLoading()`. It always returns the
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 Names of the query parameters the table reads and writes. `{name}` is replaced with the table name.
-A key you leave out keeps its default name:
+If you leave a key out, it keeps its default name:
 
 | Key                       | Default name                       |
 |---------------------------|------------------------------------|
@@ -102,12 +102,12 @@ $resolver->setDefaults([
 ]);
 ```
 
-A table named `products` now reads `?p_products=2&size_products=50`.
-The keys you set here replace the same keys from the `defaults` configuration; the other keys from there still apply.
+If your table is named `products`, it now reads `?p_products=2&size_products=50`.
+Keys you set here replace the same keys from the `defaults` configuration; the others still apply.
 
 The seven names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
 The filtration, personalization and export names are also form names, so Symfony Form applies the same rule.
-A name that breaks a rule throws an `InvalidArgumentException` when the table is built.
+If a name breaks a rule, building the table throws an `InvalidArgumentException`.
 
 ::: warning
 Keep `{name}` in each name when one page shows two tables. Without it, both tables read the same parameters, so paging one table pages the other too.

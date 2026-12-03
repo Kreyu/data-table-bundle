@@ -14,32 +14,32 @@
     "license": "MIT",
     "require": {
         "php": "^8.1",
-        "symfony/framework-bundle": "^6.4|^7.0|^8.0",
-        "symfony/translation": "^6.4|^7.0|^8.0",
-        "symfony/form": "^6.4|^7.0|^8.0",
-        "symfony/mime": "^6.4|^7.0|^8.0",
-        "symfony/twig-bundle": "^6.4|^7.0|^8.0",
+        "symfony/framework-bundle": "^6.4|^7.4|^8.0",
+        "symfony/translation": "^6.4|^7.4|^8.0",
+        "symfony/form": "^6.4|^7.4|^8.0",
+        "symfony/mime": "^6.4|^7.4|^8.0",
+        "symfony/twig-bundle": "^6.4|^7.4|^8.0",
         "twig/extra-bundle": "^3.6|^4.0",
         "twig/intl-extra": "^3.6|^4.0",
-        "symfony/validator": "^6.4|^7.0|^8.0",
-        "symfony/options-resolver": "^6.4|^7.0|^8.0",
+        "symfony/validator": "^6.4|^7.4|^8.0",
+        "symfony/options-resolver": "^6.4|^7.4|^8.0",
         "twig/twig": "^3.28|^4.0",
-        "symfony/yaml": "^6.4|^7.0|^8.0"
+        "symfony/yaml": "^6.4|^7.4|^8.0"
     },
     "require-dev": {
         "symfony/maker-bundle": "^1.48",
-        "symfony/security-core": "^6.4|^7.0|^8.0",
+        "symfony/security-core": "^6.4|^7.4|^8.0",
         "phpoffice/phpspreadsheet": "^1.28|^2.0|^3.0|^4.0|^5.0",
         "doctrine/orm": "^3.7",
         "doctrine/doctrine-bundle": "^2.9|^3.0",
         "phpunit/phpunit": "^10.5.38|^11.0|^12.0|^13.0",
         "dg/bypass-finals": "^1.10",
         "openspout/openspout": "^4.23",
-        "symfony/http-foundation": "^6.4|^7.0|^8.0",
-        "symfony/var-exporter": "^6.4|^7.0|^8.0",
+        "symfony/http-foundation": "^6.4|^7.4|^8.0",
+        "symfony/var-exporter": "^6.4|^7.4|^8.0",
         "carthage-software/mago": "^1.59",
-        "symfony/security-csrf": "^6.4|^7.0|^8.0",
-        "symfony/asset-mapper": "^6.4|^7.0|^8.0"
+        "symfony/security-csrf": "^6.4|^7.4|^8.0",
+        "symfony/asset-mapper": "^6.4|^7.4|^8.0"
     },
     "autoload": {
         "psr-4": {
@@ -57,6 +57,6 @@
     "conflict": {
         "doctrine/orm": "<3.7",
         "openspout/openspout": ">=5.0",
-        "symfony/twig-bridge": "<6.4.16 || >=7.0 <7.1.9"
+        "symfony/twig-bridge": "<6.4.16"
     }
 }

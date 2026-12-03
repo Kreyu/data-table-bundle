@@ -53,7 +53,7 @@ matrix: ## Run PHPUnit across PHP 8.1-8.5 x {lowest,highest} (host files untouch
 			PHP_VERSION=$$v $(DC) build >/dev/null || exit 1; \
 			PHP_VERSION=$$v $(RUN) bash -c '\
 				cp -a /app /tmp/build && cd /tmp/build && rm -rf vendor composer.lock && \
-				composer update '"$$([ $$d = lowest ] && echo --prefer-lowest --prefer-stable || echo --prefer-stable)"' --no-interaction -q && \
+				composer update '"$$([ $$d = lowest ] && echo --prefer-lowest --prefer-stable --no-security-blocking || echo --prefer-stable)"' --no-interaction -q && \
 				vendor/bin/phpunit' || exit 1; \
 		done; \
 	done

@@ -29,6 +29,7 @@ jobs:
         uses: ramsey/composer-install@v2
         with:
           dependency-versions: ${{ matrix.dependency-version }}
+          composer-options: ${{ matrix.dependency-version == 'lowest' && '--no-security-blocking' || '' }}
 
       - name: Run PHPUnit
         run: vendor/bin/phpunit

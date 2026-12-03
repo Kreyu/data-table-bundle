@@ -19,6 +19,8 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 class HttpFoundationRequestHandler implements RequestHandlerInterface
 {
+    private const MINIMUM_PER_PAGE = 1;
+
     private readonly PropertyAccessorInterface $propertyAccessor;
 
     public function __construct()
@@ -109,7 +111,10 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
             return;
         }
 
-        $dataTable->paginate(new PaginationData((int) $page, (int) $perPage));
+        $dataTable->paginate(new PaginationData(
+            max(PaginationInterface::DEFAULT_PAGE, (int) $page),
+            max(self::MINIMUM_PER_PAGE, (int) $perPage),
+        ));
     }
 
     private function personalize(DataTableInterface $dataTable, Request $request): void

@@ -11,13 +11,17 @@ use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Exception;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\IWriter;
 
 abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 {
+    private const FORMULA_PREFIX = '=';
+
     abstract protected function getWriter(Spreadsheet $spreadsheet, array $options): IWriter;
 
     /**
@@ -59,18 +63,23 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
         $useHeaders = $options['use_headers'];
         $headerRow = $useHeaders ? $view->headerRow : null;
 
+        /** @var bool $writeFormulas */
+        $writeFormulas = $options['pre_calculate_formulas'] ?? false;
+
         if ($headerRow !== null) {
-            $this->appendRow($worksheet, array_map(
-                static fn (ColumnHeaderView $view) => $view->vars['label'],
-                $headerRow->children,
-            ));
+            $this->appendRow(
+                $worksheet,
+                array_map(static fn (ColumnHeaderView $view) => $view->vars['label'], $headerRow->children),
+                $writeFormulas,
+            );
         }
 
         foreach ($view->valueRows as $valueRow) {
-            $this->appendRow($worksheet, array_map(
-                static fn (ColumnValueView $view) => $view->vars['value'],
-                $valueRow->children,
-            ));
+            $this->appendRow(
+                $worksheet,
+                array_map(static fn (ColumnValueView $view) => $view->vars['value'], $valueRow->children),
+                $writeFormulas,
+            );
         }
 
         return $spreadsheet;
@@ -81,7 +90,7 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
      *
      * @throws Exception
      */
-    protected function appendRow(Worksheet $worksheet, array $data): void
+    protected function appendRow(Worksheet $worksheet, array $data, bool $writeFormulas = false): void
     {
         $row = $worksheet->getHighestRow();
 
@@ -91,13 +100,39 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 
         /** @var mixed $value */
         foreach ($data as $value) {
-            $worksheet->setCellValue([++$index, $row], $this->getCellValue($value));
+            $coordinate = [++$index, $row];
+            /** @var mixed $cellValue */
+            $cellValue = $this->getCellValue($value);
+            $isFormulaText = $this->isFormulaText($cellValue);
+
+            if (!$writeFormulas && $isFormulaText) {
+                $worksheet->setCellValueExplicit($coordinate, (string) $cellValue, DataType::TYPE_STRING);
+
+                continue;
+            }
+
+            $worksheet->setCellValue($coordinate, $cellValue);
         }
     }
 
     public function getParent(): ?string
     {
         return PhpSpreadsheetExporterType::class;
+    }
+
+    private function isFormulaText(mixed $value): bool
+    {
+        if ($value instanceof RichText) {
+            return false;
+        }
+
+        $isText = is_string($value) || $value instanceof \Stringable;
+
+        if (!$isText) {
+            return false;
+        }
+
+        return str_starts_with((string) $value, self::FORMULA_PREFIX);
     }
 
     private function getCellValue(mixed $value): mixed

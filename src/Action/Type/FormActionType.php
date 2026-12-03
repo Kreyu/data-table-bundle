@@ -48,6 +48,14 @@ final class FormActionType extends AbstractActionType
             $htmlFriendlyMethod = 'POST';
         }
 
+        $hasCsrfTokenId = $options['csrf_token_id'] !== null;
+
+        if ($hasCsrfTokenId && $method === 'GET') {
+            throw new LogicException(
+                'The "csrf_token_id" option cannot be used with the "GET" method, because the token would be sent in the URL. Set the "method" option to "POST".',
+            );
+        }
+
         $view->vars = array_replace($view->vars, [
             'method' => $method,
             'html_friendly_method' => $htmlFriendlyMethod,

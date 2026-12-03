@@ -14,6 +14,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Common\Exception\IOException;
@@ -22,6 +23,8 @@ use OpenSpout\Writer\WriterInterface;
 
 abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
 {
+    private const FORMULA_PREFIX = '=';
+
     /**
      * @param array<string, mixed> $options
      *
@@ -96,9 +99,10 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
 
     protected function getHeaderCell(ColumnHeaderView $view, array $options): Cell
     {
-        return Cell::fromValue(
-            value: $this->getCellValue($view->vars['label']),
-            style: $this->getStyle($view, 'header_cell_style', $options),
+        return $this->createCell(
+            $view->vars['label'],
+            $this->getStyle($view, 'header_cell_style', $options),
+            $options,
         );
     }
 
@@ -115,9 +119,10 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
 
     protected function getValueCell(ColumnValueView $view, array $options): Cell
     {
-        return Cell::fromValue(
-            value: $this->getCellValue($view->vars['value']),
-            style: $this->getStyle($view, 'value_cell_style', $options),
+        return $this->createCell(
+            $view->vars['value'],
+            $this->getStyle($view, 'value_cell_style', $options),
+            $options,
         );
     }
 
@@ -131,6 +136,31 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         }
 
         return $style ?? new Style();
+    }
+
+    private function createCell(mixed $value, Style $style, array $options): Cell
+    {
+        $cellValue = $this->getCellValue($value);
+        /** @var bool $writeFormulas */
+        $writeFormulas = $options['pre_calculate_formulas'] ?? false;
+
+        if ($writeFormulas) {
+            return Cell::fromValue($cellValue, $style);
+        }
+
+        $isString = is_string($cellValue);
+
+        if (!$isString) {
+            return Cell::fromValue($cellValue, $style);
+        }
+
+        $isFormulaText = str_starts_with($cellValue, self::FORMULA_PREFIX);
+
+        if ($isFormulaText) {
+            return new StringCell($cellValue, $style);
+        }
+
+        return Cell::fromValue($cellValue, $style);
     }
 
     private function getCellValue(mixed $value): bool|\DateInterval|\DateTimeInterface|float|int|string|null

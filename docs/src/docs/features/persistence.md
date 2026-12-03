@@ -251,6 +251,15 @@ when using the [cache adapter](#built-in-cache-adapter), because the `@` charact
 For more information, see [troubleshooting section](../troubleshooting.md#persistence-cache-tag-contains-reserved-characters-error).
 :::
 
+### Built-in static subject provider
+
+The `kreyu_data_table.persistence.subject_provider.static` provider returns the same subject for every visitor.
+
+::: danger Every visitor shares one saved state
+A filter, page or column layout saved by one visitor is applied for everyone else.
+Use it only for tables where that's what you want.
+:::
+
 ### Creating custom subject providers
 
 To create a custom subject provider, create a class that implements `PersistenceSubjectProviderInterface`:

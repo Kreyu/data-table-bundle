@@ -1,7 +1,5 @@
 <script setup>
-    import ExporterTypeOptions from "../options/exporter.md";
-    import PhpSpreadsheetExporterTypeOptions from "../options/php-spreadsheet.md";
-</script>
+    import ExporterTypeOptions from "../options/exporter.md";</script>
 
 # PhpSpreadsheet CsvExporterType
 
@@ -91,4 +89,3 @@ But to avoid problems it is recommended to set the character explicitly.
 ## Inherited options
 
 <ExporterTypeOptions />
-<PhpSpreadsheetExporterTypeOptions />

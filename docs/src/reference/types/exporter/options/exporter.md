@@ -5,6 +5,22 @@
 
 Determines whether the exporter should add headers to the output file.
 
+### `pre_calculate_formulas`
+
+- **type**: `bool`
+- **default**: `false`
+
+A value that starts with `=` is written as plain text. Set this option to `true` to write it as a formula.
+
+::: danger Set it to `true` only for data you control
+With `true`, text typed by your users can run as a formula when someone opens the exported file.
+:::
+
+With `true`, the PhpSpreadsheet exporters also calculate each formula and save its result in the file. That can be slow on large exports.
+The OpenSpout exporters write the formula without a result, and the spreadsheet app calculates it when the file is opened.
+
+The callback exporter ignores this option.
+
 ### `label`
 
 - **type**: `null` or `string`

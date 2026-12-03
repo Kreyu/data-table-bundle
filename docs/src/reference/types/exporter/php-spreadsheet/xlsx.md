@@ -1,7 +1,5 @@
 <script setup>
-    import ExporterTypeOptions from "../options/exporter.md";
-    import PhpSpreadsheetExporterTypeOptions from "../options/php-spreadsheet.md";
-</script>
+    import ExporterTypeOptions from "../options/exporter.md";</script>
 
 # PhpSpreadsheet XlsxExporterType
 
@@ -20,4 +18,3 @@ Xlsx spreadsheets (mostly related to formula calculation). You can enable Office
 ## Inherited options
 
 <ExporterTypeOptions />
-<PhpSpreadsheetExporterTypeOptions />

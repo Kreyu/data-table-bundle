@@ -29,12 +29,5 @@ final class PhpSpreadsheetExporterType extends AbstractExporterType
                 'Trying to use exporter that requires PhpSpreadsheet which is not installed. Try running "composer require phpoffice/phpspreadsheet".',
             );
         }
-
-        $resolver
-            ->setDefaults([
-                'pre_calculate_formulas' => true,
-            ])
-            ->setAllowedTypes('pre_calculate_formulas', 'bool')
-        ;
     }
 }

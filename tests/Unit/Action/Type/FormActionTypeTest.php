@@ -29,6 +29,7 @@ class FormActionTypeTest extends TestCase
         $view = $this->createRowActionView(rowValue: 7);
 
         $this->buildView(new FormActionType($csrfTokenManager), $view, [
+            'method' => 'POST',
             'csrf_token_id' => static fn (int $id) => 'delete-'.$id,
         ]);
 
@@ -41,6 +42,7 @@ class FormActionTypeTest extends TestCase
         $this->expectExceptionMessageMatches('/^The "csrf_token_id" option requires "symfony\/security-csrf"\./');
 
         $this->buildView(new FormActionType(), $this->createRowActionView(rowValue: 7), [
+            'method' => 'POST',
             'csrf_token_id' => 'delete',
         ]);
     }

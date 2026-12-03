@@ -21,6 +21,9 @@
 - **`base` shows active filter chips in `action_bar`.** Custom themes that render chips elsewhere show them twice.
 - **The `bootstrap-modal` Stimulus controller is deprecated.** Modals and confirmations use the native `<dialog>` element through the new `dialog` controller. Enable it in `assets/controllers.json`.
 - **`MoneyColumnType` extends `NumberColumnType`** through `getParent()`, so `NumberColumnType` type extensions now apply to money columns too.
+- **Exports write values that start with `=` as plain text.** PhpSpreadsheet and OpenSpout exporters wrote them as formulas before, so text typed by a user could run as a formula in the exported file. Set `pre_calculate_formulas` to `true` to export formulas again.
+- **`pre_calculate_formulas` defaults to `false` and is an option of every exporter.** It was `true` and existed only on the PhpSpreadsheet exporters.
+- **`FormActionType` throws when `csrf_token_id` is set and `method` is `GET`.** The token would be sent in the URL.
 
 ## Features
 
@@ -53,6 +56,8 @@
 - **[Bugfix]** A `null` confirmation type no longer breaks the Bootstrap 5 theme
 - **[Bugfix]** The OpenSpout `value_row_style` callable receives the value row instead of the header row
 - **[Bugfix]** Doctrine queries selecting a function expression no longer throw when resolving aliases
+- **[Bugfix]** A page or per-page URL parameter of `0` or less falls back to `1`. `perPage=0` loaded every row before.
+- **[Bugfix]** OpenSpout ODS exports no longer break on a value that starts with `=`
 
 # 0.17
 

@@ -1,7 +1,5 @@
 <script setup>
-    import ExporterTypeOptions from "../options/exporter.md";
-    import PhpSpreadsheetExporterTypeOptions from "../options/php-spreadsheet.md";
-</script>
+    import ExporterTypeOptions from "../options/exporter.md";</script>
 
 # PhpSpreadsheet XlsExporterType
 
@@ -14,4 +12,3 @@ This exporter type has no additional options.
 ## Inherited options
 
 <ExporterTypeOptions />
-<PhpSpreadsheetExporterTypeOptions />

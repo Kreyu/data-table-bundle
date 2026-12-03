@@ -31,7 +31,10 @@ final class ExporterType implements ExporterTypeInterface
             'label' => null,
             'tempnam_dir' => sys_get_temp_dir(),
             'tempnam_prefix' => 'exporter_',
+            'pre_calculate_formulas' => false,
         ]);
+
+        $resolver->setAllowedTypes('pre_calculate_formulas', 'bool');
     }
 
     public function getName(): string

@@ -19,6 +19,12 @@ For example, if your column contains a string `<strong>Foo</strong>`:
 - setting it to `true` will render the value as a bold text: **Foo**
 - setting it to `false` will render the value as a plain text: `<strong>Foo</strong>`
 
+::: danger Raw HTML is not escaped
+Text typed by your users can contain scripts that run in other users' browsers.
+**Use this column only for HTML you wrote or sanitized yourself.**
+For user content, set `raw` to `false`, or `strip_tags` to `true` with a short `allowed_tags` list.
+:::
+
 ### `strip_tags`
 
 - **type**: `bool`

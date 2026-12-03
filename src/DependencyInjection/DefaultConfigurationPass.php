@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\DependencyInjection;
 
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceContext;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -15,6 +16,8 @@ class DefaultConfigurationPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {
+        $this->registerDefaultPersistenceSubjectProviderAlias($container);
+
         $extension = $container->getDefinition('kreyu_data_table.type.data_table');
 
         /** @var array<string, array<string, mixed>> $defaults */
@@ -44,10 +47,32 @@ class DefaultConfigurationPass implements CompilerPassInterface
         return null;
     }
 
+    private function registerDefaultPersistenceSubjectProviderAlias(ContainerBuilder $container): void
+    {
+        $hasApplicationProvider = $container->has(PersistenceSubjectProviderInterface::class);
+
+        if ($hasApplicationProvider) {
+            return;
+        }
+
+        $hasTokenStorage = $container->has(TokenStorageInterface::class);
+
+        if (!$hasTokenStorage) {
+            return;
+        }
+
+        $container->setAlias(
+            PersistenceSubjectProviderInterface::class,
+            'kreyu_data_table.persistence.subject_provider.token_storage',
+        );
+    }
+
     private function getDefaultPersistenceSubjectProvider(ContainerBuilder $container): ?Reference
     {
-        if ($container->has(TokenStorageInterface::class)) {
-            return new Reference('kreyu_data_table.persistence.subject_provider.token_storage');
+        $hasSubjectProvider = $container->has(PersistenceSubjectProviderInterface::class);
+
+        if ($hasSubjectProvider) {
+            return new Reference(PersistenceSubjectProviderInterface::class);
         }
 
         return null;

@@ -1,20 +1,28 @@
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
     defaults: {
         type: Object,
-        default: {
-            formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\TextType',
-            formOptions: '[]',
-            defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Equals'
-        }
+        default: () => ({}),
     },
 })
+
+const resolvedDefaults = computed(() => ({
+    label: 'null',
+    formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\TextType',
+    formOptions: '[]',
+    defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Equals',
+    supportedOperators: '[]',
+    activeFilterFormatter: 'null',
+    ...props.defaults,
+}))
 </script>
 
 ### `label`
 
-- **type**: `null`, `false`, `string` or `Symfony\Component\Translation\TranslatableInterface`
-- **default**: `null`
+- **type**: `null`, `false`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
+- **default**: `{{ resolvedDefaults.label }}`
 
 Sets the label that will be used when rendering the filter.
 
@@ -34,8 +42,8 @@ Sets the parameters used when translating the `label` option.
 
 ### `translation_domain`
 
-- **type**: `false` or `string`
-- **default**: `'KreyuDataTable'`
+- **type**: `null`, `false` or `string`
+- **default**: `null`, which uses the data table's translation domain
 
 Sets the translation domain used when translating the translatable filter values.  
 Setting the option to `false` disables translation for the filter.
@@ -50,14 +58,14 @@ Sets the path used in the proxy query to perform the filtering on.
 ### `form_type`
 
 - **type**: `string`
-- **default**: `'{{ defaults.formType }}'`
+- **default**: `'{{ resolvedDefaults.formType }}'`
 
 This is the form type used to render the filter value field.
 
 ### `form_options`
 
 - **type**: `array`
-- **default**: `{{ defaults.formOptions }}`
+- **default**: `{{ resolvedDefaults.formOptions }}`
 
 This is the array that's passed to the form type specified in the `form_type` option.
 
@@ -85,6 +93,23 @@ Determines whether the operator can be selected by the user.
 ### `default_operator`
 
 - **type**: `Kreyu\Bundle\DataTableBundle\Filter\Operator`
-- **default**: `{{ defaults.defaultOperator }}`
+- **default**: `{{ resolvedDefaults.defaultOperator }}`
 
 Determines a default operator for the filter.
+
+### `supported_operators`
+
+- **type**: `Kreyu\Bundle\DataTableBundle\Filter\Operator[]`
+- **default**: `{{ resolvedDefaults.supportedOperators }}`
+
+Sets the operators the user can pick when `operator_selectable` is `true`.
+The default operator is always added to the list.
+
+### `active_filter_formatter`
+
+- **type**: `null` or `callable`
+- **default**: `{{ resolvedDefaults.activeFilterFormatter }}`
+
+Formats the value shown in the active filter chip.
+The callable gets the `FilterData`, the filter and the filter options.
+`null` shows the filter value as is.

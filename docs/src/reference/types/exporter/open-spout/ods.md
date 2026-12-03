@@ -1,5 +1,6 @@
 <script setup>
     import ExporterTypeOptions from "../options/exporter.md";
+    import OpenSpoutExporterTypeOptions from "../options/open-spout.md";
 </script>
 
 # OpenSpout OdsExporterType
@@ -38,5 +39,7 @@ Represents a width that will be applied to all columns by default.
 Represents a height that will be applied to all rows by default.
 
 ## Inherited options
+
+<OpenSpoutExporterTypeOptions />
 
 <ExporterTypeOptions />

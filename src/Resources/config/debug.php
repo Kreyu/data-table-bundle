@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Kreyu\Bundle\DataTableBundle\DataCollector\DataTableDataCollector;
 use Kreyu\Bundle\DataTableBundle\DataCollector\DataTableDataExtractor;
+use Kreyu\Bundle\DataTableBundle\DataCollector\Proxy\ColumnTemplateResolverDataCollectorProxy;
 use Kreyu\Bundle\DataTableBundle\DataCollector\Proxy\ResolvedActionTypeFactoryDataCollectorProxy;
 use Kreyu\Bundle\DataTableBundle\DataCollector\Proxy\ResolvedColumnTypeFactoryDataCollectorProxy;
 use Kreyu\Bundle\DataTableBundle\DataCollector\Proxy\ResolvedDataTableTypeFactoryDataCollectorProxy;
@@ -56,5 +57,12 @@ return static function (ContainerConfigurator $container) {
         ->args([
             service('.inner'),
         ])
+        ->set('kreyu_data_table.debug.twig.column_template_resolver', ColumnTemplateResolverDataCollectorProxy::class)
+        ->decorate('kreyu_data_table.twig.column_template_resolver')
+        ->args([
+            service('.inner'),
+            service('kreyu_data_table.debug.data_collector'),
+        ])
+        ->tag('kernel.reset', ['method' => 'reset'])
     ;
 };

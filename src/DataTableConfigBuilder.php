@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle;
 use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\BadMethodCallException;
+use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
@@ -22,12 +23,15 @@ use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\EventDispatcher\ImmutableEventDispatcher;
+use Symfony\Component\Form\FormConfigBuilder;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 {
     use LockableBuilderTrait;
+
+    private const NAME_PLACEHOLDER = '{name}';
 
     private bool $paginationEnabled = false;
     private bool $sortingEnabled = false;
@@ -73,6 +77,14 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     private mixed $groupBy = null;
 
     private bool $sortingClearable = false;
+
+    private bool $async = false;
+    private AsyncLoading $asyncLoading = AsyncLoading::Lazy;
+
+    /**
+     * @var array<string, string>
+     */
+    private array $parameterNames = [];
 
     /**
      * @var array<string, string|TranslatableInterface>
@@ -343,8 +355,9 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->personalizationPersistenceAdapter;
     }
 
-    public function setPersonalizationPersistenceAdapter(?PersistenceAdapterInterface $personalizationPersistenceAdapter): static
-    {
+    public function setPersonalizationPersistenceAdapter(
+        ?PersistenceAdapterInterface $personalizationPersistenceAdapter,
+    ): static {
         $this->ensureNotLocked();
 
         $this->personalizationPersistenceAdapter = $personalizationPersistenceAdapter;
@@ -357,8 +370,9 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->personalizationPersistenceSubjectProvider;
     }
 
-    public function setPersonalizationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $personalizationPersistenceSubjectProvider): static
-    {
+    public function setPersonalizationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $personalizationPersistenceSubjectProvider,
+    ): static {
         $this->ensureNotLocked();
 
         $this->personalizationPersistenceSubjectProvider = $personalizationPersistenceSubjectProvider;
@@ -459,8 +473,9 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->filtrationPersistenceSubjectProvider;
     }
 
-    public function setFiltrationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $filtrationPersistenceSubjectProvider): static
-    {
+    public function setFiltrationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $filtrationPersistenceSubjectProvider,
+    ): static {
         $this->ensureNotLocked();
 
         $this->filtrationPersistenceSubjectProvider = $filtrationPersistenceSubjectProvider;
@@ -561,8 +576,9 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->sortingPersistenceSubjectProvider;
     }
 
-    public function setSortingPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $sortingPersistenceSubjectProvider): static
-    {
+    public function setSortingPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $sortingPersistenceSubjectProvider,
+    ): static {
         $this->ensureNotLocked();
 
         $this->sortingPersistenceSubjectProvider = $sortingPersistenceSubjectProvider;
@@ -631,8 +647,9 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->paginationPersistenceSubjectProvider;
     }
 
-    public function setPaginationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $paginationPersistenceSubjectProvider): static
-    {
+    public function setPaginationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $paginationPersistenceSubjectProvider,
+    ): static {
         $this->ensureNotLocked();
 
         $this->paginationPersistenceSubjectProvider = $paginationPersistenceSubjectProvider;
@@ -692,6 +709,57 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         $this->ensureNotLocked();
 
         $this->groupBy = $groupBy;
+
+        return $this;
+    }
+
+    public function isAsync(): bool
+    {
+        return $this->async;
+    }
+
+    public function setAsync(bool $async): static
+    {
+        $this->ensureNotLocked();
+
+        $this->async = $async;
+
+        return $this;
+    }
+
+    public function getAsyncLoading(): AsyncLoading
+    {
+        return $this->asyncLoading;
+    }
+
+    public function setAsyncLoading(AsyncLoading $asyncLoading): static
+    {
+        $this->ensureNotLocked();
+
+        $this->asyncLoading = $asyncLoading;
+
+        return $this;
+    }
+
+    /**
+     * @param array<string, string> $parameterNames
+     */
+    public function setParameterNames(array $parameterNames): static
+    {
+        $this->ensureNotLocked();
+
+        $prefixes = $this->getParameterNamePrefixes();
+        $unknownKeys = array_diff(array_keys($parameterNames), array_keys($prefixes));
+
+        if ($unknownKeys !== []) {
+            throw new InvalidArgumentException(sprintf(
+                'The parameter names do not support the "%s" key. Supported keys are "%s".',
+                implode('", "', $unknownKeys),
+                implode('", "', array_keys($prefixes)),
+            ));
+        }
+
+        $this->parameterNames = $parameterNames;
 
         return $this;
     }
@@ -820,42 +888,43 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 
     public function getPageParameterName(): string
     {
-        return $this->getParameterName(static::PAGE_PARAMETER);
+        return $this->getParameterName('page');
     }
 
     public function getPerPageParameterName(): string
     {
-        return $this->getParameterName(static::PER_PAGE_PARAMETER);
+        return $this->getParameterName('per_page');
     }
 
     public function getSortParameterName(): string
     {
-        return $this->getParameterName(static::SORT_PARAMETER);
+        return $this->getParameterName('sort');
     }
 
     public function getFiltrationParameterName(): string
     {
-        return $this->getParameterName(static::FILTRATION_PARAMETER);
+        return $this->getParameterName('filtration');
     }
 
     public function getPersonalizationParameterName(): string
     {
-        return $this->getParameterName(static::PERSONALIZATION_PARAMETER);
+        return $this->getParameterName('personalization');
     }
 
     public function getExportParameterName(): string
     {
-        return $this->getParameterName(static::EXPORT_PARAMETER);
+        return $this->getParameterName('export');
     }
 
     public function getColumnVisibilityGroupParameterName(): string
     {
-        return $this->getParameterName(static::COLUMN_VISIBILITY_GROUP_PARAMETER);
+        return $this->getParameterName('column_visibility_group');
     }
 
     public function getDataTableConfig(): DataTableConfigInterface
     {
         $this->ensureNotLocked();
+        $this->validateParameterNames();
 
         $config = clone $this;
         $config->locked = true;
@@ -863,8 +932,73 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $config;
     }
 
-    private function getParameterName(string $prefix): string
+    private function getParameterName(string $key): string
     {
-        return implode('_', array_filter([$prefix, $this->name]));
+        $prefix = $this->getParameterNamePrefixes()[$key];
+
+        return $this->resolveParameterName($this->parameterNames[$key] ?? null, $prefix);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getParameterNamePrefixes(): array
+    {
+        return [
+            'page' => static::PAGE_PARAMETER,
+            'per_page' => static::PER_PAGE_PARAMETER,
+            'sort' => static::SORT_PARAMETER,
+            'filtration' => static::FILTRATION_PARAMETER,
+            'personalization' => static::PERSONALIZATION_PARAMETER,
+            'export' => static::EXPORT_PARAMETER,
+            'column_visibility_group' => static::COLUMN_VISIBILITY_GROUP_PARAMETER,
+        ];
+    }
+
+    private function resolveParameterName(?string $parameterName, string $prefix): string
+    {
+        if ($parameterName === null) {
+            return implode('_', array_filter([$prefix, $this->name]));
+        }
+
+        return str_replace(self::NAME_PLACEHOLDER, $this->name, $parameterName);
+    }
+
+    private function validateParameterNames(): void
+    {
+        $resolvedNames = [];
+
+        foreach (array_keys($this->getParameterNamePrefixes()) as $key) {
+            $resolvedName = $this->getParameterName($key);
+
+            $this->validateParameterName($key, $resolvedName);
+
+            $resolvedNames[$key] = $resolvedName;
+        }
+
+        $nameCounts = array_count_values($resolvedNames);
+        $duplicateNames = array_keys(array_filter($nameCounts, static fn (int $count): bool => $count > 1));
+
+        if ($duplicateNames !== []) {
+            throw new InvalidArgumentException(sprintf(
+                'The parameter names of data table "%s" must be distinct, "%s" is used more than once.',
+                $this->name,
+                implode('", "', $duplicateNames),
+            ));
+        }
+    }
+
+    private function validateParameterName(string $key, string $parameterName): void
+    {
+        $nameValid = $parameterName !== '' && FormConfigBuilder::isValidName($parameterName);
+
+        if (!$nameValid) {
+            throw new InvalidArgumentException(sprintf(
+                'The "%s" parameter name "%s" of data table "%s" is invalid. Names must start with a letter, digit or underscore and contain only letters, digits, underscores ("_"), hyphens ("-") and colons (":").',
+                $key,
+                $parameterName,
+                $this->name,
+            ));
+        }
     }
 }

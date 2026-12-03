@@ -18,11 +18,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->pagination()->enabled(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'pagination' => [
+                'enabled' => true,
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -98,23 +103,26 @@ kreyu_data_table:
     pagination:
       persistence_enabled: true
       # if persistence is enabled and symfony/cache is installed, null otherwise
-      persistence_adapter: kreyu_data_table.sorting.persistence.adapter.cache
+      persistence_adapter: kreyu_data_table.pagination.persistence.adapter.cache
       # if persistence is enabled and symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->pagination()
-        ->persistenceEnabled(true)
-        // if persistence is enabled and symfony/cache is installed, null otherwise
-        ->persistenceAdapter('kreyu_data_table.sorting.persistence.adapter.cache')
-        // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-        ->persistenceSubjectProvider('kreyu_data_table.persistence.subject_provider.token_storage')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'pagination' => [
+                'persistence_enabled' => true,
+                // if persistence is enabled and symfony/cache is installed, null otherwise
+                'persistence_adapter' => 'kreyu_data_table.pagination.persistence.adapter.cache',
+                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -122,12 +130,15 @@ return static function (KreyuDataTableConfig $config) {
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
+        #[Autowire(service: 'kreyu_data_table.pagination.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
+        #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
     ) {
     }
@@ -149,13 +160,16 @@ use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ProductController extends AbstractController
 {
     use DataTableFactoryAwareTrait;
     
     public function __construct(
+        #[Autowire(service: 'kreyu_data_table.pagination.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
+        #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
     ) {
     }
@@ -236,13 +250,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->pagination()
-        ->perPageChoices([10, 25, 50, 100)
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'pagination' => [
+                'per_page_choices' => [10, 25, 50, 100],
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -302,13 +319,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->pagination()
-        ->pageVisibleRange(3)
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'pagination' => [
+                'page_visible_range' => 3,
+            ],
+        ],
+    ]);
 };
 ```
 

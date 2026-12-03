@@ -8,23 +8,23 @@ The [`ActionsColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/s
 
 ::: info In most cases, it is not necessary to use this column type directly.
 Instead, use data table builder's `addRowAction()` method.
-If at least one row action is defined and is visible, an `ActionColumnType` is added to the data table.
+If at least one row action is defined and is visible, an `ActionsColumnType` column is added to the data table.
 :::
 
 ## Options
 
 ### `actions`
 
-- **type**: `array`
+- **type**: `array` of action arrays, `ActionBuilderInterface` or `ActionInterface` objects
 - **default**: `[]`
 
-This option contains a list of actions. Each action consists of _three_ options:
+This option contains a list of actions. Each action array consists of _three_ options:
 
 > #### `type`
 > 
 > - **type**: `string`
 > 
-> Fully qualified class name of the [action type](#).
+> Fully qualified class name of the [action type](../action.md).
 > <br/><br/>
 > 
 > #### `type_options`
@@ -54,11 +54,11 @@ $builder
             'show' => [
                 'type' => ButtonActionType::class,
                 'type_options' => [
-                    'url' => function (Product $product): string {
-                        return $this->urlGenerator->generate('category_show', [
+                    'href' => function (Product $product): string {
+                        return $this->urlGenerator->generate('product_show', [
                             'id' => $product->getId(),
                         ]);
-                    }),                
+                    },
                 ],
                 'visible' => function (Product $product): bool {
                     return $product->isActive();
@@ -71,4 +71,7 @@ $builder
 
 ## Inherited options
 
-<ColumnTypeOptions/>
+<ColumnTypeOptions :defaults="{
+    label: `'Actions'`,
+    property_path: `false`,
+}" />

@@ -5,7 +5,8 @@
 
 # ButtonActionType
 
-The [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php) represents an action rendered as a button.
+The [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php) represents an action rendered as a link styled as a button.
+Its parent is [`LinkActionType`](link.md).
 
 ## Prefetching
 
@@ -26,9 +27,15 @@ $builder->addRowAction('show', ButtonActionType::class, [
 
 ## Options
 
+This action type has no additional options.
+
+## Inherited options
+
+From [`LinkActionType`](link.md):
+
 ### `href`
 
-- **type**: `string` or `callable`
+- **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'#'`
 
 A value used as an action link [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
@@ -45,8 +52,8 @@ $builder
 
 ### `target`
 
-- **type**: `string` or `callable`
-- **default**: `'_self'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders no `target` attribute
 
 Sets the value that will be used as an anchor [target attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target).
 
@@ -60,6 +67,6 @@ $builder
 ;
 ```
 
-## Inherited options
+From [`ActionType`](action.md):
 
 <ActionTypeOptions/>

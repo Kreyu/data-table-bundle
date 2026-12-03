@@ -33,6 +33,7 @@ use Symfony\Component\VarDumper\Cloner\Data;
  *     actions?: array<string, array<string, mixed>>,
  *     row_actions?: array<string, array<string, mixed>>,
  *     batch_actions?: array<string, array<string, mixed>>,
+ *     column_template_warnings?: list<array<string, mixed>>,
  *     ...<string, mixed>
  * }>
  */
@@ -254,6 +255,38 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
         $collectedData[$dataTableName][$actionsKey] = $actionsData;
 
         $this->data = $collectedData;
+    }
+
+    public function collectColumnTemplateWarning(
+        string $dataTableName,
+        string $columnName,
+        string $message,
+        array $fixes,
+    ): void {
+        $collectedData = $this->getCollectedData();
+
+        $collectedData[$dataTableName]['name'] ??= $dataTableName;
+        $collectedData[$dataTableName]['column_template_warnings'][] = [
+            'column' => $columnName,
+            'message' => $message,
+            'fixes' => $fixes,
+        ];
+
+        $this->data = $collectedData;
+    }
+
+    public function getColumnTemplateWarningCount(): int
+    {
+        $warningCount = 0;
+
+        /** @var array<string, mixed>|Data $dataTableData */
+        foreach ($this->data as $dataTableData) {
+            /** @var array<mixed>|Data $warnings */
+            $warnings = $dataTableData['column_template_warnings'] ?? [];
+            $warningCount += count($warnings);
+        }
+
+        return $warningCount;
     }
 
     public function getData(): array|Data

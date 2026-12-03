@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Exporter\Type;
 
 use Kreyu\Bundle\DataTableBundle\DataTableView;
-use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
@@ -18,8 +17,8 @@ final class ExporterType implements ExporterTypeInterface
         ExporterInterface $exporter,
         string $filename,
         array $options = [],
-    ): ExportFile {
-        throw new LogicException('Base exporter type cannot be called directly');
+    ): ?ExportFile {
+        return null;
     }
 
     public function buildExporter(ExporterBuilderInterface $builder, array $options): void {}

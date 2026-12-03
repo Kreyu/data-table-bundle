@@ -21,6 +21,11 @@ Here you can inspect every single part of each data table:
 - variables available in views, passed to the templates;
 - data of each value row of the current page;
 
+## Theme warnings
+
+The profiler warns when a column skips a theme's copy of a column template.
+See [Profiler warnings](./theming.md#profiler-warnings) for what it shows and how to fix it.
+
 ## Configuration
 
 Because the amount of data collected for this integration can be massive,

@@ -8,9 +8,11 @@ use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\CallbackExporterType;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterType;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Extension\SimpleExporterTypeBarExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Extension\SimpleExporterTypeFooExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\ExporterTypeWithSameParentType;
@@ -20,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\RecursiveExporterT
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\SimpleExporterType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\SimpleSubExporterType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class ExporterRegistryTest extends TestCase
 {
@@ -111,16 +114,82 @@ class ExporterRegistryTest extends TestCase
         $this->assertFalse($this->createRegistry()->hasType(CallbackExporterType::class));
     }
 
-    public function testCreatingRegistryWithInvalidType()
+    public function testGetTypeWithInvalidType()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(types: [new \stdClass()]);
+
+        $registry = new ExporterRegistry(
+            types: new ServiceLocator([SimpleExporterType::class => static fn (): object => new \stdClass()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        );
+
+        $registry->getType(SimpleExporterType::class);
     }
 
-    public function testCreatingRegistryWithInvalidTypeExtension()
+    public function testGetTypeWithInvalidTypeExtension()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(typeExtensions: [new \stdClass()]);
+
+        $registry = new ExporterRegistry(
+            types: TypeRegistryArguments::createTypes([new ExporterType(), new SimpleExporterType()]),
+            typeExtensions: [SimpleExporterType::class => [new \stdClass()]],
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        );
+
+        $registry->getType(SimpleExporterType::class);
+    }
+
+    public function testTypeIsNotCreatedUntilRequested()
+    {
+        $createdTypes = new \ArrayObject();
+
+        $registry = new ExporterRegistry(
+            types: new ServiceLocator([
+                ExporterType::class => fn (): object => $this->recordCreatedType($createdTypes, new ExporterType()),
+                SimpleExporterType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleExporterType(),
+                ),
+                SimpleSubExporterType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleSubExporterType(),
+                ),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        );
+
+        $this->assertTrue($registry->hasType(SimpleSubExporterType::class));
+        $this->assertSame([], $createdTypes->getArrayCopy());
+
+        $registry->getType(SimpleExporterType::class);
+
+        $this->assertSame([SimpleExporterType::class, ExporterType::class], $createdTypes->getArrayCopy());
+    }
+
+    public function testDecoratedTypeKeepsItsTypeExtensions()
+    {
+        $typeExtensions = [
+            new SimpleExporterTypeFooExtension(),
+            new SimpleExporterTypeBarExtension(),
+        ];
+
+        $decoratingType = new class extends AbstractExporterType {};
+
+        $registry = new ExporterRegistry(
+            types: new ServiceLocator([
+                ExporterType::class => static fn (): object => new ExporterType(),
+                SimpleExporterType::class => static fn (): object => $decoratingType,
+            ]),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        );
+
+        $resolvedType = $registry->getType(SimpleExporterType::class);
+
+        $this->assertSame($decoratingType, $resolvedType->getInnerType());
+        $this->assertSame($typeExtensions, $resolvedType->getTypeExtensions());
     }
 
     /**
@@ -136,9 +205,19 @@ class ExporterRegistryTest extends TestCase
         ];
 
         return new ExporterRegistry(
-            types: $types === [] ? $defaultTypes : $types,
-            typeExtensions: $typeExtensions,
+            types: TypeRegistryArguments::createTypes($types === [] ? $defaultTypes : $types),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
             resolvedTypeFactory: new ResolvedExporterTypeFactory(),
         );
+    }
+
+    /**
+     * @param \ArrayObject<int, class-string> $createdTypes
+     */
+    private function recordCreatedType(\ArrayObject $createdTypes, object $type): object
+    {
+        $createdTypes[] = $type::class;
+
+        return $type;
     }
 }

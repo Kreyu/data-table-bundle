@@ -491,19 +491,6 @@ class ColumnTypeTest extends ColumnTypeTestCase
         ];
     }
 
-    public function testPassingBlockPrefixOption(): void
-    {
-        $column = $this->createNamedColumn('firstName', [
-            'block_prefix' => 'first_name',
-        ]);
-
-        $columnHeaderView = $this->createColumnHeaderView($column);
-        $columnValueView = $this->createColumnValueView($column);
-
-        $this->assertEquals(['first_name', 'column'], $columnHeaderView->vars['block_prefixes']);
-        $this->assertEquals(['first_name', 'column'], $columnValueView->vars['block_prefixes']);
-    }
-
     public function testPassingSortOptionAsBoolean(): void
     {
         $column = $this->createNamedColumn('firstName', [
@@ -1047,19 +1034,17 @@ class ColumnTypeTest extends ColumnTypeTestCase
 
     public function testBlockPrefixesWithParent()
     {
-        $parent = $this->createMock(ResolvedColumnTypeInterface::class);
+        $parent = $this->createStub(ResolvedColumnTypeInterface::class);
         $parent->method('getBlockPrefix')->willReturn('parent');
 
-        $column = $this->createNamedColumn('firstName', [
-            'block_prefix' => 'first_name',
-        ]);
+        $column = $this->createNamedColumn('firstName');
 
         $this->setPrivatePropertyValue($column->getConfig()->getType(), 'parent', $parent);
 
         $columnHeaderView = $this->createColumnHeaderView($column);
         $columnValueView = $this->createColumnValueView($column);
 
-        $expectedBlockPrefixes = ['first_name', 'column', 'parent'];
+        $expectedBlockPrefixes = ['column', 'parent'];
 
         $this->assertEquals($expectedBlockPrefixes, $columnHeaderView->vars['block_prefixes']);
         $this->assertEquals($expectedBlockPrefixes, $columnValueView->vars['block_prefixes']);

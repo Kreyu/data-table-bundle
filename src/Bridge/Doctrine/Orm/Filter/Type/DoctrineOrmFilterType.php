@@ -8,14 +8,19 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\EventListener\ApplyExpressi
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\DoctrineOrmFilterHandler;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionTransformer\ExpressionTransformerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\AbstractFilterType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class DoctrineOrmFilterType extends AbstractFilterType
 {
+    public function __construct(
+        private readonly FilterHandlerInterface $handler = new DoctrineOrmFilterHandler(),
+    ) {}
+
     public function buildFilter(FilterBuilderInterface $builder, array $options): void
     {
-        $builder->setHandler(new DoctrineOrmFilterHandler());
+        $builder->setHandler($this->handler);
         $builder->addEventSubscriber(new ApplyExpressionTransformers());
     }
 

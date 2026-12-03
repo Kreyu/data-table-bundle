@@ -1,5 +1,6 @@
 <script setup>
     import ExporterTypeOptions from "../options/exporter.md";
+    import OpenSpoutExporterTypeOptions from "../options/open-spout.md";
 </script>
 
 # OpenSpout CsvExporterType
@@ -37,5 +38,7 @@ Determines whether a BOM character should be added at the beginning of the file.
 Represents a number of rows after which the output should be flushed to a file.
 
 ## Inherited options
+
+<OpenSpoutExporterTypeOptions />
 
 <ExporterTypeOptions />

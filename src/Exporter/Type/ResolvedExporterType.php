@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Exporter\Type;
 
+use Kreyu\Bundle\DataTableBundle\DataTableView;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterBuilder;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Kreyu\Bundle\DataTableBundle\Exporter\Extension\ExporterTypeExtensionInterface;
 use Symfony\Component\OptionsResolver\Exception\ExceptionInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -79,6 +83,29 @@ class ResolvedExporterType implements ResolvedExporterTypeInterface
         foreach ($this->typeExtensions as $extension) {
             $extension->buildExporter($builder, $options);
         }
+    }
+
+    public function export(
+        DataTableView $view,
+        ExporterInterface $exporter,
+        string $filename,
+        array $options = [],
+    ): ExportFile {
+        $exportFile = $this->innerType->export($view, $exporter, $filename, $options);
+
+        if ($exportFile !== null) {
+            return $exportFile;
+        }
+
+        if ($this->parent === null) {
+            throw new LogicException(sprintf(
+                'No exporter type up to the root type "%s" returns an export file. Return an "%s" from the "export()" method of your exporter type or of one of its parent types.',
+                get_debug_type($this->innerType),
+                ExportFile::class,
+            ));
+        }
+
+        return $this->parent->export($view, $exporter, $filename, $options);
     }
 
     public function getOptionsResolver(): OptionsResolver

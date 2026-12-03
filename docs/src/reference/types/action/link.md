@@ -50,7 +50,7 @@ that will receive the row data as an argument and should return a string.
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
 
 $builder
-    ->addAction('back', LinkActionType::class, [
+    ->addRowAction('back', LinkActionType::class, [
         'href' => function (Category $category) {
             return $this->urlGenerator->generate('category_index', [
                 'id' => $category->getId(),        
@@ -62,8 +62,8 @@ $builder
 
 ### `target`
 
-- **type**: `string` or `\Closure` (if using as a row action)
-- **default**: `'_self'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders no `target` attribute
 
 Sets the value that will be used as an anchor [target attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target).
 

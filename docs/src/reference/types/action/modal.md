@@ -14,7 +14,7 @@ What the URL should return depends on the theme:
 
 | Theme | Modal | Response |
 |-------|-------|----------|
-| Base | native `<dialog>` | dialog body content |
+| Base, Tailwind | native `<dialog>` | dialog body content |
 | daisyUI | native `<dialog class="modal">` | `.modal-box` content |
 | Bootstrap 5, Tabler | Bootstrap modal | full `.modal-dialog` markup |
 
@@ -43,7 +43,7 @@ What the URL should return depends on the theme:
 - **type**: `null`, `string` or `\Closure` (if using as a row action)
 - **default**: `null`
 
-A URL to load the modal contents from. Can be used instead of [`route`](#route) and [`route_params`](#route_params) options,
+A URL to load the modal contents from. Can be used instead of [`route`](#route) and [`route_params`](#route-params) options,
 so in most cases this would require to inject the URL generator service:
 
 ```php
@@ -51,7 +51,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 
 $builder
     ->addAction('help', ModalActionType::class, [
-        'href' => $this->urlGenerator->generate('post_help_modal');
+        'href' => $this->urlGenerator->generate('post_help_modal'),
     ])
 ;
 ```
@@ -64,17 +64,15 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 
 $builder
     ->addRowAction('details', ModalActionType::class, [
-        'href' => fn (Post $post) => [
-            $this->urlGenerator->generate('post_details_modal', [
-                'id' => $post->getId(),
-            ]),
-        ],
+        'href' => fn (Post $post) => $this->urlGenerator->generate('post_details_modal', [
+            'id' => $post->getId(),
+        ]),
     ])
 ;
 ```
 
 > [!TIP]
-> You can use [`route`](#route) and [`route_params`](#route_params) options instead of manually injecting the URL generator service.
+> You can use [`route`](#route) and [`route_params`](#route-params) options instead of manually injecting the URL generator service.
 > Setting both the `href` and `route` options simultaneously will use the URL provided in the `href` option.
 
 ### `route`

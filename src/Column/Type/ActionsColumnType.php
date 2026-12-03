@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface;
-use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
@@ -26,10 +25,6 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class ActionsColumnType extends AbstractColumnType
 {
-    public function __construct(
-        private readonly ActionFactoryInterface $actionFactory,
-    ) {}
-
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         /** @var array<string, array<array-key, mixed>|ActionBuilderInterface|ActionInterface> $actionDefinitions */
@@ -38,7 +33,7 @@ final class ActionsColumnType extends AbstractColumnType
         $actions = [];
 
         foreach ($actionDefinitions as $name => $actionDefinition) {
-            $action = $this->resolveAction($name, $actionDefinition, $view);
+            $action = $this->resolveAction($name, $actionDefinition, $view, $column);
 
             if ($action === null) {
                 continue;
@@ -54,10 +49,12 @@ final class ActionsColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/actions.html.twig');
+
         $resolver
             ->define('actions')
             ->default([])
-            ->allowedTypes('actions', 'array[]', ActionBuilderInterface::class.'[]', ActionInterface::class.'[]')
+            ->allowedTypes('array[]', ActionBuilderInterface::class.'[]', ActionInterface::class.'[]')
             ->info('An array of actions to render in the column.')
             ->normalize(
                 /**
@@ -109,6 +106,7 @@ final class ActionsColumnType extends AbstractColumnType
         string $name,
         array|ActionBuilderInterface|ActionInterface $action,
         ColumnHeaderView|ColumnValueView $view,
+        ColumnInterface $column,
     ): ?ActionInterface {
         if ($action instanceof ActionInterface) {
             return $action;
@@ -135,6 +133,8 @@ final class ActionsColumnType extends AbstractColumnType
         /** @var array<array-key, mixed> $typeOptions */
         $typeOptions = $action['type_options'];
 
-        return $this->actionFactory->createNamed($name, $type, $typeOptions);
+        $actionFactory = $column->getDataTable()->getConfig()->getActionFactory();
+
+        return $actionFactory->createNamed($name, $type, $typeOptions);
     }
 }

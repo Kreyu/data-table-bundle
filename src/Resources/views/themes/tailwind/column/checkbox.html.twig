@@ -1,0 +1,21 @@
+{% extends '@KreyuDataTable/column/checkbox.html.twig' %}
+
+{% block header %}
+    {% from '@KreyuDataTable/themes/tailwind.html.twig' import focus_class %}
+
+    {% if data_table.vars.has_header_filters|default(false) %}
+        {% set attr = attr|merge({ class: ('align-top ' ~ attr.class|default(''))|trim }) %}
+    {% endif %}
+
+    {% with { attr, input_attr: input_attr|default({})|merge({ class: ('size-4 accent-neutral-900 dark:accent-neutral-100 ' ~ focus_class() ~ ' ' ~ input_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block value %}
+    {% from '@KreyuDataTable/themes/tailwind.html.twig' import focus_class %}
+
+    {% with { input_attr: input_attr|default({})|merge({ class: ('size-4 accent-neutral-900 dark:accent-neutral-100 ' ~ focus_class() ~ ' ' ~ input_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}

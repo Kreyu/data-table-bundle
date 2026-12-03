@@ -1,0 +1,25 @@
+{% extends '@KreyuDataTable/column/checkbox.html.twig' %}
+
+{% block header %}
+    {% set attr = { class: 'text-center' }|merge(attr) %}
+
+    {% if data_table.vars.has_header_filters|default(false) %}
+        {% set attr = attr|merge({ class: ('align-top ' ~ attr.class)|trim }) %}
+    {% endif %}
+
+    {% with { attr, input_attr: { class: 'form-check-input mt-0' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block value %}
+    {% import '@KreyuDataTable/themes/base.html.twig' as base %}
+
+    {% set wrapper_attr = { class: 'w-100 h-100 text-center' }|merge(wrapper_attr|default({})) %}
+
+    <div{{ base.attributes(wrapper_attr) }}>
+        {% with { input_attr: { class: 'form-check-input' } } %}
+            {{ parent() }}
+        {% endwith %}
+    </div>
+{% endblock %}

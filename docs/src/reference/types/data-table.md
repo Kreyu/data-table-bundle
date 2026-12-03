@@ -1,6 +1,6 @@
 # DataTable type
 
-The [`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/ColumnType.php) represents a base data table, and should be used as a base for every data table defined in the system.
+The [`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php) represents a base data table, and should be used as a base for every data table defined in the system.
 
 ## Options
 
@@ -21,38 +21,110 @@ The [`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/C
 
 ### `themes`
 
-- **type**: `string[]`
+- **type**: `null` or `string[]`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 ### `column_factory`
 
-- **type**: `ColumnFactoryInterface`
+- **type**: `null` or `ColumnFactoryInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 ### `filter_factory`
 
-- **type**: `FilterFactoryInterface`
+- **type**: `null` or `FilterFactoryInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 ### `action_factory`
 
-- **type**: `ActionFactoryInterface`
+- **type**: `null` or `ActionFactoryInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 ### `exporter_factory`
 
-- **type**: `ExporterFactoryInterface`
+- **type**: `null` or `ExporterFactoryInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
 ### `request_handler`
 
-- **type**: `RequestHandlerInterface`
+- **type**: `null` or `RequestHandlerInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+### `async`
+
+- **type**: `bool`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+Loads the rows after the page loads, in a Turbo frame. Read it with `$dataTable->getConfig()->isAsync()`.
+
+### `async_loading`
+
+- **type**: `string` or `AsyncLoading`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+When the frame loads its rows: `lazy` once the table scrolls into view, `eager` right after the page loads.
+Pass the string or the enum case:
+
+```php
+use Kreyu\Bundle\DataTableBundle\AsyncLoading;
+
+$resolver->setDefaults([
+    'async' => true,
+    'async_loading' => AsyncLoading::Eager,
+]);
+```
+
+Read it with `$dataTable->getConfig()->getAsyncLoading()`. It always returns the enum.
+
+### `parameter_names`
+
+- **type**: `array<string, string>`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+Names of the query parameters the table reads and writes. `{name}` is replaced with the table name.
+A key you leave out keeps its default name:
+
+| Key                       | Default name                       |
+|---------------------------|------------------------------------|
+| `page`                    | `page_<name>`                      |
+| `per_page`                | `limit_<name>`                     |
+| `sort`                    | `sort_<name>`                      |
+| `filtration`              | `filter_<name>`                    |
+| `personalization`         | `personalization_<name>`           |
+| `export`                  | `export_<name>`                    |
+| `column_visibility_group` | `column_visibility_group_<name>`   |
+
+```php
+$resolver->setDefaults([
+    'parameter_names' => [
+        'page' => 'p_{name}',
+        'per_page' => 'size_{name}',
+    ],
+]);
+```
+
+A table named `products` now reads `?p_products=2&size_products=50`.
+The keys you set here replace the same keys from the `defaults` configuration; the other keys from there still apply.
+
+The seven names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
+The filtration, personalization and export names are also form names, so Symfony Form applies the same rule.
+A name that breaks a rule throws an `InvalidArgumentException` when the table is built.
+
+::: warning
+Keep `{name}` in each name when one page shows two tables. Without it, both tables read the same parameters, so paging one table pages the other too.
+:::
 
 ### `sorting_enabled`
 
 - **type**: `bool`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+### `sorting_clearable`
+
+- **type**: `bool`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+Set it to `false` and a sorted column only toggles between ascending and descending; the user can't clear the sorting.
+See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
 
 ### `sorting_persistence_enabled`
 
@@ -88,6 +160,29 @@ The [`DataTableType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/C
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+### `per_page_choices`
+
+- **type**: `int[]`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+Choices of the items-per-page select. `[]` hides the select.
+See [Configuring items per page](../../docs/features/pagination.md#configuring-items-per-page).
+
+### `pagination_factory`
+
+- **type**: `null` or `PaginationFactoryInterface`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+See [Replacing the pagination factory](../../docs/features/pagination.md#replacing-the-pagination-factory).
+
+### `page_visible_range`
+
+- **type**: `int`, `0` or more
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+How many page numbers the pagination shows on each side of the current page.
+See [Configuring the visible page range](../../docs/features/pagination.md#configuring-the-visible-page-range).
 
 ### `filtration_enabled`
 

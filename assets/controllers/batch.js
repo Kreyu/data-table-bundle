@@ -96,10 +96,16 @@ export default class extends Controller {
     }
 
     #updateIdentifierHolderAttribute(identifierHolder, identifierMap) {
+        const attributeValue = identifierHolder.getAttribute(this.identifierHolderAttributeValue);
+
+        if (attributeValue === null) {
+            return;
+        }
+
         let url;
 
         try {
-            url = new URL(identifierHolder.getAttribute(this.identifierHolderAttributeValue), window.location.origin);
+            url = new URL(attributeValue, window.location.origin);
         } catch (exception) {
             return;
         }
@@ -124,13 +130,17 @@ export default class extends Controller {
     #updateIdentifierHolderDataParam(identifierHolder, identifierMap) {
         if (identifierMap.size === 0 && this.#previousIdentifierMap) {
             for (const identifierName of this.#previousIdentifierMap.keys()) {
-                delete identifierHolder.dataset[identifierName];
+                identifierHolder.removeAttribute(this.#getDataAttributeName(identifierName));
             }
         }
 
         for (const [identifierName, identifiers] of identifierMap) {
-            identifierHolder.dataset[identifierName] = JSON.stringify(identifiers);
+            identifierHolder.setAttribute(this.#getDataAttributeName(identifierName), JSON.stringify(identifiers));
         }
+    }
+
+    #getDataAttributeName(identifierName) {
+        return 'data-' + identifierName.replaceAll('_', '-');
     }
 
     #updateIdentifierHolderInputs(identifierHolder, identifierMap) {

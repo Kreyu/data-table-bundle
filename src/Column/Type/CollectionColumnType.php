@@ -72,6 +72,8 @@ final class CollectionColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/collection.html.twig');
+
         /* @see https://data-table-bundle.swroblewski.pl/reference/types/column/collection#entry-type */
         $resolver
             ->define('entry_type')

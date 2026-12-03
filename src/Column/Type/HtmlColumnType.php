@@ -26,6 +26,8 @@ final class HtmlColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/html.html.twig');
+
         $resolver
             ->define('raw')
             ->default(true)

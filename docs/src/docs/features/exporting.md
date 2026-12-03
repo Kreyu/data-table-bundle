@@ -1,6 +1,11 @@
 # Exporting
 
-The data tables can be _exported_, with use of the [exporters](#).
+The data tables can be _exported_, with use of the [exporters](../components/exporters.md).
+
+::: warning The OpenSpout exporters need OpenSpout 4
+Install it with `composer require openspout/openspout:^4.23`.
+OpenSpout 5 isn't supported, so Composer refuses to install it next to this bundle.
+:::
 
 ::: details Screenshots
 ![Export modal with the Tabler theme](/export_modal.png)
@@ -22,11 +27,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->exporting()->enabled(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'exporting' => [
+                'enabled' => true,
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -140,6 +150,7 @@ can be configured using the data table builder's `setDefaultExportData()` method
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportStrategy;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 
 class ProductDataTableType extends AbstractDataTableType
@@ -218,6 +229,7 @@ The export data (configuration, e.g. a filename) can be included by passing it d
 ```php
 use App\DataTable\Type\ProductDataTableType;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 
 class ProductController extends AbstractController
@@ -238,6 +250,44 @@ class ProductController extends AbstractController
     }
 }
 ```
+
+## Building on a built-in exporter
+
+An exporter type without its own `export()` method uses the export of its parent type.
+Return a built-in type from `getParent()` and change only what you need, for example the default options:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\OpenSpout\Exporter\Type\XlsxExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
+use OpenSpout\Common\Entity\Style\Style;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class BoldHeaderXlsxExporterType extends AbstractExporterType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'header_row_style' => (new Style())->setFontBold(),
+        ]);
+    }
+
+    public function getParent(): ?string
+    {
+        return XlsxExporterType::class;
+    }
+}
+```
+
+Then add it like any other exporter:
+
+```php
+$builder->addExporter('xlsx', BoldHeaderXlsxExporterType::class);
+```
+
+::: tip Need the parent's export only in some cases?
+Define `export()` in your type and return `null` where the parent type should export.
+If no type up to `ExporterType` returns a file, the export throws a `LogicException`.
+:::
 
 ## Optimization with Doctrine ORM
 
@@ -297,7 +347,14 @@ Can be used to modify the exporting data (configuration), e.g. to force an expor
 **See**: [`DataTableEvents::PRE_EXPORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
 :::
 
-The dispatched events are instance of the [`DataTablePersonalizationEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTablePersonalizationEvent.php):
+::: info POST_EXPORT
+Dispatched after the exporter has created the file.
+Can be used to change or replace the exported file, e.g. to pack it into a ZIP archive.
+
+**See**: [`DataTableEvents::POST_EXPORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
+:::
+
+The `PRE_EXPORT` event is an instance of the [`DataTableExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableExportEvent.php):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
@@ -314,3 +371,36 @@ class DataTableExportListener
     }
 }
 ```
+
+The `POST_EXPORT` event is an instance of the [`DataTablePostExportEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTablePostExportEvent.php).
+Read the file with `getExportFile()` and pass the new one to `setExportFile()`.
+The data table returns the file from the event.
+For example, to pack every export into a ZIP archive:
+
+```php
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Event\DataTablePostExportEvent;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
+    {
+        $builder->addEventListener(DataTableEvents::POST_EXPORT, function (DataTablePostExportEvent $event) {
+            $file = $event->getExportFile();
+            $zipPath = tempnam(sys_get_temp_dir(), 'export_');
+
+            $zip = new \ZipArchive();
+            $zip->open($zipPath, \ZipArchive::OVERWRITE);
+            $zip->addFile($file->getPathname(), $file->getFilename());
+            $zip->close();
+
+            $event->setExportFile(new ExportFile($zipPath, $file->getFilename().'.zip'));
+        });
+    }
+}
+```
+
+`getExportData()` returns the export data the file was created with, e.g. the filename and the strategy.

@@ -4,11 +4,27 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\DependencyInjection;
 
+use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
 class Configuration implements ConfigurationInterface
 {
+    private const THEME_TEMPLATE = '@KreyuDataTable/themes/%s.html.twig';
+
+    private const FALLBACK_THEME = 'base';
+
+    private const NO_ICONS = 'none';
+
+    private const NO_ICONS_THEME = 'icons_none';
+
+    private const DEFAULT_ICON_THEME_PREFIX = 'icons';
+
+    private const ICON_THEME_PREFIXES = [
+        'bootstrap_5' => 'bootstrap_icons',
+        'tabler' => 'tabler_icons',
+    ];
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         /** @var TreeBuilder<'array'> $treeBuilder */
@@ -20,6 +36,10 @@ class Configuration implements ConfigurationInterface
             ->validate()
             ->always()
             ->then(self::moveDeprecatedThemesToDefaults(...))
+            ->end()
+            ->validate()
+            ->always()
+            ->then(self::expandDefaultTheme(...))
         ;
 
         $rootNode
@@ -36,10 +56,18 @@ class Configuration implements ConfigurationInterface
             ->arrayNode('defaults')
             ->addDefaultsIfNotSet()
             ->children()
+            ->enumNode('theme')
+            ->values([null, 'base', 'bootstrap_5', 'tabler', 'daisyui', 'tailwind'])
+            ->defaultNull()
+            ->end()
+            ->enumNode('icons')
+            ->values([self::NO_ICONS, 'ux', 'webfont'])
+            ->defaultValue(self::NO_ICONS)
+            ->end()
             ->arrayNode('themes')
             ->scalarPrototype()
             ->end()
-            ->defaultValue(['@KreyuDataTable/themes/base.html.twig'])
+            ->defaultValue([])
             ->end()
             ->scalarNode('column_factory')
             ->defaultValue('kreyu_data_table.column.factory')
@@ -48,7 +76,7 @@ class Configuration implements ConfigurationInterface
             ->defaultValue('kreyu_data_table.action.factory')
             ->end()
             ->scalarNode('request_handler')
-            ->defaultValue('kreyu_data_table.request_handler.http_foundation')
+            ->defaultValue(RequestHandlerInterface::class)
             ->end()
             ->booleanNode('async')
             ->defaultFalse()
@@ -56,6 +84,32 @@ class Configuration implements ConfigurationInterface
             ->enumNode('async_loading')
             ->values(['lazy', 'eager'])
             ->defaultValue('lazy')
+            ->end()
+            ->arrayNode('parameter_names')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->scalarNode('page')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('per_page')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('sort')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('filtration')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('personalization')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('export')
+            ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('column_visibility_group')
+            ->cannotBeEmpty()
+            ->end()
+            ->end()
             ->end()
             ->arrayNode('sorting')
             ->addDefaultsIfNotSet()
@@ -207,5 +261,59 @@ class Configuration implements ConfigurationInterface
         $config['defaults'] = $defaults;
 
         return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private static function expandDefaultTheme(array $config): array
+    {
+        /** @var array<string, mixed> $defaults */
+        $defaults = $config['defaults'];
+
+        /** @var string|null $theme */
+        $theme = $defaults['theme'] ?? null;
+
+        /** @var string $icons */
+        $icons = $defaults['icons'] ?? self::NO_ICONS;
+
+        /** @var list<string> $configuredThemes */
+        $configuredThemes = $defaults['themes'] ?? [];
+
+        $themes = array_values(array_unique([
+            ...self::getDefaultThemeTemplates($theme, $icons),
+            ...$configuredThemes,
+        ]));
+
+        if ($themes === []) {
+            $themes = self::getDefaultThemeTemplates(self::FALLBACK_THEME, self::NO_ICONS);
+        }
+
+        $defaults['themes'] = $themes;
+        $config['defaults'] = $defaults;
+
+        return $config;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function getDefaultThemeTemplates(?string $theme, string $icons): array
+    {
+        if ($theme === null) {
+            return [];
+        }
+
+        $themeTemplate = sprintf(self::THEME_TEMPLATE, $theme);
+
+        if ($icons === self::NO_ICONS) {
+            return [$themeTemplate, sprintf(self::THEME_TEMPLATE, self::NO_ICONS_THEME)];
+        }
+
+        $iconThemePrefix = self::ICON_THEME_PREFIXES[$theme] ?? self::DEFAULT_ICON_THEME_PREFIX;
+
+        return [$themeTemplate, sprintf(self::THEME_TEMPLATE, $iconThemePrefix.'_'.$icons)];
     }
 }

@@ -55,9 +55,27 @@ Sort it so equal values sit next to each other, e.g. with [default sorting](sort
 - Each page starts with a header, even when its group began on the previous page.
 - Exports and the [profiler](profiler.md) list only the data rows.
 
+## How the header shows the value
+
+The built-in themes print the group label:
+
+| Group value                                           | Header shows                                                |
+|-------------------------------------------------------|-------------------------------------------------------------|
+| Date at midnight                                      | The date in the request's locale: `Jan 2, 2024` in English  |
+| Date with a time                                      | The date and time in the request's locale: `Jan 2, 2024, 1:45:10 PM` |
+| `TranslatableInterface` (enums that implement it too) | The translated text                                         |
+| Any other enum                                        | The case name: `Active`                                     |
+| Scalar or `Stringable`                                | The value as text                                           |
+
+Dates print with the Twig Intl `format_date` and `format_datetime` filters, in the date's own timezone.
+Midnight is checked in that timezone too.
+Install the PHP `intl` extension for locales other than English.
+
+Other objects can't be printed. Return a scalar from a `group_by` callable, or override the block below.
+
 ## Customizing the header row
 
-The built-in themes print the group value as text. **Group by a date or an object → override the block:**
+**Override `table_body_row_group_header` to show the group differently**, e.g. a date as month and year:
 
 ```twig
 {% block table_body_row_group_header %}
@@ -69,7 +87,9 @@ The built-in themes print the group value as text. **Group by a date or an objec
 
 | Variable                           | Meaning                                       |
 |------------------------------------|-----------------------------------------------|
-| `value_row.vars.group_value`       | Group value                                   |
+| `value_row.vars.group_value`       | Group value, as `group_by` returned it        |
+| `value_row.vars.group_label`       | Group value prepared for printing (see above) |
+| `value_row.vars.group_label_has_time` | Date labels: `true` if the time isn't midnight. `null` for other labels |
 | `value_row.vars.row_type`          | `group_header` (data rows: `value`)           |
 | `column_count`                     | Visible columns, for `colspan`                |
 | `table_body_row_group_header_attr` | Attributes of the `<th>`                      |

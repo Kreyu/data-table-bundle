@@ -63,5 +63,10 @@ final class DataTableEvents
      */
     public const PRE_EXPORT = 'kreyu_data_table.pre_export';
 
+    /**
+     * @see DataTableInterface::export()
+     */
+    public const POST_EXPORT = 'kreyu_data_table.post_export';
+
     private function __construct() {}
 }

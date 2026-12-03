@@ -25,7 +25,7 @@ class DateTimeActiveFilterFormatter
             }
 
             $withMinutes = $formOptions['with_minutes'] ?? true;
-            $withSeconds = $formOptions['with_seconds'] ?? true;
+            $withSeconds = $formOptions['with_seconds'] ?? false;
 
             $timeSkeleton = match (true) {
                 $withSeconds => 'jms',

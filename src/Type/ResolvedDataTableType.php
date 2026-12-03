@@ -114,11 +114,13 @@ class ResolvedDataTableType implements ResolvedDataTableTypeInterface
 
     public function buildExportView(DataTableView $view, DataTableInterface $dataTable, array $options): void
     {
-        if (null !== $this->parent) {
-            $this->parent->buildExportView($view, $dataTable, $options);
-        }
+        $this->parent?->buildExportView($view, $dataTable, $options);
 
         $this->innerType->buildExportView($view, $dataTable, $options);
+
+        foreach ($this->typeExtensions as $extension) {
+            $extension->buildExportView($view, $dataTable, $options);
+        }
     }
 
     public function getOptionsResolver(): OptionsResolver

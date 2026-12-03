@@ -18,10 +18,24 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
         $firstResult = $query->getFirstResult();
         $maxResults = $query->getMaxResults() ?? 0;
 
+        if ($firstResult < 0) {
+            throw new \InvalidArgumentException(sprintf(
+                'Expected the query first result to be greater than or equal to 0, got %d.',
+                $firstResult,
+            ));
+        }
+
         if ($maxResults > 0) {
             $page = $paginator->paginate($query, new Window($firstResult, $maxResults));
 
             return new ResultSet(new \ArrayIterator($page->getItems()), $page->count(), $page->getTotalCount());
+        }
+
+        if ($batchSize < 1) {
+            throw new \InvalidArgumentException(sprintf(
+                'Expected the batch size to be greater than or equal to 1, got %d.',
+                $batchSize,
+            ));
         }
 
         $firstBatch = $paginator->paginate($query, new Window($firstResult, $batchSize));

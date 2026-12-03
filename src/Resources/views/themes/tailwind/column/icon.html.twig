@@ -1,0 +1,7 @@
+{% extends '@KreyuDataTable/column/icon.html.twig' %}
+
+{% block value -%}
+    {% with { icon_attr: icon_attr|merge({ class: ('size-[1.2em] ' ~ icon_attr.class|default(''))|trim }) } %}
+        {{- parent() -}}
+    {% endwith %}
+{%- endblock %}

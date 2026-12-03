@@ -65,9 +65,13 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setPersonalizationPersistenceEnabled(bool $personalizationPersistenceEnabled): static;
 
-    public function setPersonalizationPersistenceAdapter(?PersistenceAdapterInterface $personalizationPersistenceAdapter): static;
+    public function setPersonalizationPersistenceAdapter(
+        ?PersistenceAdapterInterface $personalizationPersistenceAdapter,
+    ): static;
 
-    public function setPersonalizationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $personalizationPersistenceSubjectProvider): static;
+    public function setPersonalizationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $personalizationPersistenceSubjectProvider,
+    ): static;
 
     public function setPersonalizationFormFactory(?FormFactoryInterface $personalizationFormFactory): static;
 
@@ -84,7 +88,9 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setFiltrationPersistenceAdapter(?PersistenceAdapterInterface $filtrationPersistenceAdapter): static;
 
-    public function setFiltrationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $filtrationPersistenceSubjectProvider): static;
+    public function setFiltrationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $filtrationPersistenceSubjectProvider,
+    ): static;
 
     public function setFiltrationFormFactory(FormFactoryInterface $filtrationFormFactory): static;
 
@@ -98,7 +104,9 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setSortingPersistenceAdapter(?PersistenceAdapterInterface $sortingPersistenceAdapter): static;
 
-    public function setSortingPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $sortingPersistenceSubjectProvider): static;
+    public function setSortingPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $sortingPersistenceSubjectProvider,
+    ): static;
 
     public function setDefaultSortingData(?SortingData $defaultSortingData): static;
 
@@ -108,7 +116,9 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setPaginationPersistenceAdapter(?PersistenceAdapterInterface $paginationPersistenceAdapter): static;
 
-    public function setPaginationPersistenceSubjectProvider(?PersistenceSubjectProviderInterface $paginationPersistenceSubjectProvider): static;
+    public function setPaginationPersistenceSubjectProvider(
+        ?PersistenceSubjectProviderInterface $paginationPersistenceSubjectProvider,
+    ): static;
 
     public function setDefaultPaginationData(?PaginationData $defaultPaginationData): static;
 
@@ -117,6 +127,15 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
     public function setPaginationFactory(?PaginationFactoryInterface $paginationFactory): static;
 
     public function setGroupBy(string|callable|null $groupBy): static;
+
+    public function setAsync(bool $async): static;
+
+    public function setAsyncLoading(AsyncLoading $asyncLoading): static;
+
+    /**
+     * @param array<string, string> $parameterNames
+     */
+    public function setParameterNames(array $parameterNames): static;
 
     public function addTheme(string $theme): static;
 

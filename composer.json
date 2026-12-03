@@ -23,7 +23,8 @@
         "twig/intl-extra": "^3.6|^4.0",
         "symfony/validator": "^6.4|^7.0|^8.0",
         "symfony/options-resolver": "^6.4|^7.0|^8.0",
-        "twig/twig": "^3.21|^4.0"
+        "twig/twig": "^3.28|^4.0",
+        "symfony/yaml": "^6.4|^7.0|^8.0"
     },
     "require-dev": {
         "symfony/maker-bundle": "^1.48",
@@ -54,6 +55,8 @@
         "symfony/security-csrf": "Required for the csrf_token_id option of FormActionType"
     },
     "conflict": {
-        "doctrine/orm": "<3.7"
+        "doctrine/orm": "<3.7",
+        "openspout/openspout": ">=5.0",
+        "symfony/twig-bridge": "<6.4.16 || >=7.0 <7.1.9"
     }
 }

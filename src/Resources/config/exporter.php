@@ -21,8 +21,8 @@ use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactoryInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
@@ -35,8 +35,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.exporter.registry', ExporterRegistry::class)
         ->args([
-            tagged_iterator('kreyu_data_table.exporter.type'),
-            tagged_iterator('kreyu_data_table.exporter.type_extension'),
+            abstract_arg('Exporter types, provided by RegisterTypesPass'),
+            abstract_arg('Exporter type extensions, provided by RegisterTypesPass'),
             service('kreyu_data_table.exporter.resolved_type_factory'),
         ])
         ->alias(ExporterRegistryInterface::class, 'kreyu_data_table.exporter.registry')

@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle\Type;
 use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
+use Kreyu\Bundle\DataTableBundle\AsyncLoading;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
@@ -31,6 +32,7 @@ use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -38,6 +40,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 final class DataTableType implements DataTableTypeInterface
 {
+    private const MIDNIGHT = '00:00:00.000000';
+
     public function __construct(
         private readonly array $defaults = [],
     ) {}
@@ -77,6 +81,9 @@ final class DataTableType implements DataTableTypeInterface
             'request_handler' => $builder->setRequestHandler(...),
             'pagination_factory' => $builder->setPaginationFactory(...),
             'group_by' => $builder->setGroupBy(...),
+            'async' => $builder->setAsync(...),
+            'async_loading' => $builder->setAsyncLoading(...),
+            'parameter_names' => $builder->setParameterNames(...),
         ];
 
         foreach ($setters as $option => $setter) {
@@ -127,7 +134,9 @@ final class DataTableType implements DataTableTypeInterface
             return;
         }
 
-        $view->vars = array_replace($view->vars, $this->createFormViews($view, $dataTable));
+        $formViews = $this->createFormViews($view, $dataTable);
+
+        $view->vars = array_replace($view->vars, $formViews);
         $view->vars['url_query_parameters'] = $this->getUrlQueryParameters($view, $dataTable);
     }
 
@@ -179,7 +188,8 @@ final class DataTableType implements DataTableTypeInterface
                 'request_handler' => $this->defaults['request_handler'] ?? null,
                 'column_visibility_groups' => [],
                 'async' => $this->defaults['async'] ?? false,
-                'async_loading' => $this->defaults['async_loading'] ?? 'lazy',
+                'async_loading' => $this->defaults['async_loading'] ?? AsyncLoading::Lazy,
+                'parameter_names' => $this->defaults['parameter_names'] ?? [],
                 'group_by' => null,
             ])
             ->setAllowedTypes('title', ['null', 'string', TranslatableInterface::class])
@@ -192,10 +202,34 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('column_visibility_groups', 'array')
             ->setAllowedValues('column_visibility_groups', $this->areColumnVisibilityGroupsValid(...))
             ->setAllowedTypes('async', 'bool')
-            ->setAllowedTypes('async_loading', 'string')
-            ->setAllowedValues('async_loading', ['lazy', 'eager'])
+            ->setAllowedTypes('async_loading', ['string', AsyncLoading::class])
+            ->setAllowedValues('async_loading', [
+                ...array_column(AsyncLoading::cases(), 'value'),
+                ...AsyncLoading::cases(),
+            ])
+            ->setNormalizer('async_loading', $this->normalizeAsyncLoading(...))
+            ->setAllowedTypes('parameter_names', 'string[]')
+            ->setNormalizer('parameter_names', $this->normalizeParameterNames(...))
             ->setAllowedTypes('group_by', ['null', 'string', 'callable'])
         ;
+    }
+
+    private function normalizeAsyncLoading(Options $options, string|AsyncLoading $asyncLoading): AsyncLoading
+    {
+        return is_string($asyncLoading) ? AsyncLoading::from($asyncLoading) : $asyncLoading;
+    }
+
+    /**
+     * @param array<string, string> $parameterNames
+     *
+     * @return array<string, string>
+     */
+    private function normalizeParameterNames(Options $options, array $parameterNames): array
+    {
+        /** @var array<string, string> $defaultParameterNames */
+        $defaultParameterNames = $this->defaults['parameter_names'] ?? [];
+
+        return array_replace($defaultParameterNames, $parameterNames);
     }
 
     private function configureSortingOptions(OptionsResolver $resolver): void
@@ -337,8 +371,6 @@ final class DataTableType implements DataTableTypeInterface
     private function getOptionViewVars(array $options): array
     {
         return [
-            'is_async' => $options['async'],
-            'async_loading' => $options['async_loading'],
             'title' => $options['title'],
             'title_translation_parameters' => $options['title_translation_parameters'],
             'translation_domain' => $options['translation_domain'],
@@ -354,6 +386,8 @@ final class DataTableType implements DataTableTypeInterface
         return [
             'themes' => $config->getThemes(),
             'name' => $config->getName(),
+            'is_async' => $config->isAsync(),
+            'async_loading' => $config->getAsyncLoading()->value,
             'pagination_enabled' => $config->isPaginationEnabled(),
             'sorting_enabled' => $config->isSortingEnabled(),
             'sorting_clearable' => $config->isSortingClearable(),
@@ -608,8 +642,32 @@ final class DataTableType implements DataTableTypeInterface
         $groupHeaderRowView->vars['row'] = $groupHeaderRowView;
         $groupHeaderRowView->vars['row_type'] = 'group_header';
         $groupHeaderRowView->vars['group_value'] = $groupValue;
+        $groupHeaderRowView->vars['group_label'] = $this->getGroupLabel($groupValue);
+        $groupHeaderRowView->vars['group_label_has_time'] = $this->hasGroupLabelTime($groupValue);
 
         return $groupHeaderRowView;
+    }
+
+    private function hasGroupLabelTime(mixed $groupValue): ?bool
+    {
+        if (!$groupValue instanceof \DateTimeInterface) {
+            return null;
+        }
+
+        return $groupValue->format('H:i:s.u') !== self::MIDNIGHT;
+    }
+
+    private function getGroupLabel(mixed $groupValue): mixed
+    {
+        if ($groupValue instanceof TranslatableInterface) {
+            return $groupValue;
+        }
+
+        if ($groupValue instanceof \UnitEnum) {
+            return $groupValue->name;
+        }
+
+        return $groupValue;
     }
 
     /**

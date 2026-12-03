@@ -20,7 +20,7 @@ interface ExporterTypeInterface
         ExporterInterface $exporter,
         string $filename,
         array $options = [],
-    ): ExportFile;
+    ): ?ExportFile;
 
     public function buildExporter(ExporterBuilderInterface $builder, array $options): void;
 

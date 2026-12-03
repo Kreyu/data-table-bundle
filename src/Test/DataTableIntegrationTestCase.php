@@ -43,8 +43,8 @@ abstract class DataTableIntegrationTestCase extends TestCase
     protected function createDataTableRegistry(): DataTableRegistry
     {
         return new DataTableRegistry(
-            types: $this->getDataTableTypes(),
-            typeExtensions: $this->getDataTableTypeExtensions(),
+            types: TypeRegistryArguments::createTypes($this->getDataTableTypes()),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($this->getDataTableTypeExtensions()),
             proxyQueryFactories: $this->getProxyQueryFactories(),
             resolvedTypeFactory: $this->getResolvedDataTableTypeFactory(),
         );
@@ -93,8 +93,8 @@ abstract class DataTableIntegrationTestCase extends TestCase
     protected function createColumnRegistry(): ColumnRegistryInterface
     {
         return new ColumnRegistry(
-            types: $this->getColumnTypes(),
-            typeExtensions: $this->getColumnTypeExtensions(),
+            types: TypeRegistryArguments::createTypes($this->getColumnTypes()),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($this->getColumnTypeExtensions()),
             resolvedTypeFactory: $this->getResolvedColumnTypeFactory(),
         );
     }

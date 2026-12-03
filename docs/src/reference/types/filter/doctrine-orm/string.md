@@ -9,12 +9,13 @@ The Doctrine ORM [`StringFilterType`](https://github.com/Kreyu/data-table-bundle
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
 <FilterTypeOptions :defaults="{
-    defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Contains'
+    defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Contains',
+    supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::Contains, Operator::NotContains, Operator::StartsWith, Operator::EndsWith]'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

@@ -1,0 +1,9 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value -%}
+    {% if strip_tags %}
+        {% set value = value|striptags(allowed_tags) %}
+    {% endif %}
+
+    {{ raw ? value|raw : value }}
+{%- endblock %}

@@ -18,6 +18,7 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\RowIterator;
 use Kreyu\Bundle\DataTableBundle\Test\DataTableIntegrationTestCase;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Query\CountingProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Component\Form\Forms;
@@ -176,11 +177,11 @@ class DataTableTypeTest extends DataTableIntegrationTestCase
     private function createFilterFactory(): FilterFactory
     {
         $registry = new FilterRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new FilterType(),
                 new CallbackFilterType(),
                 new SearchFilterType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: new ResolvedFilterTypeFactory(),
         );

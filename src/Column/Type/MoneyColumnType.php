@@ -32,7 +32,7 @@ final class MoneyColumnType extends AbstractColumnType
             /** @var int|float|numeric-string|null $value */
             $value = $view->vars['value'];
 
-            $view->vars['value'] = ($value ?? 0) / $divisor;
+            $view->vars['value'] = $value !== null ? $value / $divisor : null;
         }
 
         $view->vars = array_merge($view->vars, [
@@ -43,6 +43,8 @@ final class MoneyColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/money.html.twig');
+
         $resolver
             ->define('currency')
             ->required()

@@ -18,8 +18,8 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeFactoryInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
@@ -32,8 +32,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.action.registry', ActionRegistry::class)
         ->args([
-            tagged_iterator('kreyu_data_table.action.type'),
-            tagged_iterator('kreyu_data_table.action.type_extension'),
+            abstract_arg('Action types, provided by RegisterTypesPass'),
+            abstract_arg('Action type extensions, provided by RegisterTypesPass'),
             service('kreyu_data_table.action.resolved_type_factory'),
         ])
         ->alias(ActionRegistryInterface::class, 'kreyu_data_table.action.registry')

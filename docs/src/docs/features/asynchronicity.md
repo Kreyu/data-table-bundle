@@ -50,8 +50,10 @@ How it works under the hood:
 Example controller usage:
 
 ```php
+use App\DataTable\Type\ProductDataTableType;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\DataTableTurboResponseTrait;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -101,10 +103,14 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()->async(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'async' => true,
+        ],
+    ]);
 };
 ```
 
@@ -164,8 +170,10 @@ if (!$dataTable->isDeferred()) {
 
 The `async_loading` option controls **when** Turbo fetches the deferred data:
 
-- `lazy` (default) — the data is fetched when the table scrolls into view.
-- `eager` — the data is fetched immediately after the page loads.
+- `lazy` (default): the data is fetched when the table scrolls into view.
+- `eager`: the data is fetched immediately after the page loads.
+
+The option takes the string or a case of the `Kreyu\Bundle\DataTableBundle\AsyncLoading` enum: `AsyncLoading::Lazy` or `AsyncLoading::Eager`.
 
 ::: code-group
 ```yaml [Globally (YAML)]
@@ -176,6 +184,7 @@ kreyu_data_table:
 ```
 
 ```php [For data table type]
+use Kreyu\Bundle\DataTableBundle\AsyncLoading;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -185,12 +194,23 @@ class ProductDataTableType extends AbstractDataTableType
     {
         $resolver->setDefaults([
             'async' => true,
-            'async_loading' => 'eager',
+            'async_loading' => AsyncLoading::Eager,
         ]);
     }
 }
 ```
 :::
+
+The data table config always returns the enum. Read both settings from it:
+
+```php
+$config = $dataTable->getConfig();
+
+$config->isAsync();         // true
+$config->getAsyncLoading(); // AsyncLoading::Eager
+```
+
+In `buildDataTable()`, the builder sets them with `setAsync(true)` and `setAsyncLoading(AsyncLoading::Eager)`.
 
 ::: warning A `lazy` table inside an initially hidden element (e.g. a `display: none` container or an
 inactive tab) never enters the viewport, so it never loads. Use `async_loading: eager` for those, or
@@ -200,7 +220,7 @@ trigger the load when the element is shown.
 ### Customizing the placeholder
 
 The placeholder is rendered by the `async_placeholder` theme block. The base theme renders a simple
-`<progress>` bar, and the Bootstrap/Tabler themes render a spinner. Override the block in your own theme
+`<progress>` bar. The Bootstrap 5, Tabler, daisyUI and Tailwind themes render a spinner. Override the block in your own theme
 to customize it:
 
 ```twig

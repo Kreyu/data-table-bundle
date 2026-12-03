@@ -10,7 +10,8 @@ The [`DropdownActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/
 
 ### `actions`
 
-- **type**: `array` or `\Closure` (if using as a row action)
+- **type**: `Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface[]` or `\Closure` (if using as a row action)
+- **required**
 
 An array of actions that will be rendered as dropdown items.
 Each action can be created using `createAction`, `createRowAction` or `createBatchAction` method, depending on the context:

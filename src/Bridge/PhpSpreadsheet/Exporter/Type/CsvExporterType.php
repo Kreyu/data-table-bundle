@@ -12,6 +12,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
 {
+    private const TEXT_PREFIX = "'";
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
@@ -91,5 +93,10 @@ final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
             ->setExcelCompatibility($excelCompatibility)
             ->setOutputEncoding($outputEncoding)
         ;
+    }
+
+    protected function escapeFormulaText(string $value): string
+    {
+        return self::TEXT_PREFIX.$value;
     }
 }

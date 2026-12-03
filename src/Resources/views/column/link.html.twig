@@ -1,0 +1,9 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value -%}
+    {% import '@KreyuDataTable/themes/base.html.twig' as base -%}
+
+    <a{{ base.attributes({ href, target }|filter(v => v != null)|merge(attr)) }}>
+        {{- parent() -}}
+    </a>
+{%- endblock %}

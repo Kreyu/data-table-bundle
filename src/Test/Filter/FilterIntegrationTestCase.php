@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use PHPUnit\Framework\TestCase;
 
 abstract class FilterIntegrationTestCase extends TestCase
@@ -19,8 +20,8 @@ abstract class FilterIntegrationTestCase extends TestCase
     protected function setUp(): void
     {
         $this->registry = new FilterRegistry(
-            types: $this->getTypes(),
-            typeExtensions: $this->getTypeExtensions(),
+            types: TypeRegistryArguments::createTypes($this->getTypes()),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($this->getTypeExtensions()),
             resolvedTypeFactory: new ResolvedFilterTypeFactory(),
         );
 

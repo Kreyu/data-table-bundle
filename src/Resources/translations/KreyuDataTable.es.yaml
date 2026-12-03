@@ -26,6 +26,7 @@ Hidden columns: Columnas ocultas
 Column group: Grupo de columnas
 
 # Pagination
+Pagination: Paginación
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Mostrando %current_page_first_item_index% - %current_page_last_item_index% de %total_item_count%
 Items per page: Ítems por página
 
@@ -42,6 +43,8 @@ Include all: De todas las páginas
 
 # Misc
 Selected: Seleccionado
+Select all: Seleccionar todo
+Select row: Seleccionar fila
 Filter: Filtro
 Apply: Aplicar
 No results found: No se encontraron resultados

@@ -1,0 +1,7 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value -%}
+    {% for action in actions %}
+        {{ data_table_action(action) }}
+    {% endfor %}
+{%- endblock %}

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Column;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnRegistry;
+use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ResolvedColumnTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Extension\SimpleColumnTypeBarExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Extension\SimpleColumnTypeFooExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\ColumnTypeWithSameParentType;
@@ -20,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\RecursiveColumnTypeF
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\SimpleColumnType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\SimpleSubColumnType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class ColumnRegistryTest extends TestCase
 {
@@ -111,16 +114,82 @@ class ColumnRegistryTest extends TestCase
         $this->assertFalse($this->createRegistry()->hasType(NumberColumnType::class));
     }
 
-    public function testCreatingRegistryWithInvalidType()
+    public function testGetTypeWithInvalidType()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(types: [new \stdClass()]);
+
+        $registry = new ColumnRegistry(
+            types: new ServiceLocator([SimpleColumnType::class => static fn (): object => new \stdClass()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedColumnTypeFactory(),
+        );
+
+        $registry->getType(SimpleColumnType::class);
     }
 
-    public function testCreatingRegistryWithInvalidTypeExtension()
+    public function testGetTypeWithInvalidTypeExtension()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(typeExtensions: [new \stdClass()]);
+
+        $registry = new ColumnRegistry(
+            types: TypeRegistryArguments::createTypes([new ColumnType(), new SimpleColumnType()]),
+            typeExtensions: [SimpleColumnType::class => [new \stdClass()]],
+            resolvedTypeFactory: new ResolvedColumnTypeFactory(),
+        );
+
+        $registry->getType(SimpleColumnType::class);
+    }
+
+    public function testTypeIsNotCreatedUntilRequested()
+    {
+        $createdTypes = new \ArrayObject();
+
+        $registry = new ColumnRegistry(
+            types: new ServiceLocator([
+                ColumnType::class => fn (): object => $this->recordCreatedType($createdTypes, new ColumnType()),
+                SimpleColumnType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleColumnType(),
+                ),
+                SimpleSubColumnType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleSubColumnType(),
+                ),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedColumnTypeFactory(),
+        );
+
+        $this->assertTrue($registry->hasType(SimpleSubColumnType::class));
+        $this->assertSame([], $createdTypes->getArrayCopy());
+
+        $registry->getType(SimpleColumnType::class);
+
+        $this->assertSame([SimpleColumnType::class, ColumnType::class], $createdTypes->getArrayCopy());
+    }
+
+    public function testDecoratedTypeKeepsItsTypeExtensions()
+    {
+        $typeExtensions = [
+            new SimpleColumnTypeFooExtension(),
+            new SimpleColumnTypeBarExtension(),
+        ];
+
+        $decoratingType = new class extends AbstractColumnType {};
+
+        $registry = new ColumnRegistry(
+            types: new ServiceLocator([
+                ColumnType::class => static fn (): object => new ColumnType(),
+                SimpleColumnType::class => static fn (): object => $decoratingType,
+            ]),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
+            resolvedTypeFactory: new ResolvedColumnTypeFactory(),
+        );
+
+        $resolvedType = $registry->getType(SimpleColumnType::class);
+
+        $this->assertSame($decoratingType, $resolvedType->getInnerType());
+        $this->assertSame($typeExtensions, $resolvedType->getTypeExtensions());
     }
 
     /**
@@ -136,9 +205,19 @@ class ColumnRegistryTest extends TestCase
         ];
 
         return new ColumnRegistry(
-            types: $types === [] ? $defaultTypes : $types,
-            typeExtensions: $typeExtensions,
+            types: TypeRegistryArguments::createTypes($types === [] ? $defaultTypes : $types),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
             resolvedTypeFactory: new ResolvedColumnTypeFactory(),
         );
+    }
+
+    /**
+     * @param \ArrayObject<int, class-string> $createdTypes
+     */
+    private function recordCreatedType(\ArrayObject $createdTypes, object $type): object
+    {
+        $createdTypes[] = $type::class;
+
+        return $type;
     }
 }

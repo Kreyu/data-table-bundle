@@ -35,6 +35,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\SimpleExporterType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\SimpleFilterType;
 use Kreyu\Bundle\DataTableBundle\Tests\ReflectionTrait;
@@ -778,13 +779,13 @@ class DataTableBuilderTest extends TestCase
     {
         return new ColumnFactory(
             new ColumnRegistry(
-                types: [
+                types: TypeRegistryArguments::createTypes([
                     new ColumnType(),
                     new TextColumnType(),
                     new NumberColumnType(),
                     new CheckboxColumnType(),
-                    new ActionsColumnType($this->createActionFactory()),
-                ],
+                    new ActionsColumnType(),
+                ]),
                 typeExtensions: [],
                 resolvedTypeFactory: new ResolvedColumnTypeFactory(),
             ),
@@ -795,11 +796,11 @@ class DataTableBuilderTest extends TestCase
     {
         return new FilterFactory(
             new FilterRegistry(
-                types: [
+                types: TypeRegistryArguments::createTypes([
                     new FilterType(),
                     new SimpleFilterType(),
                     new SearchFilterType(),
-                ],
+                ]),
                 typeExtensions: [],
                 resolvedTypeFactory: new ResolvedFilterTypeFactory(),
             ),
@@ -810,11 +811,11 @@ class DataTableBuilderTest extends TestCase
     {
         return new ActionFactory(
             new ActionRegistry(
-                types: [
+                types: TypeRegistryArguments::createTypes([
                     new ActionType(),
                     new LinkActionType(),
                     new ButtonActionType(),
-                ],
+                ]),
                 typeExtensions: [],
                 resolvedTypeFactory: new ResolvedActionTypeFactory(),
             ),
@@ -825,10 +826,10 @@ class DataTableBuilderTest extends TestCase
     {
         return new ExporterFactory(
             new ExporterRegistry(
-                types: [
+                types: TypeRegistryArguments::createTypes([
                     new ExporterType(),
                     new SimpleExporterType(),
-                ],
+                ]),
                 typeExtensions: [],
                 resolvedTypeFactory: new ResolvedExporterTypeFactory(),
             ),

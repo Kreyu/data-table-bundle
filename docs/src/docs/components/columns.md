@@ -49,7 +49,7 @@ readonly class PhoneNumber
     public function __construct(
         public string $nationalNumber,
         public string $countryCode,
-    )
+    ) {}
 }
 ```
 
@@ -90,66 +90,57 @@ class PhoneNumberColumnType extends AbstractColumnType
 ::: tip
 If you take a look at the [`AbstractColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/AbstractColumnType.php),
 you'll see that `getParent()` method returns fully-qualified name of the [`ColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/ColumnType.php) type class.
-This is the type that defines all the basic options, such as `attr`, `label`, etc.
+This is the type that defines all the basic options, such as `label`, `value_attr`, etc.
 :::
 
 ### Rendering the column type
 
-Because our phone number column is based off the built-in [`TextColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/TextColumnType.php),
-it will be rendered as a text as long as the `PhoneNumber` object can be cast to string. However, in our case, let's store this logic in the template. 
+Each column type renders from a [column template](../features/theming.md#column-templates). Its `value` block renders the cell, its `header` block the `<th>`.
+Without a template of its own, our type renders with the parent's `@KreyuDataTable/column/text.html.twig`, which needs a value that can be cast to string.
 
-First, create a custom theme for the data table, and create a `column_phone_number_value` block:
+Give it a template that formats the `PhoneNumber` object and then renders the text template through <code v-pre>{{ parent() }}</code>:
 
 ```twig
-{# templates/data_table/theme.html.twig #}
+{# templates/data_table/column/phone_number.html.twig #}
+{% extends '@KreyuDataTable/column/text.html.twig' %}
 
-{% block column_phone_number_value %}
-    +{{ value.countryCode }} {{ value.nationalNumber }}
+{% block value %}
+    {% if value %}
+        {% set value = '+' ~ value.countryCode ~ ' ' ~ value.nationalNumber %}
+    {% endif %}
+
+    {{ parent() }}
 {% endblock %}
 ```
 
-The block naming follows a set of rules:
+Point the type at it with the `template` option:
 
-- for columns, it always starts with `column` prefix;
-- next comes the block prefix of the column type;
-- last part of the block name represents a part of the column. The column is split into multiple parts when rendering:
-  - `label` - displayed in the column header and in [personalization](../features/personalization.md) column list;
-  - `header` - displayed at the top of the column, allows [sorting](../features/sorting.md) if the column is sortable;
-  - `value` - like shown in example above, it renders the value itself;
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
-If you take a look at the [`AbstractColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/AbstractColumnType.php),
-you'll see that `getBlockPrefix()` returns snake cased short name of the type class, without the `ColumnType` suffix.
+class PhoneNumberColumnType extends AbstractColumnType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefault('template', 'data_table/column/phone_number.html.twig');
+    }
 
-In our case, because the type class is named `PhoneNumberColumnType`, the default block prefix equals `phone_number`. Simple as that.
-
-Now, the custom theme should be added to the bundle configuration:
-
-::: code-group
-
-```yaml [YAML]
-kreyu_data_table:
-  defaults:
-    themes:
-      # ...
-      - 'data_table/theme.html.twig'
+    public function getParent(): ?string
+    {
+        return TextColumnType::class;
+    }
+}
 ```
 
-```php [PHP]
-use Symfony\Config\KreyuDataTableConfig;
+A phone number now renders as `<span>+420 123456789</span>`.
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()->themes([
-        // ...
-        'data_table/theme.html.twig',
-    ]);
-};
-```
-
+::: tip
+Extend the parent type's template and call <code v-pre>{{ parent() }}</code>, so your column keeps the parent's markup and attributes.
+To change a single column instead of a whole type, pass `template` in `addColumn()`.
+To style the column per theme, see [Theming a custom column](../features/theming.md#theming-a-custom-column).
 :::
-
-
-If the `column_phone_number_value` block wasn't defined in any of the configured themes, the bundle will render block of the parent type.
-In our example, because we set [`TextColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/TextColumnType.php) as a parent, a `column_text_value` block will be rendered.
 
 ### Adding configuration options
 
@@ -169,10 +160,11 @@ class PhoneNumberColumnType extends AbstractColumnType
         $resolver
             // define available options and their default values
             ->setDefaults([
+                'template' => 'data_table/column/phone_number.html.twig',
                 'show_country_code' => true,
             ])
             // optionally you can restrict type of the options
-            ->setAllowedTypes('country_code', 'bool')
+            ->setAllowedTypes('show_country_code', 'bool')
         ;
     }
 }
@@ -214,18 +206,22 @@ class PhoneNumberColumnType extends AbstractColumnType
 }
 ```
 
-Now we can update the template of the type class to use the newly added variable:
+Now use the new variable in the column template:
 
-```twig
-{# templates/data_table/theme.html.twig #}
+```diff
+ {# templates/data_table/column/phone_number.html.twig #}
+ {% extends '@KreyuDataTable/column/text.html.twig' %}
 
-{% block column_phone_number_value %}
-    {% if show_country_code %}
-        +{{ value.countryCode }}
-    {% endif %}
-    
-    {{ value.nationalNumber }}
-{% endblock %}
+ {% block value %}
+     {% if value %}
+-        {% set value = '+' ~ value.countryCode ~ ' ' ~ value.nationalNumber %}
++        {% set value = show_country_code
++            ? '+' ~ value.countryCode ~ ' ' ~ value.nationalNumber
++            : value.nationalNumber %}
+     {% endif %}
+
+     {{ parent() }}
+ {% endblock %}
 ```
 
 ## Column type extensions
@@ -238,6 +234,8 @@ Column type extensions are classes that implement [`ColumnTypeExtensionInterface
 However, it's better to extend from the [`AbstractColumnTypeExtension`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Extension/AbstractColumnTypeExtension.php):
 
 ```php
+use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
+use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Column\Extension\AbstractColumnTypeExtension;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -259,7 +257,7 @@ class TrimColumnTypeExtension extends AbstractColumnTypeExtension
     {
         $resolver
             ->setDefault('trim', true)
-            ->setAllowedTypes('country_code', 'bool')
+            ->setAllowedTypes('trim', 'bool')
         ;
     }
     

@@ -9,6 +9,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class CsvExporterType extends AbstractOpenSpoutExporterType
 {
+    private const TEXT_PREFIX = "'";
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
@@ -56,5 +58,10 @@ final class CsvExporterType extends AbstractOpenSpoutExporterType
     protected function getExtension(): string
     {
         return 'csv';
+    }
+
+    protected function escapeFormulaText(string $value): string
+    {
+        return self::TEXT_PREFIX.$value;
     }
 }

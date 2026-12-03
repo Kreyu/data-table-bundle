@@ -29,8 +29,8 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
@@ -43,8 +43,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.column.registry', ColumnRegistry::class)
         ->args([
-            tagged_iterator('kreyu_data_table.column.type'),
-            tagged_iterator('kreyu_data_table.column.type_extension'),
+            abstract_arg('Column types, provided by RegisterTypesPass'),
+            abstract_arg('Column type extensions, provided by RegisterTypesPass'),
             service('kreyu_data_table.column.resolved_type_factory'),
         ])
         ->alias(ColumnRegistryInterface::class, 'kreyu_data_table.column.registry')
@@ -64,9 +64,6 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.column.type.actions', ActionsColumnType::class)
-        ->args([
-            service('kreyu_data_table.action.factory'),
-        ])
         ->tag('kreyu_data_table.column.type')
     ;
 

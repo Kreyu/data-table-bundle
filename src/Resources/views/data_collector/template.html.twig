@@ -2,9 +2,16 @@
 
 {% block toolbar %}
     {% if collector.data|length %}
+        {% set warning_count = collector.columnTemplateWarningCount %}
+        {% set status_color = warning_count ? 'yellow' %}
+
         {% set icon %}
             {{ source('@KreyuDataTable/data_collector/Icon/table-heart.svg') }}
             <span class="sf-toolbar-value">{{ collector.data|length }}</span>
+            {% if warning_count %}
+                {{ source('@WebProfiler/Icon/alert-circle.svg') }}
+                <span class="sf-toolbar-value">{{ warning_count }}</span>
+            {% endif %}
         {% endset %}
 
         {% set text %}
@@ -12,23 +19,72 @@
                 <b>Number of data tables</b>
                 <span class="sf-toolbar-status">{{ collector.data|length }}</span>
             </div>
+            {% if warning_count %}
+                <div class="sf-toolbar-info-piece">
+                    <b>Theme warnings</b>
+                    <span class="sf-toolbar-status sf-toolbar-status-yellow">{{ warning_count }}</span>
+                </div>
+            {% endif %}
         {% endset %}
 
-        {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: true }) }}
+        {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: true, status: status_color }) }}
     {% endif %}
 {% endblock %}
 
 {% block menu %}
-    <span class="label{{ collector.data is empty ? ' disabled' }}">
+    {% set warning_count = collector.columnTemplateWarningCount %}
+
+    <span class="label{{ warning_count ? ' label-status-warning' }}{{ collector.data is empty ? ' disabled' }}">
         <span class="icon">
             {{ source('@KreyuDataTable/data_collector/Icon/table-heart.svg') }}
         </span>
         <strong>Data Tables</strong>
+        {% if warning_count %}
+            <span class="count">
+                <span>{{ warning_count }}</span>
+            </span>
+        {% endif %}
     </span>
 {% endblock %}
 
 {% block panel %}
     <h2>Data Tables</h2>
+
+    {% set warning_count = collector.columnTemplateWarningCount %}
+
+    {% if warning_count %}
+        <h3>Theme warnings <span class="badge badge-warning">{{ warning_count }}</span></h3>
+
+        <table id="column-template-warnings">
+            <thead>
+                <tr>
+                    <th class="nowrap">Data table</th>
+                    <th>Column</th>
+                    <th>Warning</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data_table in collector.data %}
+                    {% for warning in data_table.column_template_warnings|default([]) %}
+                        <tr class="status-warning">
+                            <td class="font-normal">{{ data_table.name }}</td>
+                            <td class="font-normal">{{ warning.column }}</td>
+                            <td class="font-normal">
+                                <p>{{ warning.message }}</p>
+                                {% if warning.fixes is not empty %}
+                                    <ul>
+                                        {% for fix in warning.fixes %}
+                                            <li>{{ fix }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 
     <style>
         .toggle-button {
@@ -48,7 +104,7 @@
     {% if collector.data|length %}
         <div id="tree-menu" class="tree metric" style="margin-right: 10px; text-align: start; width: 185px;">
             <ul>
-                {% for data_table in collector.data %}
+                {% for data_table in collector.data|filter(data_table => data_table.type_class is defined) %}
                     <li>
                         <div class="tree-inner" data-tab-target-id="{{ data_table.name }}-details" title="{{ data_table.name }}">
                             <button class="toggle-button" data-toggle-button data-toggle-target-id="{{ data_table.name }}-children">
@@ -234,7 +290,7 @@
 
         <div id="tree-details-container">
             <div class="sf-serializer sf-reset">
-                {% for data_table in collector.data %}
+                {% for data_table in collector.data|filter(data_table => data_table.type_class is defined) %}
                     <div id="{{ data_table.name }}-details">
                         <h2>{{ data_table.name }}</h2>
 
@@ -391,10 +447,12 @@
                         <div id="{{ data_table.name }}-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
 
-                            <div class="type-class">
-                                <span class="type-class-label">Type class:</span>
-                                {{ profiler_dump(action.type_class) }}
-                            </div>
+                            {% if action.type_class is defined %}
+                                <div class="type-class">
+                                    <span class="type-class-label">Type class:</span>
+                                    {{ profiler_dump(action.type_class) }}
+                                </div>
+                            {% endif %}
 
                             <div class="sf-tabs">
                                 <div class="tab {{ action.passed_options|default([]) is empty ? 'disabled' }}">
@@ -429,10 +487,12 @@
                         <div id="{{ data_table.name }}-row-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
 
-                            <div class="type-class">
-                                <span class="type-class-label">Type class:</span>
-                                {{ profiler_dump(action.type_class) }}
-                            </div>
+                            {% if action.type_class is defined %}
+                                <div class="type-class">
+                                    <span class="type-class-label">Type class:</span>
+                                    {{ profiler_dump(action.type_class) }}
+                                </div>
+                            {% endif %}
 
                             <div class="sf-tabs">
                                 <div class="tab {{ action.passed_options|default([]) is empty ? 'disabled' }}">
@@ -467,10 +527,12 @@
                         <div id="{{ data_table.name }}-batch-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
 
-                            <div class="type-class">
-                                <span class="type-class-label">Type class:</span>
-                                {{ profiler_dump(action.type_class) }}
-                            </div>
+                            {% if action.type_class is defined %}
+                                <div class="type-class">
+                                    <span class="type-class-label">Type class:</span>
+                                    {{ profiler_dump(action.type_class) }}
+                                </div>
+                            {% endif %}
 
                             <div class="sf-tabs">
                                 <div class="tab {{ action.passed_options|default([]) is empty ? 'disabled' }}">
@@ -969,6 +1031,15 @@
         h3 a, h3 a:hover, h3 a:focus {
             color: inherit;
             text-decoration: inherit;
+        }
+        #column-template-warnings td {
+            vertical-align: top;
+        }
+        #column-template-warnings p {
+            margin: 0 0 8px;
+        }
+        #column-template-warnings ul {
+            margin: 0;
         }
     </style>
 {% endblock %}

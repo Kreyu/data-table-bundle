@@ -99,14 +99,16 @@ class ProductController extends AbstractController
 {
     use DataTableFactoryAwareTrait;
     
-    public function index(Request $request): Response
+    public function index(Request $request, ProductRepository $productRepository): Response
     {
+        $query = $productRepository->createQueryBuilder('product');
+
         $dataTable = $this->createDataTable(ProductDataTableType::class, $query);
         $dataTable->handleRequest($request);
         
         return $this->render('product/index.html.twig', [
             'products' => $dataTable->createView(),
-        ])
+        ]);
     }
 }
 ```

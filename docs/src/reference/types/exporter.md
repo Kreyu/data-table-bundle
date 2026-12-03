@@ -1,9 +1,9 @@
 # Exporter types
 
-The following action types are natively available in the bundle:
+The following exporter types are natively available in the bundle:
 
-- [Callback](#)
-- [Exporter](#)
+- [Callback](./exporter/callback)
+- [Exporter](./exporter/exporter)
 
 ## PhpSpreadsheet
 

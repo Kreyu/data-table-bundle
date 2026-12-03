@@ -7,7 +7,10 @@ This bundle can be installed at any moment during a project’s lifecycle.
 ## Prerequisites
 
 - PHP version 8.1 or higher
-- Symfony version 6.4 or higher
+- Symfony 6.4.16 or a later 6.4 release, or Symfony 7.1.9 or higher
+- Twig 3.28 or higher
+- Doctrine ORM 3.7 or higher, if you use the Doctrine ORM integration
+- OpenSpout 4, if you use the OpenSpout exporters
 
 ## Download the bundle
 
@@ -68,7 +71,8 @@ Now, add `@kreyu/data-table-bundle` controllers to your `assets/controllers.json
 }
 ```
 
-`dialog` opens modal actions in every theme, and action confirmations in the base theme.
+`dialog` opens modal actions in every theme.
+In the `base`, `daisyui` and `tailwind` themes, it also opens action confirmations and the export and personalization dialogs.
 
 ::: warning
 **`bootstrap-modal` is deprecated.** Replace it with `dialog`:

@@ -26,6 +26,7 @@ Hidden columns: Columnes amagades
 Column group: Grup de columnes
 
 # Pagination
+Pagination: Paginació
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Mostrant %current_page_first_item_index% - %current_page_last_item_index% de %total_item_count%
 Items per page: Ítems per pàgina
 
@@ -42,6 +43,8 @@ Include all: De totes les pàgines
 
 # Misc
 Selected: Seleccionat
+Select all: Selecciona-ho tot
+Select row: Selecciona la fila
 Filter: Filtrar
 Apply: Aplicar
 No results found: No s'han trobat resultats

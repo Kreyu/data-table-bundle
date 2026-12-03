@@ -7,6 +7,7 @@
 
 The [`LinkDropdownItemActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/Dropdown/LinkDropdownItemActionType.php) 
 represents an action rendered as dropdown item with a simple link.  It is meant to be used as a child of the [`DropdownActionType`](dropdown.md).
+Its parent is [`LinkActionType`](link.md).
 
 ## Prefetching
 
@@ -34,9 +35,15 @@ $builder
 
 ## Options
 
+This action type has no additional options.
+
+## Inherited options
+
+From [`LinkActionType`](link.md):
+
 ### `href`
 
-- **type**: `string` or `callable` (if using as a row action)
+- **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'#'`
 
 A value used as an action link [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
@@ -56,8 +63,8 @@ $builder
 ;
 ```
 
-When using the `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a callable
-that will receive the row data as an argument and should return an array of actions.
+When using the `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
+that gets the row data and returns a string.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
@@ -80,8 +87,8 @@ $builder
 
 ### `target`
 
-- **type**: `string` or `callable` (if using as a row action)
-- **default**: `'_self'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders no `target` attribute
 
 Sets the value that will be used as an anchor [target attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target).
 
@@ -101,15 +108,15 @@ $builder
 ;
 ```
 
-When using the `LinkActionType` as a [row action](../../../docs/components/actions.md), you can provide a callable
-that will receive the row data as an argument and should return a string.
+When using the `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
+that gets the row data and returns a string.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType;
 
 $builder
-    ->addAction('advanced', DropdownActionType::class, [
+    ->addRowAction('advanced', DropdownActionType::class, [
         'actions' => [
             $builder->createRowAction('wiki', LinkDropdownItemActionType::class, [
                 'target' => function (Configuration $configuration) {
@@ -122,6 +129,6 @@ $builder
 ;
 ```
 
-## Inherited options
+From [`ActionType`](action.md):
 
 <ActionTypeOptions/>

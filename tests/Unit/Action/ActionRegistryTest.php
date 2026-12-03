@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Action;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionRegistry;
+use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Extension\SimpleActionTypeBarExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Extension\SimpleActionTypeFooExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\ActionTypeWithSameParentType;
@@ -20,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\RecursiveActionTypeF
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\SimpleActionType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\SimpleSubActionType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class ActionRegistryTest extends TestCase
 {
@@ -111,16 +114,82 @@ class ActionRegistryTest extends TestCase
         $this->assertFalse($this->createRegistry()->hasType(LinkActionType::class));
     }
 
-    public function testCreatingRegistryWithInvalidType()
+    public function testGetTypeWithInvalidType()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(types: [new \stdClass()]);
+
+        $registry = new ActionRegistry(
+            types: new ServiceLocator([SimpleActionType::class => static fn (): object => new \stdClass()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedActionTypeFactory(),
+        );
+
+        $registry->getType(SimpleActionType::class);
     }
 
-    public function testCreatingRegistryWithInvalidTypeExtension()
+    public function testGetTypeWithInvalidTypeExtension()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(typeExtensions: [new \stdClass()]);
+
+        $registry = new ActionRegistry(
+            types: TypeRegistryArguments::createTypes([new ActionType(), new SimpleActionType()]),
+            typeExtensions: [SimpleActionType::class => [new \stdClass()]],
+            resolvedTypeFactory: new ResolvedActionTypeFactory(),
+        );
+
+        $registry->getType(SimpleActionType::class);
+    }
+
+    public function testTypeIsNotCreatedUntilRequested()
+    {
+        $createdTypes = new \ArrayObject();
+
+        $registry = new ActionRegistry(
+            types: new ServiceLocator([
+                ActionType::class => fn (): object => $this->recordCreatedType($createdTypes, new ActionType()),
+                SimpleActionType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleActionType(),
+                ),
+                SimpleSubActionType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleSubActionType(),
+                ),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedActionTypeFactory(),
+        );
+
+        $this->assertTrue($registry->hasType(SimpleSubActionType::class));
+        $this->assertSame([], $createdTypes->getArrayCopy());
+
+        $registry->getType(SimpleActionType::class);
+
+        $this->assertSame([SimpleActionType::class, ActionType::class], $createdTypes->getArrayCopy());
+    }
+
+    public function testDecoratedTypeKeepsItsTypeExtensions()
+    {
+        $typeExtensions = [
+            new SimpleActionTypeFooExtension(),
+            new SimpleActionTypeBarExtension(),
+        ];
+
+        $decoratingType = new class extends AbstractActionType {};
+
+        $registry = new ActionRegistry(
+            types: new ServiceLocator([
+                ActionType::class => static fn (): object => new ActionType(),
+                SimpleActionType::class => static fn (): object => $decoratingType,
+            ]),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
+            resolvedTypeFactory: new ResolvedActionTypeFactory(),
+        );
+
+        $resolvedType = $registry->getType(SimpleActionType::class);
+
+        $this->assertSame($decoratingType, $resolvedType->getInnerType());
+        $this->assertSame($typeExtensions, $resolvedType->getTypeExtensions());
     }
 
     /**
@@ -136,9 +205,19 @@ class ActionRegistryTest extends TestCase
         ];
 
         return new ActionRegistry(
-            types: $types === [] ? $defaultTypes : $types,
-            typeExtensions: $typeExtensions,
+            types: TypeRegistryArguments::createTypes($types === [] ? $defaultTypes : $types),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
             resolvedTypeFactory: new ResolvedActionTypeFactory(),
         );
+    }
+
+    /**
+     * @param \ArrayObject<int, class-string> $createdTypes
+     */
+    private function recordCreatedType(\ArrayObject $createdTypes, object $type): object
+    {
+        $createdTypes[] = $type::class;
+
+        return $type;
     }
 }

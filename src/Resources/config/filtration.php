@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\DoctrineOrmFilterHandler;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\BooleanFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\CallbackFilterType as DoctrineOrmCallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateFilterType;
@@ -26,8 +31,8 @@ use Kreyu\Bundle\DataTableBundle\Persistence\CachePersistenceAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
@@ -43,7 +48,6 @@ return static function (ContainerConfigurator $configurator) {
         ->parent('kreyu_data_table.persistence.adapter.cache')
         ->arg('$prefix', 'filtration')
         ->tag('kreyu_data_table.persistence.adapter')
-        ->tag('kreyu_data_table.filtration.persistence.adapter')
     ;
 
     $services
@@ -54,8 +58,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.filter.registry', FilterRegistry::class)
         ->args([
-            tagged_iterator('kreyu_data_table.filter.type'),
-            tagged_iterator('kreyu_data_table.filter.type_extension'),
+            abstract_arg('Filter types, provided by RegisterTypesPass'),
+            abstract_arg('Filter type extensions, provided by RegisterTypesPass'),
             service('kreyu_data_table.filter.resolved_type_factory'),
         ])
         ->alias(FilterRegistryInterface::class, 'kreyu_data_table.filter.registry')
@@ -94,7 +98,26 @@ return static function (ContainerConfigurator $configurator) {
     // Doctrine ORM
 
     $services
+        ->set('kreyu_data_table.doctrine_orm.filter.expression_factory', ExpressionFactory::class)
+        ->alias(ExpressionFactoryInterface::class, 'kreyu_data_table.doctrine_orm.filter.expression_factory')
+    ;
+
+    $services
+        ->set('kreyu_data_table.doctrine_orm.filter.parameter_factory', ParameterFactory::class)
+        ->alias(ParameterFactoryInterface::class, 'kreyu_data_table.doctrine_orm.filter.parameter_factory')
+    ;
+
+    $services
+        ->set('kreyu_data_table.doctrine_orm.filter.handler', DoctrineOrmFilterHandler::class)
+        ->args([
+            service(ExpressionFactoryInterface::class),
+            service(ParameterFactoryInterface::class),
+        ])
+    ;
+
+    $services
         ->set('kreyu_data_table.filter.type.doctrine_orm', DoctrineOrmFilterType::class)
+        ->args([service('kreyu_data_table.doctrine_orm.filter.handler')])
         ->tag('kreyu_data_table.filter.type')
     ;
 
@@ -110,7 +133,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.filter.type.doctrine_orm_entity', EntityFilterType::class)
-        ->args([service('doctrine')])
+        ->args([service('doctrine')->nullOnInvalid()])
         ->tag('kreyu_data_table.filter.type')
     ;
 

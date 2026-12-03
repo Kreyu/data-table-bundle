@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Twig;
 
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
+use Kreyu\Bundle\DataTableBundle\Twig\DataTableRendererInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableThemeNode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -13,16 +14,16 @@ use Twig\Environment;
 use Twig\Loader\LoaderInterface;
 use Twig\Node\Expression\ArrayExpression;
 use Twig\Node\Expression\ConstantExpression;
-use Twig\Node\Expression\NameExpression;
-use Twig\Node\Node;
+use Twig\Node\Expression\Variable\ContextVariable;
+use Twig\Node\Nodes;
 
 class DataTableThemeNodeTest extends TestCase
 {
     public function testConstructor()
     {
-        $dataTable = new NameExpression('data_table', 0);
+        $dataTable = new ContextVariable('data_table', 0);
 
-        $themes = new Node([
+        $themes = new Nodes([
             new ConstantExpression('foo', 0),
             new ConstantExpression('bar', 0),
         ]);
@@ -37,11 +38,9 @@ class DataTableThemeNodeTest extends TestCase
     #[DataProvider('provideCompileCases')]
     public function testCompile(DataTableThemeNode $node, array $expected)
     {
-        $environment = new Environment($this->createMock(LoaderInterface::class));
+        $environment = new Environment($this->createStub(LoaderInterface::class));
 
-        $extension = $this->createMock(DataTableExtension::class);
-
-        $environment->addExtension($extension);
+        $environment->addExtension(new DataTableExtension($this->createStub(DataTableRendererInterface::class)));
 
         $compiler = new Compiler($environment);
 
@@ -61,7 +60,7 @@ class DataTableThemeNodeTest extends TestCase
     {
         yield 'single theme' => [
             new DataTableThemeNode(
-                new NameExpression('data_table', 0),
+                new ContextVariable('data_table', 0),
                 new ArrayExpression([
                     new ConstantExpression(0, 0),
                     new ConstantExpression('foo', 0),
@@ -71,14 +70,14 @@ class DataTableThemeNodeTest extends TestCase
                 false,
             ),
             [
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), ["foo"], false);',
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo"], false);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), ["foo"], false);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo"], false);',
             ],
         ];
 
         yield 'multiple themes without only' => [
             new DataTableThemeNode(
-                new NameExpression('data_table', 0),
+                new ContextVariable('data_table', 0),
                 new ArrayExpression([
                     new ConstantExpression(0, 0),
                     new ConstantExpression('foo', 0),
@@ -90,14 +89,14 @@ class DataTableThemeNodeTest extends TestCase
                 false,
             ),
             [
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), ["foo", "bar"], false);',
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo", 1 => "bar"], false);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), ["foo", "bar"], false);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo", 1 => "bar"], false);',
             ],
         ];
 
         yield 'multiple themes with only' => [
             new DataTableThemeNode(
-                new NameExpression('data_table', 0),
+                new ContextVariable('data_table', 0),
                 new ArrayExpression([
                     new ConstantExpression(0, 0),
                     new ConstantExpression('foo', 0),
@@ -109,8 +108,8 @@ class DataTableThemeNodeTest extends TestCase
                 true,
             ),
             [
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), ["foo", "bar"], true);',
-                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo", 1 => "bar"], true);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), ["foo", "bar"], true);',
+                '$this->env->getExtension("Kreyu\\Bundle\\DataTableBundle\\Twig\\DataTableExtension")->getRenderer()->setDataTableThemes(($context["data_table"] ?? null), [0 => "foo", 1 => "bar"], true);',
             ],
         ];
     }

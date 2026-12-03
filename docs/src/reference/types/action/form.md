@@ -30,7 +30,9 @@ $builder
 - **type**: `string` or `\Closure`
 - **default**: `'GET'`
 
-Sets the value that will be used as a form's `method` attribute.
+Sets the form's HTTP method. The value is uppercased.
+`GET` and `POST` go into the form's `method` attribute.
+Any other method sends `POST` with a hidden `_method` field, which Symfony reads when `framework.http_method_override` is enabled.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -50,10 +52,10 @@ $builder
 An array of attributes used to render the form submit button.
 
 ```php
-use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 
 $builder
-    ->addAction('remove', ButtonActionType::class, [
+    ->addAction('remove', FormActionType::class, [
         'button_attr' => [
             'class' => 'btn btn-danger',
         ],

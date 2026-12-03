@@ -13,7 +13,7 @@ The data tables can be _personalized_, which can be helpful when working with ma
 
 ## Prerequisites
 
-To begin with, make sure the [Symfony UX integration is enabled](../installation.md#enable-the-symfony-ux-integration).
+To begin with, make sure the [Stimulus controllers are enabled](../installation.md#enable-the-stimulus-controllers).
 Then, enable the **personalization** controller in your `assets/controllers.json` file:
 
 ```json
@@ -43,11 +43,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->personalization()->enabled(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'personalization' => [
+                'enabled' => true,
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -117,23 +122,26 @@ kreyu_data_table:
     personalization:
       persistence_enabled: true
       # if persistence is enabled and symfony/cache is installed, null otherwise
-      persistence_adapter: kreyu_data_table.sorting.persistence.adapter.cache
+      persistence_adapter: kreyu_data_table.personalization.persistence.adapter.cache
       # if persistence is enabled and symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->personalization()
-        ->persistenceEnabled(true)
-        // if persistence is enabled and symfony/cache is installed, null otherwise
-        ->persistenceAdapter('kreyu_data_table.sorting.persistence.adapter.cache')
-        // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-        ->persistenceSubjectProvider('kreyu_data_table.persistence.subject_provider.token_storage')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'personalization' => [
+                'persistence_enabled' => true,
+                // if persistence is enabled and symfony/cache is installed, null otherwise
+                'persistence_adapter' => 'kreyu_data_table.personalization.persistence.adapter.cache',
+                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -141,12 +149,15 @@ return static function (KreyuDataTableConfig $config) {
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
+        #[Autowire(service: 'kreyu_data_table.personalization.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
+        #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
     ) {
     }
@@ -168,13 +179,16 @@ use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ProductController extends AbstractController
 {
     use DataTableFactoryAwareTrait;
     
     public function __construct(
+        #[Autowire(service: 'kreyu_data_table.personalization.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
+        #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
     ) {
     }
@@ -203,6 +217,9 @@ There are two ways to configure the default personalization data for the data ta
 - using the data table builder's `setDefaultPersonalizationData()` method;
 
 ```php src/DataTable/Type/ProductDataTableType.php
+use Kreyu\Bundle\DataTableBundle\Column\Type\DateTimeColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
@@ -233,9 +250,11 @@ class ProductDataTableType extends AbstractDataTableType
         
         // or by creating the personalization data from an array:
         $builder->setDefaultPersonalizationData(PersonalizationData::fromArray([
-            // each entry default values: name = from key, priority = 0, visible = false
-            'id' => ['priority' => -1],
-            'name' => ['visible' => false],
+            // each entry defaults to: name = the key, priority = 0, visible = true
+            'columns' => [
+                'id' => ['priority' => -1],
+                'name' => ['visible' => false],
+            ],
         ]));
     }
 }

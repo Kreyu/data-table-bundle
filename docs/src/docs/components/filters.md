@@ -99,7 +99,8 @@ class PhoneNumberFilterType extends AbstractFilterType
 ```
 :::
 
-Both methods _will work_, but using PHP inheritance may result in unexpected behavior when using the [filter type extensions](#filter-type-extensions).
+`StringFilterType` is `final`, like most built-in filter types, so the PHP inheritance example above fails with a fatal error.
+In your own types, PHP inheritance may result in unexpected behavior when using the [filter type extensions](#filter-type-extensions).
 
 ### Form type and options
 
@@ -196,11 +197,11 @@ class CustomFilterType extends AbstractFilterType implements FilterHandlerInterf
 ## Filter type extensions
 
 Filter type extensions allows modifying configuration of the existing filter types, even the built-in ones.
-Let's assume, that we want to [change default operator](#changing-default-operator) of [`StringFilterType`](#)
+Let's assume, that we want to [change default operator](#changing-default-operator) of [`StringFilterType`](../../reference/types/filter/doctrine-orm/string.md)
 to `Operator::Equals`, so it is not necessary to pass `default_operator` option for each filter using this type.
 
 Filter type extensions are classes that implement [`FilterTypeExtensionInterface`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Filter/Extension/FilterTypeExtensionInterface.php).
-However, it's better to extend from the [`AbstractFilterTypeExtension`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Extension/AbstractColumnTypeExtension.php):
+However, it's better to extend from the [`AbstractFilterTypeExtension`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Filter/Extension/AbstractFilterTypeExtension.php):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Filter\Extension\AbstractFilterTypeExtension;
@@ -222,7 +223,7 @@ class DefaultOperatorStringFilterTypeExtension extends AbstractFilterTypeExtensi
 }
 ```
 
-If your extension aims to cover every filter type in the system, provide the base [`FilterType`](#) in the `getExtendedTypes()` method.
+If your extension aims to cover every filter type in the system, provide the base [`FilterType`](../../reference/types/filter/filter.md) in the `getExtendedTypes()` method.
 
 ## Formatting active filter value
 
@@ -236,20 +237,20 @@ readonly class Product
 {
     public function __construct(
         public Category $category,
-    )
+    ) {}
 }
 
 readonly class Category
 {
     public function __construct(
         public string $name,
-    )
+    ) {}
 }
 ```
 
 In the product data table, we want to filter products by their category. 
-Using [EntityFilterType](#) will allow selecting a category from a list of existing categories.
-Unfortunately, when the filter is applied, a `Cannot convert value of type Category to string` exception will occur.
+Using [EntityFilterType](../../reference/types/filter/doctrine-orm/entity.md) will allow selecting a category from a list of existing categories.
+Unfortunately, when the filter is applied, PHP throws an `Object of class Category could not be converted to string` error.
 
 In that case, you can use the `active_filter_formatter` option, to determine what should be rendered based on the filter data:
 
@@ -257,7 +258,7 @@ In that case, you can use the `active_filter_formatter` option, to determine wha
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
-use Kreyu\Bundle\DataTableBundle\Filter\Operator;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 
 class ProductDataTableType extends AbstractDataTableType
 {
@@ -273,7 +274,7 @@ class ProductDataTableType extends AbstractDataTableType
                     $value = $data->getValue();
                     
                     if ($value instanceof Category) {
-                        return $value->getName();
+                        return $value->name;
                     }
                     
                     return $value;
@@ -285,7 +286,7 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 ::: tip This is only a simple example of using the `active_filter_formatter` option.
-The [`EntityFilterType`](#) has a `choice_label` option, which can be used to provide property path to the value to render:
+The [`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) has a `choice_label` option, which can be used to provide property path to the value to render:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
@@ -319,11 +320,11 @@ readonly class Book
 {
     public function __construct(
         public string $isbn,
-    )
+    ) {}
 }
 ```
 
-If we use a [StringFilterType](#) on the `isbn` column, the filter will perform partial matching (`LIKE %value%`),
+If we use a [StringFilterType](../../reference/types/filter/doctrine-orm/string.md) on the `isbn` column, the filter will perform partial matching (`LIKE %value%`),
 because the filter type has `default_operator` option set to `Operator::Contains`. 
 In this case, we want to perform exact matching, therefore, we have to change this option value to `Operator::Equals`:
 
@@ -362,7 +363,7 @@ consider creating a [filter type extension](#filter-type-extensions).
 ## Displaying operator selector
 
 The operator can be selected by the user, when operator selector is visible.
-By default, operator selector is **not** visible. To change that, use `operator_visible` option:
+By default, operator selector is **not** visible. To change that, use `operator_selectable` option:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
@@ -376,7 +377,7 @@ class ProductDataTableType extends AbstractDataTableType
     {
         $builder
             ->addFilter('isbn', StringFilterType::class, [
-                'operator_visible' => true,
+                'operator_selectable' => true,
             ])
         ;
     }

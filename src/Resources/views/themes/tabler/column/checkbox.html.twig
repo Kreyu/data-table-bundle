@@ -1,0 +1,7 @@
+{% extends '@KreyuDataTable/themes/bootstrap_5/column/checkbox.html.twig' %}
+
+{% block header %}
+    {% with { attr: { class: 'w-0' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}

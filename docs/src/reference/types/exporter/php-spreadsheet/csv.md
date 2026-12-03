@@ -24,7 +24,7 @@ Represents a string that wraps all CSV fields.
 **type**: `bool` **default**: `true`
 
 By default, all CSV fields are wrapped in the enclosure character.
-Value of this option determines whether to use the enclosure character only when required.
+Set it to `false` to wrap only the fields that need it, e.g. a field that contains the delimiter.
 
 ### `line_ending`
 
@@ -40,7 +40,7 @@ CSV files can only contain one worksheet. Therefore, you can specify which sheet
 
 ### `use_bom`
 
-**type**: `string` **default**: `false`
+**type**: `bool` **default**: `false`
 
 CSV files are written in UTF-8. If they do not contain characters outside the ASCII range, nothing else need be done.
 However, if such characters are in the file, or if the file starts with the 2 characters 'ID', it should explicitly include a BOM file header;
@@ -58,7 +58,8 @@ Determines whether a separator line should be included as the first line of the 
 
 Determines whether the file should be saved with full Excel compatibility.
 
-Note that this overrides other settings such as useBOM, enclosure and delimiter!
+With `true`, the writer ignores `use_bom`, `include_separator_line`, `enclosure`, `delimiter` and `line_ending`.
+It writes a BOM, a separator line, `"` as the enclosure, `;` as the delimiter and `\r\n` line endings.
 
 ### `output_encoding`
 

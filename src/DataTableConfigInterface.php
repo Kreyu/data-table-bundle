@@ -120,6 +120,10 @@ interface DataTableConfigInterface
 
     public function getRequestHandler(): ?RequestHandlerInterface;
 
+    public function isAsync(): bool;
+
+    public function getAsyncLoading(): AsyncLoading;
+
     public function getAttributes(): array;
 
     public function hasAttribute(string $name): bool;

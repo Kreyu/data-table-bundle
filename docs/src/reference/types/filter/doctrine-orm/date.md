@@ -27,13 +27,15 @@ $builder
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\DateType',
-    formOptions: `['widget' => 'single_text']`
+    formOptions: `['widget' => 'single_text']`,
+    supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::GreaterThan, Operator::GreaterThanEquals, Operator::LessThan, Operator::LessThanEquals]',
+    activeFilterFormatter: 'new DateActiveFilterFormatter()'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

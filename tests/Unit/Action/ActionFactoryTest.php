@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionFactory;
 use Kreyu\Bundle\DataTableBundle\Action\ActionRegistry;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\ConfigurableActionType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Action\Type\SimpleActionType;
 use PHPUnit\Framework\TestCase;
@@ -61,11 +62,11 @@ class ActionFactoryTest extends TestCase
     private function createFactory(): ActionFactory
     {
         $registry = new ActionRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new ActionType(),
                 new SimpleActionType(),
                 new ConfigurableActionType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: new ResolvedActionTypeFactory(),
         );

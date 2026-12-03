@@ -55,6 +55,8 @@ abstract class ExporterTypeTestCase extends ExporterIntegrationTestCase
                 $valueView = new ColumnValueView($valueRow);
                 $valueView->data = $data[$columnKey];
                 $valueView->value = $data[$columnKey];
+                $valueView->vars['data'] = $data[$columnKey];
+                $valueView->vars['value'] = $data[$columnKey];
 
                 $valueRow->children[self::getColumnName($columnKey)] = $valueView;
             }

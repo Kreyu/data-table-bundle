@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnFactory;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnRegistry;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ResolvedColumnTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\ConfigurableColumnType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\Type\SimpleColumnType;
 use PHPUnit\Framework\TestCase;
@@ -61,11 +62,11 @@ class ColumnFactoryTest extends TestCase
     private function createFactory(): ColumnFactory
     {
         $registry = new ColumnRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new ColumnType(),
                 new SimpleColumnType(),
                 new ConfigurableColumnType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: new ResolvedColumnTypeFactory(),
         );

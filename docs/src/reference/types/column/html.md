@@ -44,10 +44,10 @@ For example, if your column contains a string `<strong>Foo</strong>`:
 Defines tags which should not be stripped if `strip_tags` is set to `true`, e.g. `<br><p>`.
 
 For example, if your column contains a string `<strong>Foo</strong><br/>`:
-- setting it to `"<strong>"` will render the value as: `Foo<br/>`
+- setting it to `"<strong>"` will render the value as: `<strong>Foo</strong>`
 - setting it to `"<strong><br>"` will render the value as: `<strong>Foo</strong><br/>`
 - setting it to `["<strong>", "<br>"]` will render the value as: `<strong>Foo</strong><br/>`
-- setting it to `null` (by default) will render the value as: `<strong>Foo</strong><br/>`
+- setting it to `null` (by default) will render the value as: `Foo`
 
 > [!WARNING]
 > In Twig, this option is ignored if `strip_tags` option is set to `false`.

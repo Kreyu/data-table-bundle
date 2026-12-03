@@ -53,15 +53,23 @@ Renders the label of the column. This takes care of all the label translation lo
 
 **Usage**: `data_table_column_header(column_view, variables)`
 
-Renders the header of the column. Internally, this does the same as `data_table_column_label()` method,
-but additionally handles the sorting feature.
+Renders the `header` block of the [column's template](#column-templates).
+The bundle's templates render the theme's `column_header` block there. It shows the same label as `data_table_column_label()`,
+and adds the sorting link and the [header filter](../docs/features/filtering.md#column-header-filters).
 
 ### `data_table_column_value`
 
 **Usage**: `data_table_column_value(column_view, variables)`
 
-Renders the value of the column. It handles all the required logic to extract value from the row data
-based on the column configuration (e.g. to display formatted `name` of the `Project` entity).
+Renders the `value` block of the [column's template](#column-templates).
+The value is already read from the row data based on the column configuration (e.g. to display formatted `name` of the `Project` entity).
+
+### `data_table_action`
+
+**Usage**: `data_table_action(action_view, variables)`
+
+Renders one action through its `action_<block prefix>_control` block. A theme without that block falls back to the block of the parent type, e.g. `action_button_control`.
+Renders nothing when the action's `visible` variable is `false`.
 
 ### `data_table_filters_form`
 
@@ -93,6 +101,206 @@ Renders the pagination controls.
 Additionally, accepts the data table view as a first argument.
 In this case, the pagination view is extracted from the data table view "pagination" variable.
 
+### `data_table_pagination_url`
+
+**Usage**: `data_table_pagination_url(data_table_view, page)`
+
+Returns the URL of the given page number. The URL keeps the current filters, sorting, per-page limit and column group.
+
+### `data_table_column_sort_url`
+
+**Usage**: `data_table_column_sort_url(data_table_view, column_header_view)`
+
+Returns the URL that sorts by the given column in its next direction: unsorted → `asc` → `desc` → unsorted.
+With [`sorting_clearable`](types/data-table.md#sorting-clearable) set to `false`, `desc` goes back to `asc`.
+The URL drops the current sorting and goes back to the first page. Pass a list of column header views to sort by several columns.
+
+### `data_table_filter_clear_url`
+
+**Usage**: `data_table_filter_clear_url(data_table_view, filter_view)`
+
+Returns the URL with the given filter cleared: its value, and its operator if the operator is selectable. The URL goes back to the first page.
+Pass a list of filter views to clear several filters at once.
+
+### `data_table_theme_block`
+
+**Usage**: `data_table_theme_block(data_table_view, block_name, resetAttr = false)`
+
+Renders the block from the last theme of the data table that defines it, with the current template variables.
+`resetAttr = true` renders it with an empty `attr`. Throws an error when no theme defines the block.
+Use it in a theme to render a block that a later theme may override.
+
+### `data_table_form_aware`
+
+**Usage**: `data_table_form_aware(data_table_view, form_view, data_table_variables, form_variables)`
+
+Deprecated. Renders the data table with its `<table>` inside the given form.
+Render the table with `data_table()` instead, and link the fields inside it to your form with the `form` HTML attribute.
+
+## Column templates
+
+Each column renders from its own Twig template, set by the column's [`template`](types/column/column.md#template) option.
+`data_table_column_header()` renders the template's `header` block, and `data_table_column_value()` renders its `value` block.
+
+The bundle's templates are in `@KreyuDataTable/column/`, one per type and named after it: `column.html.twig`, `number.html.twig`, `date_time.html.twig` and so on.
+Their `header` block renders the theme's `column_header` block, which renders `column_header_label` and `column_header_filter`.
+
+### `column_template_paths`
+
+**A theme lists its column template directories in the `column_template_paths` block**, one per line.
+A file there replaces a column's template. Its path inside the directory comes from the template's name: a bundle template keeps only its file name, any other template its full name without a leading `@`:
+
+| Column `template`                         | Replaced by                                      |
+|-------------------------------------------|--------------------------------------------------|
+| `@KreyuDataTable/column/number.html.twig` | `<directory>/number.html.twig`                   |
+| `data_table/column/weight.html.twig`      | `<directory>/data_table/column/weight.html.twig` |
+| `@Acme/column/price.html.twig`            | `<directory>/Acme/column/price.html.twig`        |
+
+Keep <code v-pre>{{ parent() }}</code> to keep the parent theme's directories:
+
+```twig
+{% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
+
+{% block column_template_paths %}
+    {{ parent() }}
+    data_table/column
+{% endblock %}
+```
+
+The last directory wins, and the last theme of the data table wins over the ones before it.
+Without a match, the column renders its `template` as is.
+
+::: warning
+A theme must not define a `column_value`, `column_<type>_value`, `column_<type>_header`, `kreyu_data_table_column_value` or `kreyu_data_table_column_header` block. Rendering a column then throws a `LogicException`.
+Move that markup to the `value` or `header` block of a column template. The exception names the block to move it to.
+:::
+
+### `icon`
+
+The `icon` block renders the icons of actions and of the [icon column](types/column/icon.md).
+An [icon theme](../docs/features/theming.md#icon-themes) defines it. `icons_none.html.twig` defines it empty, so no icons render.
+Don't define `icon` in a theme that others extend: themes are searched from the last to the first, and the inherited block would hide the icon theme.
+
+## Action bar blocks
+
+**The `action_bar` block renders everything above the table.** It decides which parts show: the title and toolbar, the filter panel, the active filter chips and the batch action bar, in this order.
+Override one block to change one part:
+
+| Block                                              | Renders                                                                                                   |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `action_bar`                                       | The blocks below. Sets `display_toolbar`, `display_search`, `display_filters`, `display_export_action` and `display_column_visibility_group_selector` for them. |
+| `action_bar_header`                                | Title and toolbar. Only with a title or at least one toolbar item.                                        |
+| `action_bar_title`                                 | Title `<h2>`.                                                                                             |
+| `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
+| `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
+| `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. |
+| `action_search`                                    | Inputs of the search filters.                                                                             |
+| `action_export`                                    | Export button and its dialog with the export form.                                                        |
+| `action_personalize`                               | Personalization button and its dialog with the personalization form.                                      |
+| `toolbar_dialog`                                   | Button and `<dialog>` of `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body` and `dialog_icon`. |
+| `toolbar_dialog_content`                           | Inside of that `<dialog>`: heading, form and close button.                                                |
+| `action_bar_filters`                               | Filter panel: a `<details>` with the filter form. Open when a panel filter is active.                     |
+| `action_bar_filters_icon`                          | Icon after "Filter" in the panel's `<summary>`. Empty in `base`.                                          |
+| `active_filters`                                   | Chips of the active filters.                                                                              |
+| `filter_clear_all_button`                          | Chip that clears all filters. Its icon is `filter_clear_all_button_icon`.                                 |
+| `filter_clear_button`                              | Chip of one active filter. Its value is `filter_clear_button_value`, its icon `filter_clear_button_icon`. |
+| `batch_action_bar`                                 | Selected count and batch actions. Hidden until a row is selected.                                         |
+| `batch_action_bar_title`                           | Selected count.                                                                                           |
+| `batch_action_bar_actions`                         | Batch actions.                                                                                            |
+| `kreyu_data_table_filters_form`                    | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: `filtration_form_row` for each filter, then `filtration_form_submit`. |
+| `kreyu_data_table_filter_data_row`                 | One filter of the filter panel. A form theme block.                                                       |
+| `kreyu_data_table_export_form`                     | Export form, rendered by `data_table_export_form()`. It renders `export_form_fields` and `export_form_submit`. |
+| `export_form_fields`                               | Fields of the export form.                                                                                |
+| `export_form_submit`                               | Submit button of the export form.                                                                         |
+| `kreyu_data_table_personalization_form`            | Personalization form, rendered by `data_table_personalization_form()`. It renders `personalization_form_help`, `personalization_form_columns` and `personalization_form_submit`. |
+| `personalization_form_help`                        | Help text above the column lists.                                                                         |
+| `personalization_form_columns`                     | Visible and hidden column lists. Renders `personalization_form_column_list` for each, with `visible` and `column_list_title` set. |
+| `personalization_form_column_list`                 | One list: a `<fieldset>` with `column_list_title` as its legend, then `personalization_form_column_list_items`. |
+| `personalization_form_column_list_items`           | The `<ul>` of one list. The personalization controller moves columns between the two.                    |
+| `personalization_form_submit`                      | Submit button of the personalization form.                                                                |
+| `kreyu_data_table_personalization_column_data_row` | One column in the visible or hidden list of the personalization form. A form theme block.                 |
+
+**Set these variables with `{% with %}` in the named block to add attributes** without copying its markup.
+Your attributes come first. The bundle adds its own (`data-testid`, Stimulus attributes) unless you set the same key. Set a key to `false` to drop it.
+
+| Variable                                      | Block                                              | Rendered on                                                              |
+|-----------------------------------------------|----------------------------------------------------|--------------------------------------------------------------------------|
+| `action_bar_header_attr`                      | `action_bar_header`                                | `<div>` around title and toolbar. Not rendered unless set.               |
+| `action_bar_title_attr`                       | `action_bar_title`                                 | Title `<h2>`                                                             |
+| `action_bar_toolbar_attr`                     | `action_bar_toolbar`                               | Toolbar `<div>`                                                          |
+| `toolbar_column_visibility_group_attr`        | `action_bar_toolbar`                               | `<fieldset>` around the column group select. `false` → no fieldset and no legend. |
+| `select_attr`                                 | `column_visibility_group_selector`                 | Column group `<select>`                                                  |
+| `toolbar_search_attr`                         | `action_bar_toolbar`                               | `<div>` around the search inputs. `false` → no `<div>`.                  |
+| `toolbar_global_actions_attr`                 | `action_bar_toolbar`                               | `<div>` around the global actions. `false` → no `<div>`.                 |
+| `action_search_attr`                          | `action_search`                                    | Each search input                                                        |
+| `action_bar_filters_attr`                     | `action_bar_filters`                               | `<details>`                                                              |
+| `action_bar_filters_summary_attr`             | `action_bar_filters`                               | `<summary>`                                                              |
+| `action_bar_filters_content_attr`             | `action_bar_filters`                               | `<div>` around the filter form. Not rendered unless set.                 |
+| `dialog_wrapper_attr`                         | `toolbar_dialog`                                   | `<div>` around the button and the dialog                                 |
+| `dialog_button_attr`                          | `toolbar_dialog`                                   | Button that opens the dialog                                             |
+| `dialog_attr`                                 | `toolbar_dialog`                                   | `<dialog>`                                                               |
+| `dialog_icon_only`                            | `toolbar_dialog`                                   | `true` → the button shows the `dialog_icon` block instead of the title. Give it a `title` or `aria-label` in `dialog_button_attr`. |
+| `batch_action_bar_attr`                       | `batch_action_bar`                                 | Bar `<div>`                                                              |
+| `wrapper_tag`, `wrapper_attr`                 | `batch_action_bar_title`                           | Element around the count. `p` by default.                                |
+| `counter_attr`                                | `batch_action_bar_title`                           | `<span>` with the count                                                  |
+| `personalization_form_help_attr`              | `personalization_form_help`                        | Help `<p>`                                                               |
+| `personalization_form_columns_attr`           | `personalization_form_columns`                     | `<div>` around both lists. Not rendered unless set.                      |
+| `personalization_form_column_list_items_attr` | `personalization_form_column_list_items`           | `<ul>` of one list                                                       |
+| `row_attr`                                    | `kreyu_data_table_personalization_column_data_row` | `<li>` of one column                                                     |
+
+```twig
+{% block action_bar_toolbar %}
+    {% with {
+        action_bar_toolbar_attr: { class: 'toolbar' },
+        toolbar_search_attr: false,
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+```
+
+> `bootstrap_5` and `tabler` render their own action bar. Of these variables, only `select_attr` applies to them.
+
+::: warning
+Keep the `data-kreyu--data-table-bundle--*` attributes when you override these blocks. The `batch`, `dialog` and `personalization` controllers find their elements through them.
+:::
+
+## Replacing the renderer
+
+Every function above calls a method of the `kreyu_data_table.twig.renderer` service,
+which implements `DataTableRendererInterface`. Decorate it to change how a part of the data table renders:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Twig\DataTableRendererInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Twig\Environment;
+
+#[AsDecorator('kreyu_data_table.twig.renderer')]
+class DataTableRenderer implements DataTableRendererInterface
+{
+    public function __construct(
+        private DataTableRendererInterface $inner,
+    ) {
+    }
+
+    public function renderColumnValue(Environment $environment, ColumnValueView $view, array $variables = []): string
+    {
+        // change the variables or the output here
+        return $this->inner->renderColumnValue($environment, $view, $variables);
+    }
+
+    // forward every other method to $this->inner
+}
+```
+
+To replace it completely, implement the interface and register your class under the `kreyu_data_table.twig.renderer` id.
+
+::: warning
+Don't inject the `twig` service into a decorator. Twig creates the renderer while it builds itself,
+so the injection is a circular reference. Use the `Environment` every render method gets as its first argument.
+:::
+
 ## Variables
 
 Certain types may define even more variables, and some variables here only really apply to certain types.
@@ -115,9 +323,14 @@ The following variables are common to every data table type:
 | `translation_domain`             | Translation domain used in translatable strings in the data table.  If `false`, the translation is disabled.                           |
 | `pagination_enabled`             | If `true`, the pagination feature is enabled.                                                                                          |
 | `sorting_enabled`                | If `true`, the sorting feature is enabled.                                                                                             |
+| `sorting_clearable`              | From the [`sorting_clearable`](types/data-table.md#sorting-clearable) option. `false` → a column sorted `desc` goes back to `asc` instead of unsorted. |
+| `per_page_choices`               | From the [`per_page_choices`](types/data-table.md#per-page-choices) option. Rendered by the per-page select; empty → no select.       |
 | `filtration_enabled`             | If `true`, the filtration feature is enabled.                                                                                          |
 | `personalization_enabled`        | If `true`, the personalization feature is enabled.                                                                                     |
 | `exporting_enabled`              | If `true`, the exporting feature is enabled.                                                                                           |
+| `is_async`                       | `true` if the [`async`](types/data-table.md#async) option is on.                                                                       |
+| `async_loading`                  | `lazy` or `eager`, from the [`async_loading`](types/data-table.md#async-loading) option. Rendered as the Turbo frame's `loading`.     |
+| `async_deferred`                 | `true` while the rows are still to be loaded: the table is async and this request is not its Turbo frame request. No query runs then. |
 | `page_parameter_name`            | Name of the parameter that holds the current page number.                                                                              |
 | `per_page_parameter_name`        | Name of the parameter that holds the pagination per page limit.                                                                        |
 | `sort_parameter_name`            | Name of the parameter that holds the sorting data array (e.g. `[{sort_parameter_name}][field]`, `[{sort_parameter_name}][direction]`). |
@@ -133,16 +346,28 @@ The following variables are common to every data table type:
 | `filtration_data`                | An instance of filtration data, that contains applied filters values.                                                                  |
 | `sorting_data`                   | An instance of sorting data, that contains applied sorting values.                                                                     |
 | `header_row`                     | An instance of headers row view.                                                                                                       |
-| `non_personalized_header_row`    | An instance of headers row view without personalization applied.                                                                       |
 | `value_rows`                     | A list of instances of value rows views.                                                                                               |
 | `pagination`                     | An instance of pagination.                                                                                                             |
 | `actions`                        | A list of actions defined for the data table.                                                                                          |
+| `batch_actions`                  | A list of batch action views, rendered in the batch action bar.                                                                        |
+| `has_batch_actions`              | `true` if the data table has at least one batch action. The root element then gets the `batch` Stimulus controller.                   |
 | `filters`                        | A list of filters defined for the data table.                                                                                          |
 | `exporters`                      | A list of exporters defined for the data table.                                                                                        |
 | `column_count`                   | Holds count of the columns, respecting the personalization.                                                                            |
 | `filtration_form`                | Holds an instance of the filtration form view.                                                                                         |
 | `personalization_form`           | Holds an instance of the personalization form view.                                                                                    |
 | `export_form`                    | Holds an instance of the export form view.                                                                                             |
+| `url_query_parameters`           | Query parameters of the current state: filters, page, per-page limit, sorting and column group. Empty while `async_deferred` is `true`. The bundle's URLs and select forms keep them. |
+| `data_table`                     | The data table view itself.                                                                                                            |
+
+**While `async_deferred` is `true`, the table renders the `async_placeholder` block** instead of its content.
+The `base` theme shows a `<progress>` bar. Override the block in your theme to show something else:
+
+```twig
+{% block async_placeholder %}
+    <p class="loading">{{ 'Loading'|trans({}, 'KreyuDataTable') }}</p>
+{% endblock %}
+```
 
 ### Value row variables
 
@@ -153,6 +378,7 @@ Each item of `value_rows`:
 | `attr`        | Attributes of the row `<tr>`.                                                                                               |
 | `row_type`    | `value`, or `group_header` for a [group](../docs/features/grouping.md) header (block `table_body_row_group_header`).        |
 | `group_value` | Group header rows only: the group value.                                                                                    |
+| `group_label` | Group header rows only: the group value ready to print. A date stays a date, and `base` prints it in the request's locale, with the time unless `group_label_has_time` is `false`. `group_label_has_time` is `null` for other labels. An enum becomes its case name. A translatable value stays as is, and `base` translates it. |
 
 ### Column header variables
 
@@ -170,24 +396,45 @@ The following variables are common to every column type header:
 | `sort_parameter_name`    | Name of the parameter that holds the sorting data array (e.g. `[{sort_parameter_name}][field]`, `[{sort_parameter_name}][direction]`). |
 | `sorted`                 | Determines whether the column is currently being sorted.                                                                               |
 | `sort_field`             | Sort field used by the sortable behavior. If `false`, the sorting is disabled for the column.                                          |
+| `sortable`               | `true` if the column can be sorted, from the [`sort`](types/column/column.md#sort) option. The header renders a sort link only when this and the data table's `sorting_enabled` are `true`. |
 | `sort_direction`         | Direction in which the column is currently being sorted.                                                                               |
 | `block_prefixes`         | A list of block prefixes respecting the type inheritance.                                                                              |
-| `export`                 | An array of export options, including `label` and `translation_domain` options. Equals `false` if the column is not exportable.        |
+| `template`               | The column's [template](#column-templates), from the `template` option.                                                                |
+| `export`                 | `true` if the column is exportable.                                                                                                    |
 | `attr`                   | An array of attributes used in rendering the column header.                                                                            |
 | `filter_form`            | Form view of the column's [header filter](../docs/features/filtering.md#column-header-filters), a child of the filtration form. `null` without one. |
 
 **Header filters render in the `column_header_filter` block**, inside the column's `<th>`.
-Set `filter_attr` there to change the wrapper's attributes:
+Set these variables there to add attributes:
+
+| Variable               | Rendered on                                                      |
+|------------------------|------------------------------------------------------------------|
+| `filter_attr`          | Wrapper `<div>`                                                  |
+| `filter_operator_attr` | Operator select. Merged over the form field's own `attr`.        |
+| `filter_value_attr`    | Value input. Merged over the form field's own `attr`.            |
 
 ```twig
 {% block column_header_filter %}
-    {% with { filter_attr: { class: 'header-filter' } } %}
+    {% with {
+        filter_attr: { class: 'header-filter' },
+        filter_value_attr: { class: 'header-filter-input' },
+    } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 ```
 
-> In `bootstrap_5` and `tabler`, a `class` there replaces the default `d-flex gap-1 pb-1`.
+> In `bootstrap_5` and `tabler`, a `class` in `filter_attr` replaces the default `d-flex gap-1 pb-1`. `daisyui` sets `filter_operator_attr` and `filter_value_attr` itself, so a theme extending it can't set them.
+
+**The `column_header` block renders the `<th>` and the label.** Set these variables there to add attributes:
+
+| Variable        | Rendered on                                                                              |
+|-----------------|------------------------------------------------------------------------------------------|
+| `label_attr`    | Sort link `<a>`, or the label `<span>` of a column that can't be sorted                  |
+| `active_attr`   | `<th>` of the sorted column. Merged over `attr`, with both classes kept.                 |
+| `inactive_attr` | `<th>` of a sortable column that isn't sorted. Merged like `active_attr`.                |
+
+> `bootstrap_5` and `tabler` set `label_attr` and `active_attr` themselves, so a theme extending them can't set those two.
 
 ### Column value variables
 
@@ -195,14 +442,19 @@ The following variables are common to every column type value:
 
 | Variable                 | Usage                                                                                                                                            |
 |--------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`                   | Name of the column.                                                                                                                              |
+| `column`                 | An instance of column value view.                                                                                                                |
 | `row`                    | An instance of value row that the column belongs to.                                                                                             |
 | `data_table`             | An instance of data table view.                                                                                                                  |
 | `data`                   | Holds the norm data of a column.                                                                                                                 |
 | `value`                  | Holds the string representation of a column value.                                                                                               |
+| `translatable`           | `true` if the value gets translated: it is a `TranslatableInterface`, or `value_translation_domain` isn't `false`.                               |
+| `is_instance_of_translatable` | `true` if the value is a `TranslatableInterface`.                                                                                           |
+| `translation_key`        | Key the value is translated with: the `value_translation_key` option, else the value itself when it is translatable and a string or `TranslatableInterface`. |
 | `translation_parameters` | Parameters used when translating the translatable values.                                                                                        |
 | `translation_domain`     | Translation domain used when translating the column translatable values. If `false`, the translation is disabled.                                |
 | `block_prefixes`         | A list of block prefixes respecting the type inheritance.                                                                                        |
-| `export`                 | An array of export options, including `data`, `value`, `label` and `translation_domain` options. Equals `false` if the column is not exportable. |
+| `template`               | The column's [template](#column-templates), from the `template` option.                                                                          |
 | `attr`                   | An array of attributes used in rendering the column value.                                                                                       |
 | `cell_attr`              | An array of attributes used in rendering the column value cell (`<td>`). Set by the `value_cell_attr` column option.                             |
 
@@ -214,14 +466,17 @@ The following variables are common to every filter type:
 |--------------------------------|-------------------------------------------------------------------------------------------------------------------|
 | `name`                         | Name of the filter.                                                                                               |
 | `form_name`                    | Form field name of the filter (dots replaced with `:`).                                                           |
-| `label`                        | Label that will be used when rendering the column header.                                                         |
+| `label`                        | Label of the filter.                                                                                              |
 | `label_translation_parameters` | Parameters used when translating the `label` option.                                                              |
-| `translation_domain`           | Translation domain used when translating the column translatable values. If `false`, the translation is disabled. |
+| `translation_domain`           | Translation domain of the filter label and of its values in the filter chips. If `false`, the translation is disabled. |
 | `query_path`                   | Field name used in the query (e.g. in DQL, like `product.name`)                                                   |
-| `field_type`                   | FQCN of the form field type used to render the filter control.                                                    |
-| `field_options`                | Array of options passed to the form type defined in the `field_type`.                                             |
-| `operator_type`                | FQCN of the form field type used to render the operator control.                                                  |
-| `operator_options`             | Array of options passed to the form type defined in the `operator_type`.                                          |
+| `form_type`                    | FQCN of the form field type used to render the filter control.                                                    |
+| `form_options`                 | Array of options passed to the form type defined in `form_type`.                                                  |
+| `operator_form_type`           | FQCN of the form field type used to render the operator control.                                                  |
+| `operator_form_options`        | Array of options passed to the form type defined in `operator_form_type`.                                         |
+| `operator_selectable`          | `true` if the user can pick the operator.                                                                         |
+| `default_operator`             | Operator used when the user picks none, an `Operator` case.                                                       |
+| `supported_operators`          | List of `Operator` cases the user can pick from.                                                                  |
 | `data`                         | Holds the norm data of a filter.                                                                                  |
 | `value`                        | Holds the string representation of a filter value.                                                                |
 
@@ -233,13 +488,18 @@ The following variables are common to every action type:
 |--------------------------|-------------------------------------------------------------------------------------------------------------------|
 | `name`                   | Name of the action.                                                                                               |
 | `identifier`             | `[table]--[context]-action--[name]`, plus `--[row]` for row actions, e.g. `products--row-action--delete--3`. Use it for element ids. Same-named actions in one row (e.g. in two dropdowns) share it. |
-| `label`                  | Name of the action.                                                                                               |
+| `label`                  | Label of the action.                                                                                              |
 | `data_table`             | An instance of data table view.                                                                                   |
 | `block_prefixes`         | A list of block prefixes respecting the type inheritance.                                                         |
 | `translation_domain`     | Translation domain used when translating the action translatable values. If `false`, the translation is disabled. |
 | `translation_parameters` | Parameters used when translating the action translatable values (e.g. label).                                     |
 | `attr`                   | An array of attributes used in rendering the action.                                                              |
+| `icon`                   | Icon name from the `icon` option, rendered by the theme's `icon` block. `null` → no icon.                         |
 | `icon_attr`              | An array of attributes used in rendering the action icon.                                                         |
+| `context`                | Where the action is defined: an `ActionContext` case, `Global`, `Row` or `Batch`.                                 |
+| `batch`                  | `true` for batch actions. Their element gets the selected row identifiers.                                        |
+| `variant`                | Style variant from the `variant` option, e.g. `primary` or `destructive`. `null` → the theme's default.           |
+| `visible`                | From the `visible` option. `false` → the action renders nothing.                                                  |
 | `confirmation`           | An array of action confirmation options. If `false`, action is not confirmable.                                   |
 | `csrf_token`             | Form action only. CSRF token rendered as a hidden `_token` input. Set by the `csrf_token_id` option; `null` = none. |
 
@@ -252,6 +512,8 @@ No type sets these. Pass them to `data_table()`, or set them with `{% with %}` i
 | `root_attr`                        | Root `<div>`. Its `data-controller` is appended to the bundle's own. |
 | `active_filters_attr`              | Filter chips wrapper.                                                |
 | `table_body_row_group_header_attr` | Group header `<th>`. Bootstrap 5 default: `class="table-light"`.     |
+| `table_attr`                       | `<table>`. A `class` replaces the Bootstrap 5 and Tabler default. daisyUI and Tailwind add their classes to yours. |
+| `table_body_row_no_results_attr`   | `<td>` of the "No results found" row.                                |
 
 ```twig
 {{ data_table(products, {
@@ -278,7 +540,8 @@ Set these with `{% with %}` in the block named below. Each is merged over the bu
 | `modal_description_attr`  | `action_confirmation_modal`                         | Description `<p>`                                                                   |
 | `cancel_button_attr`      | `action_confirmation_modal`                         | Cancel button                                                                       |
 | `confirm_button_attr`     | `action_confirmation_modal`                         | Confirm button. Arrives with `href` (links) or `type: submit` (forms).              |
-| `disabled_attr`           | `pagination_controls`                               | Disabled first, previous, next and last links. Merged over their `attr`.            |
+| `confirm_button_tag`      | `action_confirmation_modal`                         | Tag of the confirm button: `a`, or `button` for form actions.                       |
+| `disabled_attr`           | `pagination_controls`                               | Disabled first, previous, next and last links, in every theme. Merged over their `attr`. Bootstrap 5, Tabler and daisyUI add your `class` to theirs; Tailwind keeps only its own. |
 
 **`confirm_button_attr` arrives filled.** Setting it outright drops `href` or `type` and the confirm button does nothing. Merge onto it:
 
@@ -291,6 +554,7 @@ Set these with `{% with %}` in the block named below. Each is merged over the bu
 ```
 
 Restyle the parts of `action_modal_control` that aren't attributes by overriding its sub-blocks: `action_modal_loading` (shown until the content loads) and `action_modal_close_button`.
+`action_confirmation_modal` has the sub-blocks `action_confirmation_modal_header`, `action_confirmation_modal_body` and `action_confirmation_modal_footer`. The footer holds `action_confirmation_modal_cancel_button` and `action_confirmation_modal_confirm_button`.
 
 ::: tip
 Behind the scenes, these variables are made available to the `DataTableView`, `ColumnView` and `FilterView` objects of your data table

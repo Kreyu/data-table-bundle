@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 
+const DISCRETE_INPUT_TYPES = ['checkbox', 'radio'];
+
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static values = {
@@ -12,6 +14,18 @@ export default class extends Controller {
 
     submit(event) {
         event.target.form.requestSubmit();
+    }
+
+    submitOnChange(event) {
+        const field = event.target;
+        const isSelect = field instanceof HTMLSelectElement;
+        const isToggle = field instanceof HTMLInputElement && DISCRETE_INPUT_TYPES.includes(field.type);
+
+        if (!isSelect && !isToggle) {
+            return;
+        }
+
+        field.form?.requestSubmit();
     }
 
     #appendUrlQueryParameters() {

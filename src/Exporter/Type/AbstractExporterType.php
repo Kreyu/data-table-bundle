@@ -4,13 +4,25 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Exporter\Type;
 
+use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 abstract class AbstractExporterType implements ExporterTypeInterface
 {
+    public function export(
+        DataTableView $view,
+        ExporterInterface $exporter,
+        string $filename,
+        array $options = [],
+    ): ?ExportFile {
+        return null;
+    }
+
     public function buildExporter(ExporterBuilderInterface $builder, array $options): void {}
 
     public function configureOptions(OptionsResolver $resolver): void {}

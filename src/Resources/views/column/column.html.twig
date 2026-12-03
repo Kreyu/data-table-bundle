@@ -1,0 +1,21 @@
+{% trans_default_domain 'KreyuDataTable' %}
+
+{% block value -%}
+    {% import '@KreyuDataTable/themes/base.html.twig' as base -%}
+
+    <span{{ base.attributes(attr) }}>
+        {%- if translatable -%}
+            {%- if is_instance_of_translatable -%}
+                {{- translation_key|trans -}}
+            {%- else -%}
+                {{- translation_key|trans(translation_parameters, translation_domain) -}}
+            {%- endif -%}
+        {%- else -%}
+            {{- value -}}
+        {%- endif -%}
+    </span>
+{%- endblock %}
+
+{% block header -%}
+    {{- data_table_theme_block(data_table, 'column_header') -}}
+{%- endblock %}

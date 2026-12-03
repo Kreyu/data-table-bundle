@@ -31,6 +31,7 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
             ->define('timezone')
             ->default(null)
             ->allowedTypes('null', 'bool', 'string', \DateTimeZone::class)
+            ->allowedValues(ColumnType::isNotTrue(...))
             ->info('Target timezone - null to use the default, false to leave unchanged.')
         ;
 

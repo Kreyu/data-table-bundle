@@ -40,13 +40,16 @@ $builder
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
+The filter always uses `Operator::Between`. Setting `default_operator` or `operator_selectable` has no effect.
+
 <FilterTypeOptions :defaults="{
     formType: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Form\\Type\\DateRangeType',
-    defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Between'
+    defaultOperator: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Operator::Between',
+    activeFilterFormatter: 'new DateRangeActiveFilterFormatter()'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

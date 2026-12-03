@@ -1,0 +1,18 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% trans_default_domain 'KreyuDataTable' %}
+
+{% block value -%}
+    {% for child in children -%}
+        {{- data_table_column_value(child) -}}
+        <span>
+            {%- if not loop.last -%}
+                {%- if separator_translatable -%}
+                    {%- set separator = separator|trans -%}
+                {%- endif -%}
+
+                {{ separator_html ? separator|raw : separator }}
+            {%- endif -%}
+        </span>
+    {%- endfor %}
+{%- endblock %}

@@ -13,6 +13,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
     private array $originalData;
     private array $sortedData;
     private ?PaginationData $paginationData = null;
+    private readonly bool $isPrePaginated;
 
     public function __construct(
         private array $data,
@@ -20,6 +21,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
     ) {
         $this->originalData = $this->data;
         $this->sortedData = $this->data;
+        $this->isPrePaginated = $this->totalItemCount !== null;
         $this->totalItemCount ??= count($this->data);
     }
 
@@ -65,6 +67,10 @@ class ArrayProxyQuery implements ProxyQueryInterface
 
     public function paginate(PaginationData $paginationData): void
     {
+        if ($this->isPrePaginated) {
+            return;
+        }
+
         $this->paginationData = $paginationData;
 
         $this->data = array_slice(

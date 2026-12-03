@@ -1,6 +1,6 @@
 # Filtering
 
-The data tables can be _filtered_, with use of the [filters](#).
+The data tables can be _filtered_, with use of the [filters](../components/filters.md).
 
 [[toc]]
 
@@ -18,11 +18,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->filtration()->enabled(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'filtration' => [
+                'enabled' => true,
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -106,7 +111,8 @@ $builder
 ;
 ```
 
-- Press Enter in a header filter to apply it. The panel's **Filter** button applies header filters too.
+- Selects, checkboxes and radio buttons in a header apply as soon as you change them.
+- Text, number and date fields apply when you press Enter. The panel's **Filter** button applies header filters too.
 - Header filters don't show in the filter panel. If [personalization](personalization.md) hides the column, its filter moves back to the panel.
 - Sorting and pagination links keep header filter values.
 - The filter queries the column's `property_path` when it's a string: `category?.name` → `category.name`. Index paths (`tags[0]`) fall back to the column name. Set `query_path` in `filter_options` to query something else.
@@ -118,6 +124,10 @@ Search filters can't go in a header either; they render in the search bar, so ad
 
 ::: tip Using the `base` theme?
 Render the filtration form on the page with `data_table_filters_form()`. Header filters submit through it.
+:::
+
+::: tip Overriding `column_header_filter` without `parent()`?
+Put `data-action="change->kreyu--data-table-bundle--state#submitOnChange"` on the element around the fields. Selects, checkboxes and radio buttons inside it then apply on change. Other fields ignore it.
 :::
 
 ## Active filters
@@ -135,7 +145,7 @@ $filtrationData?->hasActiveFiltersExcept(['search']); // any filter but "search"
 ```
 
 **Open the filter panel only for real filters** with `has_active_non_search_filters`.
-It ignores [search filters](../../reference/types/filter/search.md), so typing in the search box doesn't pop the panel open:
+It ignores [search filters](../../reference/types/filter/search.md) and the filters of visible column headers, so typing in the search box or a header doesn't pop the panel open:
 
 ```twig
 <details{{ products.vars.has_active_non_search_filters ? ' open' }}>
@@ -162,17 +172,20 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->filtration()
-        ->persistenceEnabled(true)
-        // if persistence is enabled and symfony/cache is installed, null otherwise
-        ->persistenceAdapter('kreyu_data_table.filtration.persistence.adapter.cache')
-        // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-        ->persistenceSubjectProvider('kreyu_data_table.persistence.subject_provider.token_storage')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'filtration' => [
+                'persistence_enabled' => true,
+                // if persistence is enabled and symfony/cache is installed, null otherwise
+                'persistence_adapter' => 'kreyu_data_table.filtration.persistence.adapter.cache',
+                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -285,6 +298,9 @@ class ProductDataTableType extends AbstractDataTableType
     }
 }
 ```
+
+`FiltrationData::fromArray()` reads an array with a `value` key as filter data, with an optional `operator`.
+Any other value becomes the filter value as it is, for example `'John'`, `[1, 2]` or `['from' => $from, 'to' => $to]`.
 
 ## Events
 

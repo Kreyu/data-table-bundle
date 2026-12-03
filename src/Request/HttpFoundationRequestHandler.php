@@ -41,7 +41,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $this->handleRequest($dataTable, $request);
     }
 
-    private function handleRequest(DataTableInterface $dataTable, Request $request): void
+    protected function handleRequest(DataTableInterface $dataTable, Request $request): void
     {
         $this->filter($dataTable, $request);
         $this->sort($dataTable, $request);
@@ -52,7 +52,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $this->turbo($dataTable, $request);
     }
 
-    private function filter(DataTableInterface $dataTable, Request $request): void
+    protected function filter(DataTableInterface $dataTable, Request $request): void
     {
         if (!$dataTable->getConfig()->isFiltrationEnabled()) {
             return;
@@ -71,7 +71,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->filter($filtrationData);
     }
 
-    private function sort(DataTableInterface $dataTable, Request $request): void
+    protected function sort(DataTableInterface $dataTable, Request $request): void
     {
         if (!$dataTable->getConfig()->isSortingEnabled()) {
             return;
@@ -91,7 +91,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->sort(SortingData::fromArray($sortingData));
     }
 
-    private function paginate(DataTableInterface $dataTable, Request $request): void
+    protected function paginate(DataTableInterface $dataTable, Request $request): void
     {
         if (!$dataTable->getConfig()->isPaginationEnabled()) {
             return;
@@ -111,13 +111,16 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
             return;
         }
 
+        $pageNumber = is_array($page) ? PaginationInterface::DEFAULT_PAGE : (int) $page;
+        $perPageLimit = is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage;
+
         $dataTable->paginate(new PaginationData(
-            max(PaginationInterface::DEFAULT_PAGE, (int) $page),
-            max(self::MINIMUM_PER_PAGE, (int) $perPage),
+            max(PaginationInterface::DEFAULT_PAGE, $pageNumber),
+            max(self::MINIMUM_PER_PAGE, $perPageLimit),
         ));
     }
 
-    private function personalize(DataTableInterface $dataTable, Request $request): void
+    protected function personalize(DataTableInterface $dataTable, Request $request): void
     {
         if (!$dataTable->getConfig()->isPersonalizationEnabled()) {
             return;
@@ -136,7 +139,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->personalize($personalizationData);
     }
 
-    private function selectColumnVisibilityGroup(DataTableInterface $dataTable, Request $request): void
+    protected function selectColumnVisibilityGroup(DataTableInterface $dataTable, Request $request): void
     {
         $parameterName = $dataTable->getConfig()->getColumnVisibilityGroupParameterName();
         $columnVisibilityGroup = $this->extractQueryParameter($request, $parameterName);
@@ -153,7 +156,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->setColumnVisibilityGroup($columnVisibilityGroup);
     }
 
-    private function export(DataTableInterface $dataTable, Request $request): void
+    protected function export(DataTableInterface $dataTable, Request $request): void
     {
         if (!$dataTable->getConfig()->isExportingEnabled()) {
             return;
@@ -172,7 +175,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->setExportData($exportData);
     }
 
-    private function turbo(DataTableInterface $dataTable, Request $request): void
+    protected function turbo(DataTableInterface $dataTable, Request $request): void
     {
         $turboFrameId = $request->headers->get('Turbo-Frame');
 
@@ -183,7 +186,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $dataTable->setTurboFrameId($turboFrameId);
     }
 
-    private function submitForm(FormInterface $form, Request $request): bool
+    protected function submitForm(FormInterface $form, Request $request): bool
     {
         $data = $this->getRequestParameter($request, $form->getName());
         $isDataEmpty = in_array($data, [null, [], '', '0'], strict: true);
@@ -200,7 +203,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
     /**
      * @return array<mixed>|string|null
      */
-    private function getRequestParameter(Request $request, string $name): array|string|null
+    protected function getRequestParameter(Request $request, string $name): array|string|null
     {
         $parameterBag = $request->query->has($name) ? $request->query : $request->request;
         $parameters = $parameterBag->all();
@@ -211,7 +214,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
     /**
      * @return array<mixed>|string|null
      */
-    private function extractQueryParameter(Request $request, string $name): array|string|null
+    protected function extractQueryParameter(Request $request, string $name): array|string|null
     {
         $parameters = $request->query->all();
 

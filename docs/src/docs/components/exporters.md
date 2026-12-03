@@ -67,6 +67,12 @@ class CustomExporterType extends AbstractExporterType
 }
 ```
 
+**A type without its own `export()` method exports with its parent type's `export()`.**
+`AbstractExporterType::export()` returns `null`, and `null` passes the export to the parent type.
+Override `export()` and return `null` in the cases the parent should handle.
+If no type up to the root `ExporterType` returns an `ExportFile`, the export throws a `LogicException`.
+For an example, see [Building on a built-in exporter](../features/exporting.md#building-on-a-built-in-exporter).
+
 ::: tip
 If you take a look at the [`AbstractExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/AbstractExporterType.php),
 you'll see that `getParent()` method returns fully-qualified name of the [`ExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/ExporterType.php) type class.

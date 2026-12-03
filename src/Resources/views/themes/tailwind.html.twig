@@ -1,0 +1,550 @@
+{% extends '@KreyuDataTable/themes/base.html.twig' %}
+
+{% use '@KreyuDataTable/themes/_svg_icons.html.twig' %}
+
+{% trans_default_domain 'KreyuDataTable' %}
+
+{% block column_template_paths %}
+    {{ parent() }}
+    @KreyuDataTable/themes/tailwind/column
+{% endblock %}
+
+{% block kreyu_data_table %}
+    {% set root_attr = root_attr|default({}) %}
+
+    {% with { root_attr: root_attr|merge({ class: (_self.box_class() ~ ' divide-y divide-neutral-200 dark:divide-neutral-800 ' ~ root_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block async_placeholder %}
+    <div class="{{ _self.box_class() }} flex justify-center p-8">
+        {{- block('loading_spinner') -}}
+    </div>
+{% endblock %}
+
+{% block loading_spinner %}
+    <span class="inline-block size-6 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-700 dark:border-neutral-700 dark:border-t-neutral-200" role="status" aria-label="{{ 'Loading'|trans }}"></span>
+{% endblock %}
+
+{% block action_bar_header %}
+    {% with { action_bar_header_attr: { class: 'flex flex-wrap items-center gap-2 px-4 py-3', 'data-testid': 'action-bar' }|merge(action_bar_header_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_bar_title %}
+    {% with { action_bar_title_attr: { class: 'text-base font-semibold' }|merge(action_bar_title_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_bar_toolbar %}
+    {% with {
+        action_bar_toolbar_attr: { class: 'ms-auto flex flex-wrap items-center gap-2' }|merge(action_bar_toolbar_attr|default({})),
+        toolbar_column_visibility_group_attr: false,
+        toolbar_search_attr: false,
+        toolbar_global_actions_attr: false,
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_bar_filters %}
+    {% with {
+        action_bar_filters_attr: { class: 'group' }|merge(action_bar_filters_attr|default({})),
+        action_bar_filters_summary_attr: { class: 'flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none hover:bg-neutral-50 dark:hover:bg-neutral-800/50 [&::-webkit-details-marker]:hidden ' ~ _self.focus_class('inside') }|merge(action_bar_filters_summary_attr|default({})),
+        action_bar_filters_content_attr: { class: 'px-4 pb-4' }|merge(action_bar_filters_content_attr|default({})),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_bar_filters_icon %}
+    {% with { svg_icon_name: 'chevron-down', svg_icon_class: 'size-4 transition-transform group-open:rotate-180' } %}{{ block('svg_icon') }}{% endwith %}
+{% endblock %}
+
+{% block column_visibility_group_selector %}
+    {% with { select_attr: select_attr|default({})|merge({ class: (_self.field_class() ~ ' w-auto ' ~ select_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block batch_action_bar %}
+    {% with { batch_action_bar_attr: { class: 'flex flex-wrap items-center gap-2 bg-neutral-50 px-4 py-2 dark:bg-neutral-800/50' }|merge(batch_action_bar_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block batch_action_bar_title %}
+    {% with {
+        wrapper_tag: 'span',
+        wrapper_attr: { class: 'me-auto text-sm text-neutral-600 dark:text-neutral-400' }|merge(wrapper_attr|default({})),
+        counter_attr: { class: 'font-medium text-neutral-900 dark:text-neutral-100' }|merge(counter_attr|default({})),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_search %}
+    {% with { action_search_attr: { class: _self.field_class() ~ ' w-56' }|merge(action_search_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block toolbar_dialog %}
+    {% with {
+        dialog_button_attr: { class: _self.button_class('secondary', null, {}, 'icon'), title: dialog_title, 'aria-label': dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_attr: { class: _self.dialog_class() }|merge(dialog_attr|default({})),
+        dialog_icon_only: true,
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block toolbar_dialog_content %}
+    {{ block('action_modal_close_button') }}
+    <h3 id="{{ dialog_title_id }}" class="mb-4 pe-8 text-lg font-semibold">{{ dialog_title }}</h3>
+    {{ dialog_body }}
+{% endblock %}
+
+{% block active_filters %}
+    {% with { active_filters_attr: active_filters_attr|default({})|merge({ class: ('flex flex-wrap items-center gap-2 px-4 py-3 ' ~ active_filters_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filter_clear_all_button %}
+    {% set attr = attr|default({})|merge({ class: (_self.chip_class('danger') ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block filter_clear_button %}
+    {% set attr = attr|default({})|merge({ class: (_self.chip_class('default') ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block kreyu_data_table_filters_form %}
+    {% with { form_themes: form_themes|default([_self]) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_content %}
+    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-end gap-4 ' ~ attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_row %}
+    {% with { attr: { class: 'w-full sm:w-auto' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_submit %}
+    {% with { attr: { class: _self.button_class('primary', null, {}) } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block kreyu_data_table_filter_data_row %}
+    <div class="flex flex-col gap-1.5">
+        {{ form_label(form, null, { label_attr: { class: 'text-sm font-medium text-neutral-700 dark:text-neutral-300' } }) }}
+
+        <div class="flex gap-2">
+            {% if form.operator is defined %}
+                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class() ~ ' w-auto ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
+            {% endif %}
+
+            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (_self.field_class_for(form.value) ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
+        </div>
+
+        {{ form_errors(form) }}
+    </div>
+{% endblock %}
+
+{% block kreyu_data_table_date_range_widget %}
+    <div class="flex gap-1">
+        {% for child in form %}
+            {{ form_widget(child, { attr: child.vars.attr|merge({ class: (attr.class|default(_self.field_class()) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block kreyu_data_table_personalization_form %}
+    {% with { form_themes: form_themes|default([_self]) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block personalization_form_help %}
+    {% with { personalization_form_help_attr: { class: 'text-sm text-neutral-600 dark:text-neutral-400' }|merge(personalization_form_help_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block personalization_form_columns %}
+    {% with { personalization_form_columns_attr: { class: 'my-4 grid grid-cols-2 gap-3' }|merge(personalization_form_columns_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block personalization_form_column_list %}
+    <div class="min-w-0" data-testid="personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
+        <h4 class="mb-2 text-sm font-medium">{{ column_list_title }}</h4>
+        {{ block('personalization_form_column_list_items') }}
+    </div>
+{% endblock %}
+
+{% block personalization_form_column_list_items %}
+    {% with { personalization_form_column_list_items_attr: { class: 'flex min-h-12 flex-col gap-1 rounded-lg border border-neutral-200 p-2 dark:border-neutral-800' }|merge(personalization_form_column_list_items_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block personalization_form_submit %}
+    <div class="mt-6 flex justify-end">
+        <button class="{{ _self.button_class('primary', null, {}) }}">{{ 'Apply'|trans }}</button>
+    </div>
+{% endblock %}
+
+{% block kreyu_data_table_personalization_column_data_row %}
+    {% with { row_attr: { class: 'cursor-move truncate rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200' }|merge(row_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block export_form_fields %}
+    <div class="flex flex-col gap-4">
+        {% for child in form|filter(child => not child.rendered) %}
+            {% if 'hidden' in child.vars.block_prefixes %}
+                {{ form_widget(child) }}
+            {% elseif 'checkbox' in child.vars.block_prefixes %}
+                <div class="flex items-center gap-2">
+                    {{ form_widget(child, { attr: child.vars.attr|merge({ class: (_self.field_class_for(child) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+                    {{ form_label(child, null, { label_attr: { class: 'text-sm text-neutral-800 dark:text-neutral-200' } }) }}
+                </div>
+                {{ form_errors(child) }}
+            {% else %}
+                <div class="flex flex-col gap-1.5">
+                    {{ form_label(child, null, { label_attr: { class: 'text-sm font-medium text-neutral-700 dark:text-neutral-300' } }) }}
+                    {{ form_widget(child, { attr: child.vars.attr|merge({ class: (_self.field_class_for(child) ~ ' w-full ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+                    {{ form_errors(child) }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block export_form_submit %}
+    {{ block('personalization_form_submit') }}
+{% endblock %}
+
+{% block table %}
+    <div class="overflow-x-auto">
+        {% with { table_attr: table_attr|default({})|merge({ class: (_self.table_class() ~ ' ' ~ table_attr.class|default(''))|trim }) } %}
+            {{ parent() }}
+        {% endwith %}
+    </div>
+{% endblock %}
+
+{% block table_body_row_group_header %}
+    {% with { table_body_row_group_header_attr: table_body_row_group_header_attr|default({})|merge({ class: ('bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 ' ~ table_body_row_group_header_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block table_body_row_no_results %}
+    {% with { table_body_row_no_results_attr: table_body_row_no_results_attr|default({})|merge({ class: ('py-10 text-start text-neutral-600 dark:text-neutral-400 ' ~ table_body_row_no_results_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block column_header %}
+    {% if data_table.vars.has_header_filters|default(false) %}
+        {% set attr = attr|merge({ class: ('align-top ' ~ attr.class|default(''))|trim }) %}
+    {% endif %}
+
+    {% with {
+        active_attr: active_attr|default({})|merge({ class: ('text-neutral-950 dark:text-white ' ~ active_attr.class|default(''))|trim }),
+        label_attr: label_attr|default({})|merge({ class: ('inline-flex items-center gap-1 rounded-sm hover:text-neutral-950 dark:hover:text-white ' ~ _self.focus_class() ~ ' ' ~ label_attr.class|default(''))|trim }),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block column_header_filter %}
+    {% if filter_form %}
+        {% set value_class = _self.field_class_for(filter_form.value, 'sm') %}
+
+        {% if 'checkbox' not in filter_form.value.vars.block_prefixes and not filter_form.value.vars.expanded|default(false) %}
+            {% set value_class = value_class ~ ' w-full min-w-28' %}
+        {% endif %}
+
+        {% with {
+            filter_attr: filter_attr|default({})|merge({ class: ('mt-1.5 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
+            filter_operator_attr: { class: (_self.field_class('sm') ~ ' w-auto ' ~ filter_form.operator.vars.attr.class|default(''))|trim },
+            filter_value_attr: { class: (value_class ~ ' ' ~ filter_form.value.vars.attr.class|default(''))|trim },
+            form_themes: form_themes|default([_self]),
+        } %}
+            {{ parent() }}
+        {% endwith %}
+    {% endif %}
+{% endblock %}
+
+{% block sort_arrow_none %}
+    {% with { svg_icon_name: 'selector', svg_icon_class: 'size-4 opacity-50' } %}{{ block('svg_icon') }}{% endwith %}
+{% endblock %}
+
+{% block pagination_widget %}
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 text-sm">{{ parent() }}</div>
+{% endblock %}
+
+{% block pagination_counters %}
+    <div class="text-neutral-600 dark:text-neutral-400">{{ parent() }}</div>
+{% endblock %}
+
+{% block pagination_controls %}
+    {% set attr = attr|default({})|merge({ class: _self.page_item_class('default') }) %}
+    {% set disabled_attr = disabled_attr|default({})|merge({ class: _self.page_item_class('disabled') }) %}
+
+    <nav class="order-last flex w-full justify-center-safe overflow-x-auto sm:order-none sm:w-auto" aria-label="{{ 'Pagination'|trans }}">
+        <div class="inline-flex overflow-hidden rounded-md border-y border-e border-neutral-300 shadow-xs max-sm:[&>:first-child]:hidden max-sm:[&>:last-child]:hidden dark:border-neutral-700">{{ parent() }}</div>
+    </nav>
+{% endblock %}
+
+{% block pagination_page_active %}
+    {% with { attr: attr|merge({ class: _self.page_item_class('active'), 'aria-current': 'page' }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block pagination_per_page %}
+    <div class="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">{{ parent() }}</div>
+{% endblock %}
+
+{% block pagination_per_page_message %}
+    <span class="sr-only sm:not-sr-only">{{ parent() }}</span>
+{% endblock %}
+
+{% block pagination_per_page_form %}
+    {% with { select_attr: select_attr|default({})|merge({ class: (_self.field_class('sm') ~ ' w-auto ' ~ select_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_control -%}
+    {% with { icon_attr: icon_attr|merge({ class: ('size-[1.2em] ' ~ icon_attr.class|default(''))|trim }) } %}
+        {{- parent() -}}
+    {% endwith %}
+{%- endblock %}
+
+{% block action_link_control %}
+    {% set attr = attr|merge({ class: (_self.link_class(variant ?? default_variant ?? 'primary', variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block action_button_control %}
+    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block action_form_control %}
+    {% set button_attr = button_attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ button_attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block action_modal_control %}
+    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {% with {
+        modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class() ~ ' ' ~ modal_attr.class|default(''))|trim }),
+        modal_content_attr: modal_content_attr|default({})|merge({ class: ('pe-8 ' ~ modal_content_attr.class|default(''))|trim }),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_modal_loading %}
+    {{- block('loading_spinner') -}}
+{% endblock %}
+
+{% block action_modal_close_button %}
+    {% set modal_close_button_attr = {
+        type: 'button',
+        'aria-label': 'Close'|trans,
+        'data-action': 'kreyu--data-table-bundle--dialog#close',
+    }|merge(modal_close_button_attr|default({}))|merge({ class: ('absolute end-3 top-3 ' ~ _self.button_class('ghost', null, {}, 'icon') ~ ' ' ~ modal_close_button_attr.class|default(''))|trim }) %}
+
+    <button{{ _self.attributes(modal_close_button_attr) }}>{% with { svg_icon_name: 'x' } %}{{ block('svg_icon') }}{% endwith %}</button>
+{% endblock %}
+
+{% block action_dropdown_control %}
+    {% set popover_id = identifier ~ '--dropdown' %}
+
+    {% set attr = {
+        class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' [anchor-name:--kreyu-data-table-dropdown] ' ~ attr.class|default(''))|trim,
+        type: 'button',
+        popovertarget: popover_id,
+    }|merge(attr|filter((value, key) => key != 'class')) %}
+
+    <div class="[anchor-scope:--kreyu-data-table-dropdown]" data-testid="{{ identifier }}--dropdown">
+        <button{{ _self.attributes(attr) }}>
+            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+            {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
+        </button>
+
+        <ul class="inset-auto mx-0 mt-1 mb-0 w-52 open:flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white p-1 text-neutral-900 shadow-lg [position-anchor:--kreyu-data-table-dropdown] [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100" popover id="{{ popover_id }}">
+            {% for action in actions %}
+                <li>{{ data_table_action(action) }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}
+
+{% block action_link_dropdown_item_control %}
+    {% set attr = attr|default({}) %}
+    {% set attr = attr|merge({ class: (_self.dropdown_item_class(variant, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block action_confirmation_modal %}
+    {% set confirm_variant = { info: 'primary', warning: 'warning', danger: 'danger' }[confirmation.type ?? 'info'] %}
+
+    {% with {
+        modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class() ~ ' ' ~ modal_attr.class|default(''))|trim }),
+        modal_box_attr: modal_box_attr|default({})|merge({ class: ('grid grid-cols-2 gap-4 ' ~ modal_box_attr.class|default(''))|trim }),
+        modal_title_attr: modal_title_attr|default({})|merge({ class: ('col-span-2 text-lg font-semibold ' ~ modal_title_attr.class|default(''))|trim }),
+        modal_description_attr: modal_description_attr|default({})|merge({ class: ('col-span-2 text-sm text-neutral-600 dark:text-neutral-400 ' ~ modal_description_attr.class|default(''))|trim }),
+        cancel_button_attr: cancel_button_attr|default({})|merge({ class: (_self.button_class('secondary', null, {}) ~ ' ' ~ cancel_button_attr.class|default(''))|trim }),
+        confirm_button_attr: confirm_button_attr|default({})|merge({ class: (_self.button_class(confirm_variant, null, {}) ~ ' ' ~ confirm_button_attr.class|default(''))|trim }),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% macro focus_class(offset = 'outside') -%}
+    {%- set offsets = {
+        outside: 'focus-visible:outline-offset-2',
+        edge: 'focus-visible:outline-offset-0',
+        inside: 'focus-visible:-outline-offset-2',
+    } -%}
+
+    focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-500 {{ offsets[offset] }}
+{%- endmacro %}
+
+{% macro box_class() -%}
+    overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xs scheme-light dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:scheme-dark
+{%- endmacro %}
+
+{% macro table_class() -%}
+    w-full text-sm text-neutral-800 dark:text-neutral-200
+    [:where(&_th)]:px-3 [:where(&_th)]:py-2.5 [:where(&_th)]:text-start [:where(&_th)]:font-medium [:where(&_th)]:whitespace-nowrap
+    [:where(&_thead_th)]:border-b [:where(&_thead_th)]:border-neutral-200 [:where(&_thead_th)]:bg-neutral-50 [:where(&_thead_th)]:text-neutral-600
+    dark:[:where(&_thead_th)]:border-neutral-800 dark:[:where(&_thead_th)]:bg-neutral-800/50 dark:[:where(&_thead_th)]:text-neutral-300
+    [:where(&_td)]:border-b [:where(&_td)]:border-neutral-200 [:where(&_td)]:px-3 [:where(&_td)]:py-2 dark:[:where(&_td)]:border-neutral-800
+    [&_tbody>tr:last-child>*]:border-b-0 [&_tbody>tr:hover]:bg-neutral-50 dark:[&_tbody>tr:hover]:bg-neutral-800/40
+{%- endmacro %}
+
+{% macro dialog_class() -%}
+    m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-xl backdrop:bg-neutral-950/50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100
+{%- endmacro %}
+
+{% macro field_class(size = 'md') -%}
+    {{- size == 'sm' ? 'h-8 px-2' : 'h-9 px-3' }} rounded-md border border-neutral-300 bg-white text-sm text-neutral-900 shadow-xs placeholder:text-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-400 {{ _self.focus_class('edge') }}
+{%- endmacro %}
+
+{% macro field_class_for(view, size = 'md') -%}
+    {%- set prefixes = view.vars.block_prefixes -%}
+
+    {%- if 'checkbox' in prefixes or 'radio' in prefixes -%}
+        size-4 accent-neutral-900 dark:accent-neutral-100 {{ _self.focus_class() }}
+    {%- elseif not view.vars.expanded|default(false) -%}
+        {{- _self.field_class(size) -}}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro chip_class(kind) -%}
+    {%- set colors = {
+        default: 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-neutral-400 hover:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-neutral-600 dark:hover:bg-neutral-700',
+        danger: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900',
+    } -%}
+
+    inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs {{ colors[kind] }} {{ _self.focus_class() }}
+{%- endmacro %}
+
+{% macro page_item_class(state) -%}
+    {%- set colors = {
+        default: 'bg-white text-neutral-700 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800',
+        active: 'bg-neutral-900 font-medium text-white dark:bg-neutral-100 dark:text-neutral-900',
+        disabled: 'pointer-events-none bg-white text-neutral-400 dark:bg-neutral-900 dark:text-neutral-600',
+    } -%}
+
+    inline-flex h-7.5 min-w-8 items-center justify-center border-s border-neutral-300 px-2 dark:border-neutral-700 {{ colors[state] }} {{ _self.focus_class('inside') }}
+{%- endmacro %}
+
+{% macro button_class(variant, context, variants, size = null) -%}
+    {%- set colors = {
+        primary: 'border-transparent bg-blue-600 text-white shadow-xs hover:bg-blue-700',
+        secondary: 'border-neutral-300 bg-white text-neutral-900 shadow-xs hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800',
+        accent: 'border-transparent bg-blue-600 text-white shadow-xs hover:bg-blue-700',
+        neutral: 'border-transparent bg-neutral-900 text-white shadow-xs hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300',
+        info: 'border-transparent bg-sky-700 text-white shadow-xs hover:bg-sky-800',
+        success: 'border-transparent bg-green-700 text-white shadow-xs hover:bg-green-800',
+        warning: 'border-transparent bg-amber-400 text-neutral-950 shadow-xs hover:bg-amber-500',
+        error: 'border-transparent bg-red-600 text-white shadow-xs hover:bg-red-700',
+        danger: 'border-transparent bg-red-600 text-white shadow-xs hover:bg-red-700',
+        destructive: 'border-transparent bg-red-600 text-white shadow-xs hover:bg-red-700',
+        ghost: 'border-transparent text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100',
+        link: 'border-transparent text-blue-700 underline-offset-4 hover:underline dark:text-blue-400',
+    }|merge(variants)|filter(class => class is not same as false) -%}
+    {%- set outline_colors = {
+        primary: 'border-blue-600 text-blue-700 hover:bg-blue-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-950',
+        error: 'border-red-600 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-950',
+        danger: 'border-red-600 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-950',
+        destructive: 'border-red-600 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-950',
+    } -%}
+    {%- set sizes = { md: 'h-9 px-3', sm: 'h-8 px-2.5', icon: 'size-9' } -%}
+    {%- set is_row = context.value|default(null) == 'row' -%}
+    {%- set variant = variant ?? (is_row ? 'ghost' : 'primary') -%}
+    {%- set color = variant|replace({ 'outline-': '' }) -%}
+    {%- set is_outline = color != variant -%}
+    {%- set color_class = is_outline ? (outline_colors[color] ?? colors.secondary) : (colors[color] ?? colors.secondary) -%}
+
+    inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 {{ sizes[size ?? (is_row ? 'sm' : 'md')] }} {{ color_class }} {{ _self.focus_class() }}
+{%- endmacro %}
+
+{% macro link_class(variant, variants) -%}
+    {%- set colors = {
+        primary: 'text-blue-700 dark:text-blue-400',
+        secondary: 'text-neutral-600 dark:text-neutral-400',
+        accent: 'text-blue-700 dark:text-blue-400',
+        neutral: 'text-neutral-900 dark:text-neutral-100',
+        info: 'text-sky-700 dark:text-sky-400',
+        success: 'text-green-700 dark:text-green-400',
+        warning: 'text-amber-700 dark:text-amber-400',
+        error: 'text-red-700 dark:text-red-400',
+        danger: 'text-red-700 dark:text-red-400',
+        destructive: 'text-red-700 dark:text-red-400',
+    }|merge(variants)|filter(class => class is not same as false) -%}
+
+    inline-flex items-center gap-1 rounded-sm text-sm font-medium underline-offset-4 hover:underline {{ colors[variant] ?? colors.primary }} {{ _self.focus_class() }}
+{%- endmacro %}
+
+{% macro dropdown_item_class(variant, variants) -%}
+    {%- set colors = {
+        primary: 'text-blue-700 dark:text-blue-400',
+        error: 'text-red-700 dark:text-red-400',
+        danger: 'text-red-700 dark:text-red-400',
+        destructive: 'text-red-700 dark:text-red-400',
+    }|merge(variants)|filter(class => class is not same as false) -%}
+
+    flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-start text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 {{ colors[variant] ?? 'text-neutral-800 dark:text-neutral-200' }} {{ _self.focus_class('edge') }}
+{%- endmacro %}

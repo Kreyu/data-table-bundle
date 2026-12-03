@@ -4,18 +4,36 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolver;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolverInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
+use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationColumnData;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
+use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,6 +83,46 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         self::bootKernel(['debug' => false]);
 
         $this->assertTrue(self::getContainer()->has('kreyu_data_table.twig.data_table_extension'));
+    }
+
+    public function testPersistenceAndRequestHandlerInterfacesAreAliased(): void
+    {
+        $container = $this->compileContainerWithoutRemovingServices();
+
+        $this->assertSame(
+            ChainPersistenceClearer::class,
+            $container->findDefinition(PersistenceClearerInterface::class)->getClass(),
+        );
+        $this->assertSame(
+            HttpFoundationRequestHandler::class,
+            $container->findDefinition(RequestHandlerInterface::class)->getClass(),
+        );
+
+        /** @var TaggedIteratorArgument $clearers */
+        $clearers = $container->getDefinition('kreyu_data_table.persistence.clearer.chain')->getArgument(0);
+        $this->assertEquals([new Reference('kreyu_data_table.persistence.clearer.cache')], $clearers->getValues());
+
+        $this->assertFalse(
+            $container->has(PersistenceSubjectProviderInterface::class),
+            'Without the security token storage the bundle must not alias the subject provider interface.',
+        );
+    }
+
+    public function testDoctrineOrmCollaboratorInterfacesAreAliased(): void
+    {
+        $container = $this->compileContainerWithoutRemovingServices();
+
+        $expectedClasses = [
+            PaginatorFactoryInterface::class => PaginatorFactory::class,
+            AliasResolverInterface::class => AliasResolver::class,
+            DoctrineOrmResultSetFactoryInterface::class => DoctrineOrmResultSetFactory::class,
+            ExpressionFactoryInterface::class => ExpressionFactory::class,
+            ParameterFactoryInterface::class => ParameterFactory::class,
+        ];
+
+        foreach ($expectedClasses as $interface => $class) {
+            $this->assertSame($class, $container->findDefinition($interface)->getClass());
+        }
     }
 
     public function testColumnHeaderFilterIsPartOfTheFiltrationForm(): void
@@ -153,5 +211,28 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $personalizedHeaderFields = $personalizedFiltrationForm->vars['header_fields'];
 
         $this->assertSame(['author:name'], array_keys($personalizedHeaderFields));
+    }
+
+    private function compileContainerWithoutRemovingServices(): ContainerBuilder
+    {
+        $kernel = new DataTableTestKernel('test', false);
+
+        $buildContainer = \Closure::bind(
+            function (): ContainerBuilder {
+                $this->initializeBundles();
+
+                return $this->buildContainer();
+            },
+            $kernel,
+            DataTableTestKernel::class,
+        );
+
+        /** @var ContainerBuilder $container */
+        $container = $buildContainer();
+        $container->getCompilerPassConfig()->setRemovingPasses([]);
+        $container->getCompilerPassConfig()->setAfterRemovingPasses([]);
+        $container->compile();
+
+        return $container;
     }
 }

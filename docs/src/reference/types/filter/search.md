@@ -84,8 +84,13 @@ $builder
             // ...
         },
     ])
+;
 ```
 
 ## Inherited options
 
-<FilterTypeOptions />
+<FilterTypeOptions :defaults="{
+    label: 'false',
+    formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\SearchType',
+    formOptions: `['attr' => ['placeholder' => 'Search...']]`
+}" />

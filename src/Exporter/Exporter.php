@@ -44,6 +44,6 @@ class Exporter implements ExporterInterface
 
     public function export(DataTableView $view, string $filename = 'export'): ExportFile
     {
-        return $this->config->getType()->getInnerType()->export($view, $this, $filename, $this->config->getOptions());
+        return $this->config->getType()->export($view, $this, $filename, $this->config->getOptions());
     }
 }

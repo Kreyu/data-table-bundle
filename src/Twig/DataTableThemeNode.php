@@ -28,7 +28,10 @@ class DataTableThemeNode extends Node
     {
         $compiler
             ->addDebugInfo($this)
-            ->write(sprintf('$this->env->getExtension("%s")->setDataTableThemes(', DataTableExtension::class))
+            ->write(sprintf(
+                '$this->env->getExtension("%s")->getRenderer()->setDataTableThemes(',
+                DataTableExtension::class,
+            ))
             ->subcompile($this->getNode('data_table'))
             ->raw(', ')
             ->subcompile($this->getNode('themes'))

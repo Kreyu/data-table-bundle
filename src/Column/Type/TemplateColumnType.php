@@ -41,6 +41,8 @@ final class TemplateColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/template.html.twig');
+
         $resolver
             ->define('template_path')
             ->required()

@@ -5,8 +5,13 @@
 {# Tabler Theme #}
 {# @see https://tabler.io/ #}
 
+{% block column_template_paths %}
+    {{ parent() }}
+    @KreyuDataTable/themes/tabler/column
+{% endblock %}
+
 {% block table %}
-    {% with { table_attr: { class: 'table table-hover card-table table-vcenter' } } %}
+    {% with { table_attr: { class: 'table table-hover card-table table-vcenter' }|merge(table_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -112,12 +117,6 @@
     </svg>
 {% endblock %}
 
-{% block column_boolean_value %}
-    {% with { attr: { class: 'badge ' ~ (value ? 'bg-green-lt' : 'bg-red-lt') } } %}
-        {{ parent() }}
-    {% endwith %}
-{% endblock %}
-
 {% block action_confirmation_modal_header %}{% endblock %}
 
 {% block action_confirmation_modal_body %}
@@ -132,12 +131,6 @@
             {{ confirmation.label_description|trans({}, confirmation.translation_domain) }}
         </div>
     </div>
-{% endblock %}
-
-{% block column_checkbox_header %}
-    {% with { attr: { class: 'w-0' } } %}
-        {{ parent() }}
-    {% endwith %}
 {% endblock %}
 
 {% block batch_action_bar %}

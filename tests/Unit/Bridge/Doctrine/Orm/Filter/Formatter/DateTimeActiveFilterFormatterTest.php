@@ -45,7 +45,7 @@ class DateTimeActiveFilterFormatterTest extends TestCase
 
     public function testItFormatsDateTimeByLocaleIfInputFormatFormOptionIsNotGiven()
     {
-        $expected = extension_loaded('intl') ? 'Jan 1, 2023, 11:22:33 AM' : '2023-01-01 11:22:33';
+        $expected = extension_loaded('intl') ? 'Jan 1, 2023, 11:22 AM' : '2023-01-01 11:22';
 
         $this->assertSame($expected, $this->format(new \DateTime('2023-01-01 11:22:33')));
     }

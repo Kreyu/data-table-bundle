@@ -27,6 +27,8 @@ final class BooleanColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/boolean.html.twig');
+
         $resolver
             ->define('label_true')
             ->default('Yes')

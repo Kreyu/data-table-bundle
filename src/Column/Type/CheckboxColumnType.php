@@ -33,6 +33,8 @@ final class CheckboxColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/checkbox.html.twig');
+
         $resolver
             ->define('identifier_name')
             ->default('id')

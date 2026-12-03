@@ -11,7 +11,7 @@ The [`NumberColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/sr
 ### `use_intl_formatter`
 
 - **type**: `bool`
-- **default**: `true` if [`symfony/intl`](https://packagist.org/packages/symfony/intl), is installed `false` instead
+- **default**: `true`
 
 Determines whether the [Intl number formatter](https://www.php.net/manual/en/class.numberformatter.php) should be used.
 Enabling this option will automatically handle the formatting based on the locale set in the application.
@@ -37,7 +37,7 @@ $builder
                 // https://www.php.net/manual/en/class.numberformatter.php#numberformatter.constants.max-fraction-digits
                 'max_fraction_digit' => 2,
             ],
-        ])
+        ],
     ])
 ;
 ```

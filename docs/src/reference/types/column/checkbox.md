@@ -8,7 +8,7 @@ The [`CheckboxColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/
 
 ::: info In most cases, it is not necessary to use this column type directly.
 Instead, use data table builder's `addBatchAction()` method.
-If at least one batch action is defined and is visible, an `BatchActionType` is added to the data table.
+If at least one batch action is defined and is visible, a `CheckboxColumnType` column is added to the data table.
 
 For details, see [adding checkbox column](../../../docs/components/actions.md#adding-checkbox-column) section of the action documentation.
 :::
@@ -22,7 +22,7 @@ For details, see [adding checkbox column](../../../docs/components/actions.md#ad
 
 A name of the property to use in the batch actions.
 
-For more details about this option's influence on the batch actions, see ["Changing the identifier parameter name"](#) section.
+For more details about this option's influence on the batch actions, see ["Changing identifier parameter name"](../../../docs/components/actions.md#changing-identifier-parameter-name) section.
 
 ## Inherited options
 

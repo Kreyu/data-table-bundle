@@ -9,12 +9,13 @@ The Doctrine ORM [`NumericFilterType`](https://github.com/Kreyu/data-table-bundl
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
 <FilterTypeOptions :defaults="{
-    formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\NumberType'
+    formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\NumberType',
+    supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::GreaterThan, Operator::GreaterThanEquals, Operator::LessThan, Operator::LessThanEquals]'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

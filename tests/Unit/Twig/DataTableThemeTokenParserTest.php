@@ -22,7 +22,7 @@ class DataTableThemeTokenParserTest extends TestCase
     #[DataProvider('provideCompileCases')]
     public function testCompile(string $source, DataTableThemeNode $expected)
     {
-        $env = new Environment($this->createMock(LoaderInterface::class), [
+        $env = new Environment($this->createStub(LoaderInterface::class), [
             'cache' => false,
             'autoescape' => false,
             'optimizations' => 0,

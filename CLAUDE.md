@@ -11,7 +11,8 @@ Types resolve through a registry. Each table goes builder → config → `DataTa
 | `src/{Column,Filter,Action,Exporter}/Type/` | Built-in types |
 | `src/Bridge/` | Doctrine ORM, OpenSpout, PhpSpreadsheet integrations |
 | `src/Resources/config/*.php` | Service definitions |
-| `src/Resources/views/themes/` | Twig themes: `base` → `bootstrap_5` → `tabler`, `base` → `daisyui`; `*icons*` themes define only the `icon` block |
+| `src/Resources/views/column/` | One template per column type (`value`, `header` blocks), extending the parent type's |
+| `src/Resources/views/themes/` | Twig themes: `base` → `bootstrap_5` → `tabler`, `base` → `daisyui`; `*icons*` themes define only the `icon` block; themed column templates in `themes/<theme>/column/`, listed in `column_template_paths` |
 | `src/Resources/translations/` | `KreyuDataTable.<locale>.yaml` |
 | `tests/Unit/`, `tests/Integration/` | PHPUnit; shared fixtures in `tests/Fixtures/` |
 | `docs/src/` | User docs (VitePress) |
@@ -41,7 +42,7 @@ A change is done when `make test` and `make quality` pass.
 - **Expose features through interfaces.** New config and behavior get methods on the matching interface (e.g. `DataTableConfigInterface::getPaginationFactory()`). That breaks third-party implementers, so list the added methods under "Breaking changes" in `CHANGELOG.md`.
 - **Commit titles follow upstream style.** One imperative sentence, no prefix, no period, issue or PR at the end: `Add column visibility groups #241`, `Fix BooleanColumnType not rendering after 0.30.0`, `Improve documentation about action variants`.
 - **Static methods only for pure functions.** Anything that reads services or state (request stack, config) is an instance method, shared through a base class or trait.
-- **Shared markup goes in `base.html.twig`.** `bootstrap_5` and `tabler` override single blocks only.
+- **Shared markup goes in `base.html.twig`, column markup in `column/*.html.twig`.** `bootstrap_5` and `tabler` override single blocks only; themes add only themed column templates that wrap `parent()`.
 - **Keep the user docs current in the same change.** Anything users touch counts: options, config keys, public methods, theme blocks, behavior. Update:
   - feature page in `docs/src/docs/features/`
   - `docs/src/reference/configuration.md` (YAML and PHP examples) for config

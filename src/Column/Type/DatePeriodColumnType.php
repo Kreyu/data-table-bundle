@@ -28,6 +28,8 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
     {
         parent::configureOptions($resolver);
 
+        $resolver->setDefault('template', '@KreyuDataTable/column/date_period.html.twig');
+
         $resolver->setDefault('format', 'd.m.Y');
 
         $resolver

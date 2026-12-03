@@ -19,11 +19,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->sorting()->enabled(true);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'sorting' => [
+                'enabled' => true,
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -175,17 +180,20 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->sorting()
-        ->persistenceEnabled(true)
-        // if persistence is enabled and symfony/cache is installed, null otherwise
-        ->persistenceAdapter('kreyu_data_table.sorting.persistence.adapter.cache')
-        // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-        ->persistenceSubjectProvider('kreyu_data_table.persistence.subject_provider.token_storage')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'sorting' => [
+                'persistence_enabled' => true,
+                // if persistence is enabled and symfony/cache is installed, null otherwise
+                'persistence_adapter' => 'kreyu_data_table.sorting.persistence.adapter.cache',
+                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+            ],
+        ],
+    ]);
 };
 ```
 
@@ -199,7 +207,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
-        #[Autowire(service: 'kreyu_data_table.filtration.persistence.adapter.cache')]
+        #[Autowire(service: 'kreyu_data_table.sorting.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
         #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
@@ -230,7 +238,7 @@ class ProductController extends AbstractController
     use DataTableFactoryAwareTrait;
     
     public function __construct(
-        #[Autowire(service: 'kreyu_data_table.filtration.persistence.adapter.cache')]
+        #[Autowire(service: 'kreyu_data_table.sorting.persistence.adapter.cache')]
         private PersistenceAdapterInterface $persistenceAdapter,
         #[Autowire(service: 'kreyu_data_table.persistence.subject_provider.token_storage')]
         private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
@@ -293,11 +301,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $defaults = $config->defaults();
-    $defaults->sorting()->clearable(false);
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'sorting' => [
+                'clearable' => false,
+            ],
+        ],
+    ]);
 };
 ```
 

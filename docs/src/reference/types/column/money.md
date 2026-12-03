@@ -7,7 +7,7 @@
 The [`MoneyColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/MoneyColumnType.php) represents a column with monetary value, appropriately formatted and rendered with currency sign.
 
 ::: tip
-**Its parent is [`NumberColumnType`](number.md).** Type extensions for `NumberColumnType` apply to money columns too, and theme blocks fall back from `column_money_*` to `column_number_*`.
+**Its parent is [`NumberColumnType`](number.md).** Type extensions for `NumberColumnType` apply to money columns too, and its template, `@KreyuDataTable/column/money.html.twig`, extends `@KreyuDataTable/column/number.html.twig`.
 :::
 
 ## Options
@@ -44,8 +44,8 @@ $builder
 
 ### `divisor`
 
-- **type**: `integer`
-- **default**: `1`
+- **type**: `null` or `integer`, other than `0`
+- **default**: `null`, the value is not divided
 
 If you need to divide your starting value by a number before rendering it to the user, 
 you can use the `divisor` option. For example if you need to show amounts as integer in order to avoid 
@@ -61,10 +61,14 @@ $builder
 
 In this case, if the price field is set to 9950, then the value 99.5 will actually be rendered to the user.
 
+## Inherited options
+
+The parent [`NumberColumnType`](number.md) defines `use_intl_formatter` and `intl_formatter_options`.
+
 ### `use_intl_formatter`
 
 - **type**: `bool`
-- **default**: `true` if [`symfony/intl`](https://packagist.org/packages/symfony/intl) is installed, `false` instead
+- **default**: `true`
 
 Determines whether the [Intl number formatter](https://www.php.net/manual/en/class.numberformatter.php) should be used.
 Enabling this option will automatically handle the formatting based on the locale set in the application.
@@ -90,15 +94,15 @@ $builder
                 // https://www.php.net/manual/en/class.numberformatter.php#numberformatter.constants.max-fraction-digits
                 'max_fraction_digit' => 2,
             ],
-        ])
+        ],
     ])
 ;
 ```
 
+Money columns format with the `format_currency` filter, which has no `style` argument, so they ignore the `style` key.
+
 For more details, see:
 - [Intl number formatter documentation](https://www.php.net/manual/en/class.numberformatter.php)
 - [Twig `format_currency` filter documentation](https://twig.symfony.com/doc/2.x/filters/format_currency.html)
-
-## Inherited options
 
 <ColumnTypeOptions/>

@@ -44,6 +44,8 @@ final class LinkColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/link.html.twig');
+
         $resolver
             ->define('href')
             ->default('#')

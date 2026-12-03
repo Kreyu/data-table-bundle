@@ -26,6 +26,7 @@ Hidden columns: Hidden columns
 Column group: Column group
 
 # Pagination
+Pagination: Pagination
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%
 Items per page: Items per page
 
@@ -42,6 +43,8 @@ Include all: From all pages
 
 # Misc
 Selected: Selected
+Select all: Select all
+Select row: Select row
 Filter: Filter
 Apply: Apply
 No results found: No results

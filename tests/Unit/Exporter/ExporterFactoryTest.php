@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactory;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterType;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\ConfigurableExporterType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Exporter\Type\SimpleExporterType;
 use PHPUnit\Framework\TestCase;
@@ -61,11 +62,11 @@ class ExporterFactoryTest extends TestCase
     private function createFactory(): ExporterFactory
     {
         $registry = new ExporterRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new ExporterType(),
                 new SimpleExporterType(),
                 new ConfigurableExporterType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: new ResolvedExporterTypeFactory(),
         );

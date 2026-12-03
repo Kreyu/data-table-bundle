@@ -48,7 +48,7 @@ $builder
 
 ### `separator`
 
-- **type**: `null`, `string` or `Symfony\Component\Translation\TranslatableInterface`
+- **type**: `null`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 - **default**: `', '`
 
 Sets the value displayed between every item in the collection.
@@ -73,7 +73,6 @@ $builder
         'separator_html' => true,
         'export' => [
             'separator' => ', ',
-            'separator_html' => false, // May not be needed at all. This depends on the exporter.      
         ],
     ])
 ;

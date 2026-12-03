@@ -1,0 +1,9 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value -%}
+    {% if value is not null and use_intl_formatter %}
+        {% set value = value|format_number(intl_formatter_options.attrs, intl_formatter_options.style) %}
+    {% endif %}
+
+    {{- parent() -}}
+{%- endblock %}

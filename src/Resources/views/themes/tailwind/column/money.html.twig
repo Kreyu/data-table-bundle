@@ -1,0 +1,11 @@
+{% extends '@KreyuDataTable/column/money.html.twig' %}
+
+{% block header %}
+    {% with { attr: attr|merge({ class: ('text-end ' ~ attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block value %}
+    <div class="text-end whitespace-nowrap tabular-nums">{{ parent() }}</div>
+{% endblock %}

@@ -23,7 +23,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 <div class="tip custom-block" style="padding-top: 8px;">
 
-Recommended namespace for the column type classes is `App\DataTable\Type\`.
+Recommended namespace for the data table type classes is `App\DataTable\Type\`.
 
 </div>
 
@@ -62,11 +62,12 @@ This allows the bundle to paginate the results, apply filtration, and more.
 ## Default query
 
 **A type can provide its own query**, so the controller doesn't have to pass data.
-Return it from `createDefaultQuery()`; it gets the resolved options:
+Return it from `createDefaultQuery()`. It gets the resolved options, so the type's options can shape the query:
 
 ```php
 use App\Repository\ProductRepository;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
 {
@@ -75,19 +76,40 @@ class ProductDataTableType extends AbstractDataTableType
     ) {
     }
 
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver
+            ->setDefault('only_active', true)
+            ->setAllowedTypes('only_active', 'bool')
+        ;
+    }
+
     public function createDefaultQuery(array $options): mixed
     {
-        return $this->productRepository->createQueryBuilder('product');
+        $queryBuilder = $this->productRepository->createQueryBuilder('product');
+
+        if ($options['only_active']) {
+            $queryBuilder->andWhere('product.active = true');
+        }
+
+        return $queryBuilder;
     }
 }
 ```
 
 ```php
+// Default query: active products only
 $dataTable = $this->createDataTable(ProductDataTableType::class);
+
+// Default query: all products
+$dataTable = $this->createDataTable(ProductDataTableType::class, options: ['only_active' => false]);
+
+// Your own query replaces the default one, createDefaultQuery() isn't called
+$dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
 ```
 
 - Return anything you could pass as data: a query builder, an array or a proxy query.
-- Data passed to `createDataTable()` wins over the default query.
+- Data passed to `createDataTable()` replaces the default query.
 - Returning `null` falls back to the parent type's default query.
 
 ## Handling the request
@@ -195,8 +217,8 @@ class ProductController extends AbstractController
 }
 ```
 
-Alternatively, you can manually create an instance of `ArrayProxyQuery` to provide total item count different from given array count.
-This can be useful in cases where you're already retrieving paginated data and still want the data table to properly display the pagination controls:
+If you already fetch one page of data, create the `ArrayProxyQuery` yourself and pass the total item count.
+The array is then the current page. Paginating doesn't slice it, and the pagination controls count pages from the total:
 
 ```php
 use App\Entity\Product;
@@ -223,15 +245,15 @@ class ProductController extends AbstractController
         
         $dataTable = $this->createDataTable(ProductDataTableType::class, $products);
         
-        // For example, in this case, paginating with 3 items per page will result in 9 pages,
-        // because the proxy query now assumes there's 25 items in total, and the data array
-        // only represents results of a currently displayed page.
+        // With 3 items per page, the table shows 9 pages: the query counts 25 items in total,
+        // and the array holds the current page only.
         $dataTable->paginate(new PaginationData(page: 1, perPage: 3));
     }
 }
 ```
 
-Sorting will perform `usort` on the given array, while paginating will simply slice the array.
+Sorting runs `usort` on the array. With a total item count, that sorts the current page only.
+Paginating slices the array, unless you passed a total item count.
 However, **there are no built-in filters** for this proxy query, but you can implement 
 your own filter types - see [creating filter types](components/filters#creating-filter-types).
 

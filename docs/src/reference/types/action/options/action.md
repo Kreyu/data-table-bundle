@@ -1,6 +1,6 @@
 ### `label`
 
-- **type**: `null`, `string` or `Symfony\Component\Translation\TranslatableInterface`
+- **type**: `null`, `bool`, `string`, `\Closure` (row actions) or `Symfony\Contracts\Translation\TranslatableInterface`
 - **default**: `null`
 
 A label representing the action.
@@ -11,26 +11,26 @@ When value equals `null`, a sentence cased action name is used as a label, for e
 | create       | Create         |
 | saveAndClose | Save and close |
 
-### `label_translation_parameters`
+### `translation_parameters`
 
-- **type**: `array`
+- **type**: `array` or `\Closure` (row actions)
 - **default**: `[]`
 
 An array of parameters used to translate the action label.
 
 ### `translation_domain`
 
-- **type**: `false` or `string`
-- **default**: `'KreyuDataTable'`
+- **type**: `null`, `false`, `string` or `\Closure` (row actions)
+- **default**: `null`, which uses the data table's translation domain
 
 Translation domain used in translation of action's translatable values.
 
 ### `block_prefix`
 
-- **type**: `string`
-- **default**: value returned by the action type `getBlockPrefix()` method
+- **type**: `null`, `string` or `\Closure` (row actions)
+- **default**: `null`
 
-Allows you to add a custom block prefix and override the block name used to render the action type.
+Adds a block prefix in front of the ones from the action type `getBlockPrefix()` methods, so a block named after it renders the action.
 Useful, for example, if you have multiple instances of the same action type, and you need to personalize
 the rendering of some of them, without the need to create a new action type.
 
@@ -57,7 +57,7 @@ $builder
 
 ### `attr`
 
-- **type**: `array`
+- **type**: `array` or `\Closure` (row actions)
 - **default**: `[]`
 
 An array of attributes used to render the action.
@@ -130,7 +130,7 @@ $builder
 ```
 
 When action is a [row action](../../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return a string:
+that gets the row data and returns an array:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
@@ -189,27 +189,27 @@ The modal can be configured by passing an array with the following options:
 
 > #### `translation_domain`
 > 
-> - **type**: `false` or `string`
+> - **type**: `null` or `string`
 > - **default**: `'KreyuDataTable'`
 > 
 > #### `label_title`
 > 
-> - **type**: `null` or `string`
+> - **type**: `null`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 > - **default**: `'Action confirmation'`
 > 
 > #### `label_description`
 > 
-> - **type**: `null` or `string`
+> - **type**: `null`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 > - **default**: `'Are you sure you want to execute this action?'`
 > 
 > #### `label_confirm`
 > 
-> - **type**: `null` or `string`
+> - **type**: `null`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 > - **default**: `'Confirm'`
 > 
 > #### `label_cancel`
 > 
-> - **type**: `null` or `string`
+> - **type**: `null`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 > - **default**: `'Cancel'`
 > 
 > #### `type`

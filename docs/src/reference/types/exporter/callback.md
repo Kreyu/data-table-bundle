@@ -4,7 +4,7 @@
 
 # CallbackExporterType
 
-The [`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/CallbackExporterType.php) represents a filter that uses a given callback as its handler.
+The [`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exporter/Type/CallbackExporterType.php) represents an exporter that uses a given callback as its handler.
 
 ## Options
 
@@ -12,7 +12,8 @@ The [`CallbackExporterType`](https://github.com/Kreyu/data-table-bundle/blob/mai
 
 - **type**: `callable`
 
-Sets callable that works as an exporter handler.
+This option is required.
+The callback gets the data table view, the exporter, the filename and the exporter options, and returns an `ExportFile`.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\CallbackExporterType;
@@ -22,7 +23,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 
 $builder
     ->addExporter('txt', CallbackExporterType::class, [
-        'callback' => function (DataTableView $view, ExporterInterface $exporter, string $filename): ExportFile {
+        'callback' => function (DataTableView $view, ExporterInterface $exporter, string $filename, array $options): ExportFile {
             // ...
         },
     ])

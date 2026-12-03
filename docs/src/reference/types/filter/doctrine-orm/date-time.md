@@ -7,10 +7,10 @@
 
 The Doctrine ORM [`DateTimeFilterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/Doctrine/Orm/Filter/Type/DateTimeFilterType.php) represents a filter that operates on a date time values.
 
-The active filter chip shows the date and time in the current locale, e.g. `Mar 5, 2025, 2:30:00 PM` in `en`.
-Minutes and seconds follow the `with_minutes` and `with_seconds` form options.
+The active filter chip shows the date and time in the current locale, e.g. `Mar 5, 2025, 2:30 PM` in `en`.
+Minutes and seconds follow the `with_minutes` and `with_seconds` form options, with the form's defaults: minutes shown, seconds hidden.
 
-- No `ext-intl` → `2025-03-05 14:30:00` (`Y-m-d H:i:s`)
+- No `ext-intl` → `2025-03-05 14:30` (`Y-m-d H:i`)
 - `input_format` set in `form_options` → that format
 
 To change it, pass your own `active_filter_formatter`:
@@ -28,13 +28,15 @@ $builder
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\DateTimeType',
-    formOptions: `['widget' => 'single_text']`
+    formOptions: `['widget' => 'single_text']`,
+    supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::GreaterThan, Operator::GreaterThanEquals, Operator::LessThan, Operator::LessThanEquals]',
+    activeFilterFormatter: 'new DateTimeActiveFilterFormatter()'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

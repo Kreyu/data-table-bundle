@@ -38,7 +38,7 @@
 {% endblock %}
 
 {% block async_placeholder %}
-    <progress style="width: 100%">{{ 'Loading'|trans({}, 'KreyuDataTable') }}</progress>
+    <progress>{{ 'Loading'|trans({}, 'KreyuDataTable') }}</progress>
 {% endblock %}
 
 {% block kreyu_data_table_form_aware %}
@@ -90,13 +90,173 @@
 {% endblock %}
 
 {% block action_bar %}
-    {% if column_visibility_groups|length > 1 %}
-        {{ data_table_theme_block(data_table, 'column_visibility_group_selector') }}
+    {% set display_search = filtration_enabled and filtration_form and filtration_form.vars.search_fields|length > 0 %}
+    {% set display_filters = filtration_enabled and filtration_form and filters|length > 0 %}
+    {% set display_export_action = exporting_enabled and exporters|length > 0 %}
+    {% set display_column_visibility_group_selector = column_visibility_groups|length > 1 %}
+    {% set display_toolbar = actions is not empty or display_search or display_export_action or personalization_enabled or display_column_visibility_group_selector %}
+
+    {% if title or display_toolbar %}
+        {{ data_table_theme_block(data_table, 'action_bar_header') }}
+    {% endif %}
+
+    {% if display_filters %}
+        {{ data_table_theme_block(data_table, 'action_bar_filters') }}
     {% endif %}
 
     {% if has_active_filters %}
         {{ data_table_theme_block(data_table, 'active_filters') }}
     {% endif %}
+
+    {% if has_batch_actions %}
+        {{ data_table_theme_block(data_table, 'batch_action_bar') }}
+    {% endif %}
+{% endblock %}
+
+{% block action_bar_header %}
+    {% set action_bar_header_attr = action_bar_header_attr|default({}) %}
+
+    {% if action_bar_header_attr is not empty %}<div{{ _self.attributes(action_bar_header_attr) }}>{% endif %}
+    {% if title %}
+        {{ data_table_theme_block(data_table, 'action_bar_title') }}
+    {% endif %}
+
+    {% if display_toolbar %}
+        {{ data_table_theme_block(data_table, 'action_bar_toolbar') }}
+    {% endif %}
+    {% if action_bar_header_attr is not empty %}</div>{% endif %}
+{% endblock %}
+
+{% block action_bar_title %}
+    <h2{{ _self.attributes(action_bar_title_attr|default({}), { 'data-testid': 'data-table-title' }) }}>
+        {{- translation_domain is same as false ? title : title|trans(title_translation_parameters, translation_domain) -}}
+    </h2>
+{% endblock %}
+
+{% block action_bar_toolbar %}
+    {% set toolbar_column_visibility_group_attr = toolbar_column_visibility_group_attr ?? {} %}
+    {% set toolbar_search_attr = toolbar_search_attr ?? {} %}
+    {% set toolbar_global_actions_attr = toolbar_global_actions_attr ?? {} %}
+
+    <div{{ _self.attributes(action_bar_toolbar_attr|default({}), { 'data-testid': 'action-bar' }) }}>
+        {% if display_column_visibility_group_selector %}
+            {% if toolbar_column_visibility_group_attr is not same as false %}
+                <fieldset{{ _self.attributes(toolbar_column_visibility_group_attr, { 'data-testid': 'column-visibility-group' }) }}>
+                    <legend>{{ 'Column group'|trans }}</legend>
+            {% endif %}
+            {{ data_table_theme_block(data_table, 'column_visibility_group_selector') }}
+            {% if toolbar_column_visibility_group_attr is not same as false %}</fieldset>{% endif %}
+        {% endif %}
+
+        {% if display_search %}
+            {% if toolbar_search_attr is not same as false %}<div{{ _self.attributes(toolbar_search_attr, { 'data-testid': 'search' }) }}>{% endif %}
+            {{- data_table_theme_block(data_table, 'action_search') -}}
+            {% if toolbar_search_attr is not same as false %}</div>{% endif %}
+        {% endif %}
+
+        {% if actions is not empty %}
+            {% if toolbar_global_actions_attr is not same as false %}<div{{ _self.attributes(toolbar_global_actions_attr, { 'data-testid': 'global-actions' }) }}>{% endif %}
+            {% for action in actions %}
+                {{ data_table_action(action) }}
+            {% endfor %}
+            {% if toolbar_global_actions_attr is not same as false %}</div>{% endif %}
+        {% endif %}
+
+        {% if display_export_action %}
+            {{ data_table_theme_block(data_table, 'action_export') }}
+        {% endif %}
+
+        {% if personalization_enabled %}
+            {{ data_table_theme_block(data_table, 'action_personalize') }}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block action_bar_filters %}
+    {% set action_bar_filters_content_attr = action_bar_filters_content_attr|default({}) %}
+
+    {% if filtration_form.children|length > 0 %}
+        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'filters', open: has_active_non_search_filters }) }}>
+            <summary{{ _self.attributes(action_bar_filters_summary_attr|default({})) }}>
+                {{- 'Filter'|trans -}}
+                {{- data_table_theme_block(data_table, 'action_bar_filters_icon') -}}
+            </summary>
+            {% if action_bar_filters_content_attr is not empty %}<div{{ _self.attributes(action_bar_filters_content_attr) }}>{% endif %}
+            {{- data_table_filters_form(filtration_form) -}}
+            {% if action_bar_filters_content_attr is not empty %}</div>{% endif %}
+        </details>
+    {% else %}
+        {{ data_table_filters_form(filtration_form) }}
+    {% endif %}
+{% endblock %}
+
+{% block action_bar_filters_icon %}{% endblock %}
+
+{% block action_search %}
+    {% for child in filtration_form.vars.search_fields %}
+        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id }|merge(action_search_attr|default({})) }) }}
+    {% endfor %}
+{% endblock %}
+
+{% block action_export %}
+    {% set dialog_body %}{{ data_table_export_form(export_form) }}{% endset %}
+
+    {% with { dialog_name: 'export', dialog_title: 'Export'|trans, dialog_icon: 'action_export_icon' } %}
+        {{ block('toolbar_dialog') }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_personalize %}
+    {% set dialog_body %}{{ data_table_personalization_form(personalization_form) }}{% endset %}
+
+    {% with { dialog_name: 'personalization', dialog_title: 'Personalization'|trans, dialog_icon: 'action_personalize_icon' } %}
+        {{ block('toolbar_dialog') }}
+    {% endwith %}
+{% endblock %}
+
+{% block toolbar_dialog %}
+    {% set dialog_title_id = name ~ '--' ~ dialog_name ~ '--title' %}
+
+    <div{{ _self.attributes(dialog_wrapper_attr|default({}), { 'data-controller': 'kreyu--data-table-bundle--dialog', 'data-testid': dialog_name ~ '-action' }) }}>
+        <button{{ _self.attributes({ type: 'button' }|merge(dialog_button_attr|default({})), { 'data-action': 'kreyu--data-table-bundle--dialog#open' }) }}>
+            {%- if dialog_icon_only|default(false) -%}
+                {{- data_table_theme_block(data_table, dialog_icon) -}}
+            {%- else -%}
+                {{- dialog_title -}}
+            {%- endif -%}
+        </button>
+
+        <dialog{{ _self.attributes(dialog_attr|default({}), { 'aria-labelledby': dialog_title_id, 'data-kreyu--data-table-bundle--dialog-target': 'dialog', 'data-testid': dialog_name ~ '-dialog' }) }}>
+            {{ block('toolbar_dialog_content') }}
+        </dialog>
+    </div>
+{% endblock %}
+
+{% block toolbar_dialog_content %}
+    <h2 id="{{ dialog_title_id }}">{{ dialog_title }}</h2>
+    {{ dialog_body }}
+    {{ block('action_modal_close_button') }}
+{% endblock %}
+
+{% block batch_action_bar %}
+    <div{{ _self.attributes(batch_action_bar_attr|default({}), { hidden: true, 'data-kreyu--data-table-bundle--batch-target': 'batchActionBar', 'data-testid': 'batch-action-bar' }) }}>
+        {{ data_table_theme_block(data_table, 'batch_action_bar_title') }}
+        {{ data_table_theme_block(data_table, 'batch_action_bar_actions') }}
+    </div>
+{% endblock %}
+
+{% block batch_action_bar_title %}
+    {% set wrapper_tag = wrapper_tag|default('p') %}
+
+    <{{ wrapper_tag }}{{ _self.attributes(wrapper_attr|default({})) }}>
+        {{ 'Selected'|trans }}: <span{{ _self.attributes(counter_attr|default({}), { 'data-kreyu--data-table-bundle--batch-target': 'selectedCounter' }) }}>0</span>
+    </{{ wrapper_tag }}>
+{% endblock %}
+
+{% block batch_action_bar_actions %}
+    {% for action in batch_actions %}
+        {{ data_table_action(action) }}
+    {% endfor %}
 {% endblock %}
 
 {% block column_visibility_group_selector %}
@@ -176,8 +336,19 @@
 {% endblock %}
 
 {% block table_body_row_group_header %}
+    {% set group_label = value_row.vars.group_label %}
+    {% set group_label_has_time = value_row.vars.group_label_has_time %}
+
     <tr {% with { attr: value_row.vars.attr } %}{{ block('attributes') }}{% endwith %}>
-        <th colspan="{{ column_count }}" scope="colgroup" {% with { attr: table_body_row_group_header_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>{{ value_row.vars.group_value }}</th>
+        <th colspan="{{ column_count }}" scope="colgroup" {% with { attr: table_body_row_group_header_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>
+            {%- if group_label_has_time is null -%}
+                {{- group_label.trans is defined ? group_label|trans : group_label -}}
+            {%- elseif group_label_has_time -%}
+                {{- group_label|format_datetime(timezone: false) -}}
+            {%- else -%}
+                {{- group_label|format_date(timezone: false) -}}
+            {%- endif -%}
+        </th>
     </tr>
 {% endblock %}
 
@@ -210,14 +381,6 @@
 {% block kreyu_data_table_column_label %}
     {{ data_table_theme_block(data_table, 'column_header_label') }}
 {% endblock %}
-
-{% block kreyu_data_table_column_header -%}
-    {{ data_table_theme_block(data_table, block_name) }}
-{%- endblock %}
-
-{% block kreyu_data_table_column_value -%}
-    {{ data_table_theme_block(data_table, block_name) }}
-{%- endblock %}
 
 {% block kreyu_data_table_action %}
     {% if visible %}{{ data_table_theme_block(data_table, block_name) }}{% endif %}
@@ -469,6 +632,21 @@
     <div {{ block('attributes') }}>{{ form_row(child) }}</div>
 {% endblock %}
 
+{% block kreyu_data_table_filter_data_row %}
+    {% set filter_label = translation_domain is same as false ? label : label|trans({}, translation_domain) %}
+
+    <div>
+        {{ form_label(form) }}
+
+        {% if form.operator is defined %}
+            {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ 'aria-label': filter_label }) }) }}
+        {% endif %}
+
+        {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ 'aria-label': filter_label }) }) }}
+        {{ form_errors(form) }}
+    </div>
+{% endblock %}
+
 {% block filtration_form_submit %}
     <button {% with { attr: attr|default({})|merge({ form: form.vars.id, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
         {{ 'Filter'|trans({}, 'KreyuDataTable') }}
@@ -539,6 +717,83 @@
 
 {% block filter_clear_button_icon '×' %}
 
+{% block kreyu_data_table_personalization_form %}
+    {% form_theme form with form_themes|default([_self]) %}
+
+    <div data-controller="kreyu--data-table-bundle--personalization">
+        {{ form_start(form, { attr: { 'data-turbo-frame': '_self' } }) }}
+            {% if form._token is defined %}
+                {{ form_row(form._token) }}
+            {% endif %}
+
+            {{ block('personalization_form_help') }}
+            {{ block('personalization_form_columns') }}
+            {{ block('personalization_form_submit') }}
+        {{ form_end(form) }}
+    </div>
+{% endblock %}
+
+{% block personalization_form_help %}
+    <p{{ _self.attributes(personalization_form_help_attr|default({})) }}>{{ 'Drag items between columns to show/hide relevant data in the list or change their order'|trans }}</p>
+{% endblock %}
+
+{% block personalization_form_columns %}
+    {% set personalization_form_columns_attr = personalization_form_columns_attr|default({}) %}
+
+    {% if personalization_form_columns_attr is not empty %}<div{{ _self.attributes(personalization_form_columns_attr) }}>{% endif %}
+    {% for visible in [true, false] %}
+        {% with { column_list_title: visible ? 'Visible columns'|trans : 'Hidden columns'|trans } %}
+            {{ block('personalization_form_column_list') }}
+        {% endwith %}
+    {% endfor %}
+    {% if personalization_form_columns_attr is not empty %}</div>{% endif %}
+{% endblock %}
+
+{% block personalization_form_column_list %}
+    <fieldset data-testid="personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
+        <legend>{{ column_list_title }}</legend>
+        {{ block('personalization_form_column_list_items') }}
+    </fieldset>
+{% endblock %}
+
+{% block personalization_form_column_list_items %}
+    <ul{{ _self.attributes(personalization_form_column_list_items_attr|default({}), { 'data-visible': visible ? 1 : 0, 'data-kreyu--data-table-bundle--personalization-target': visible ? 'visibleColumns' : 'hiddenColumns' }) }}>
+        {% for child in form.children.columns|filter(child => child.vars.value.visible == visible) %}
+            {{ form_row(child) }}
+        {% endfor %}
+    </ul>
+{% endblock %}
+
+{% block personalization_form_submit %}
+    <button type="submit">{{ 'Apply'|trans }}</button>
+{% endblock %}
+
+{% block kreyu_data_table_personalization_column_data_row %}
+    <li{{ _self.attributes(row_attr|default({}), { 'data-testid': 'personalization-column-' ~ name }) }}>
+        {{- translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) -}}
+        {{ form_widget(form.name) }}
+        {{ form_widget(form.priority) }}
+        {{ form_widget(form.visible) }}
+    </li>
+{% endblock %}
+
+{% block kreyu_data_table_export_form %}
+    {{ form_start(form, { attr: { 'data-turbo': 'false' } }) }}
+        {{ block('export_form_fields') }}
+        {{ block('export_form_submit') }}
+    {{ form_end(form) }}
+{% endblock %}
+
+{% block export_form_fields %}
+    {% for child in form|filter(child => 'hidden' not in child.vars.block_prefixes) %}
+        <p>{{ form_label(child) }} {{ form_widget(child) }} {{ form_errors(child) }}</p>
+    {% endfor %}
+{% endblock %}
+
+{% block export_form_submit %}
+    <button type="submit">{{ 'Export'|trans }}</button>
+{% endblock %}
+
 {# @see Kreyu\Bundle\DataTableBundle\Filter\Form\Type\DateRangeType #}
 {% block kreyu_data_table_date_range_widget %}
     {{ form_widget(form.from) }}
@@ -597,13 +852,15 @@
         {% form_theme filter_form with form_themes|default([_self]) %}
 
         {% set filter_aria_label = translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) %}
+        {% set filter_value_attr = filter_form.value.vars.attr|merge(filter_value_attr|default({})) %}
+        {% set filter_value_action = ('change->kreyu--data-table-bundle--state#submitOnChange ' ~ filter_value_attr['data-action']|default(''))|trim %}
 
         <div{{ _self.attributes(filter_attr|default({})) }}>
             {% if filter_form.operator is defined %}
-                {{ form_widget(filter_form.operator, { attr: filter_form.operator.vars.attr|merge({ 'aria-label': filter_aria_label }) }) }}
+                {{ form_widget(filter_form.operator, { attr: filter_form.operator.vars.attr|merge(filter_operator_attr|default({}))|merge({ 'aria-label': filter_aria_label }) }) }}
             {% endif %}
 
-            {{ form_widget(filter_form.value, { attr: filter_form.value.vars.attr|merge({ 'aria-label': filter_aria_label }) }) }}
+            {{ form_widget(filter_form.value, { attr: filter_value_attr|merge({ 'aria-label': filter_aria_label, 'data-action': filter_value_action }) }) }}
         </div>
     {% endif %}
 {% endblock %}
@@ -617,177 +874,7 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType #}
-{% block column_value -%}
-    <span{{ _self.attributes(attr) }}>
-        {%- if translatable -%}
-            {%- if is_instance_of_translatable -%}
-                {# @var value Symfony\Contracts\Translation\TranslatableInterface #}
-                {{- translation_key|trans -}}
-            {%- else -%}
-                {{- translation_key|trans(translation_parameters, translation_domain) -}}
-            {%- endif -%}
-        {%- else -%}
-            {{- value -}}
-        {%- endif -%}
-    </span>
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType #}
-{% block column_text_value -%}
-    {{- block('column_value') -}}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType #}
-{% block column_number_value -%}
-    {# @var bool  use_intl_formatter - Determines whether the Intl formatter should be used #}
-    {# @var array intl_formatter_options - Options used to configure the Intl formatter #}
-
-    {% if value is not null and use_intl_formatter %}
-        {% set value = value|format_number(intl_formatter_options.attrs, intl_formatter_options.style) %}
-    {% endif %}
-
-    {{- block('column_text_value') -}}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\MoneyColumnType #}
-{% block column_money_value -%}
-    {# @var bool    use_intl_formatter - Determines whether the Intl formatter should be used #}
-    {# @var array   intl_formatter_options - Options used to configure the Intl formatter #}
-    {# @var string  currency #}
-
-    {% if value is not null and use_intl_formatter %}
-        {% set value = value|format_currency(currency, intl_formatter_options.attrs) %}
-    {% endif %}
-
-    {{- block('column_text_value') -}}
-
-    {% if value is not null and not use_intl_formatter %}
-        {{ currency }}
-    {% endif %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\LinkColumnType #}
-{% block column_link_value -%}
-    <a {% with { attr: { href, target }|filter(v => v != null)|merge(attr) } %}{{- block('attributes') -}}{% endwith %}>
-        {{- block('column_text_value') -}}
-    </a>
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\HtmlColumnType #}
-{% block column_html_value -%}
-    {% if strip_tags %}
-        {% set value = value|striptags(allowed_tags) %}
-    {% endif %}
-
-    {{ raw ? value|raw : value }}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\IconColumnType #}
-{% block column_icon_value -%}
-    {{- data_table_theme_block(data_table, 'icon') -}}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\DateColumnType #}
-{% block column_date_value -%}
-    {% with { value: value ? value|date(format, timezone) : value } %}
-        {{- block('column_text_value') -}}
-    {% endwith %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\DateTimeColumnType #}
-{% block column_date_time_value -%}
-    {% with { value: value ? value|date(format, timezone) : value } %}
-        {{- block('column_text_value') -}}
-    {% endwith %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\DatePeriodColumnType #}
-{% block column_date_period_value -%}
-    {% with { value: value ? value.start|date(format, timezone) ~ separator ~ value.end|date(format, timezone) : value } %}
-        {{- block('column_text_value') -}}
-    {% endwith %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\BooleanColumnType #}
-{% block column_boolean_value -%}
-    {{- block('column_text_value') -}}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\CollectionColumnType #}
-{% block column_collection_value -%}
-    {% for child in children -%}
-        {{- data_table_column_value(child) -}}
-        <span>
-            {%- if not loop.last -%}
-                {%- if separator_translatable -%}
-                    {%- set separator = separator|trans -%}
-                {%- endif -%}
-
-                {{ separator_html ? separator|raw : separator }}
-            {%- endif -%}
-        </span>
-    {%- endfor %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\TemplateColumnType #}
-{% block column_template_value -%}
-    {{- include(template_path, template_vars) -}}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType #}
-{% block column_actions_value -%}
-    {% for action in actions %}
-        {{ data_table_action(action) }}
-    {% endfor %}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\FormColumnType #}
-{% block column_form_value -%}
-    {% if form_child_path is not same as false %}
-        {% set form = form[row_index][form_child_path].createView() %}
-    {% else %}
-        {% set form = form[row_index].createView() %}
-    {% endif %}
-
-    {% set form_themes = form_themes|default(null) %}
-
-    {% if form_themes is not null %}
-        {% form_theme form with form_themes %}
-    {% endif %}
-
-    {{ form_widget(form) }}
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType #}
-{% block column_checkbox_header -%}
-    <th{{ _self.attributes(attr) }}>
-        {% set input_attr = {
-            'type': 'checkbox',
-            'aria-label': 'Select all checkbox',
-            'data-identifier-name': identifier_name,
-            'data-kreyu--data-table-bundle--batch-target': 'selectAllCheckbox',
-            'data-action': 'input->kreyu--data-table-bundle--batch#selectAll'
-        }|merge(input_attr|default({})) %}
-
-        <input{{ _self.attributes(input_attr) }}>
-    </th>
-{%- endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType #}
-{% block column_checkbox_value -%}
-    {% set input_attr = {
-        'type': 'checkbox',
-        'value': value,
-        'aria-label': 'Select all checkbox',
-        'data-index': row.index,
-        'data-identifier-name': identifier_name,
-        'data-kreyu--data-table-bundle--batch-target': 'selectRowCheckbox',
-        'data-action': 'input->kreyu--data-table-bundle--batch#selectRow'
-    }|merge(input_attr|default({})) %}
-
-    <input{{ _self.attributes(input_attr) }}>
-{%- endblock %}
+{% block column_template_paths '' %}
 
 {# Action type templates #}
 
@@ -966,15 +1053,16 @@
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType #}
 {% block action_dropdown_control %}
-    {# Themes that extend base theme should provide their own implementation of dropdown #}
-    <button>
-        {{- data_table_theme_block(data_table, 'action_control') -}}
-    </button>
-    <ul>
-        {% for action in actions %}
-            <li>{{ data_table_action(action) }}</li>
-        {% endfor %}
-    </ul>
+    <details data-testid="{{ identifier }}--dropdown">
+        <summary{{ _self.attributes(attr) }}>
+            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+        </summary>
+        <ul>
+            {% for action in actions %}
+                <li>{{ data_table_action(action) }}</li>
+            {% endfor %}
+        </ul>
+    </details>
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType #}
@@ -1022,7 +1110,8 @@
 
 {# Renders HTML attributes. #}
 {# Simply calls the "attributes" block. Macro can be used to improve readability. #}
-{% macro attributes(attr) -%}
+{% macro attributes(attr, default_attr = {}) -%}
+    {%- set attr = attr|default({})|merge(default_attr|merge(attr|default({}))) -%}
     {{- block('attributes') -}}
 {%- endmacro %}
 

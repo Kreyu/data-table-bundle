@@ -1,0 +1,17 @@
+{% extends '@KreyuDataTable/column/checkbox.html.twig' %}
+
+{% block header %}
+    {% if data_table.vars.has_header_filters|default(false) %}
+        {% set attr = attr|merge({ class: ('align-top ' ~ attr.class|default(''))|trim }) %}
+    {% endif %}
+
+    {% with { attr, input_attr: input_attr|default({})|merge({ class: ('checkbox checkbox-sm ' ~ input_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block value %}
+    {% with { input_attr: input_attr|default({})|merge({ class: ('checkbox checkbox-sm ' ~ input_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}

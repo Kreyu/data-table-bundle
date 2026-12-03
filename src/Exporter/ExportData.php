@@ -10,9 +10,11 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ExportData
 {
+    private const DEFAULT_STRATEGY = ExportStrategy::IncludeAll;
+
     public ?string $filename = null;
     public ?string $exporter = null;
-    public ExportStrategy $strategy = ExportStrategy::IncludeAll;
+    public ExportStrategy $strategy = self::DEFAULT_STRATEGY;
     public bool $includePersonalization = true;
 
     /**
@@ -24,7 +26,7 @@ class ExportData
             ->setDefaults([
                 'filename' => null,
                 'exporter' => null,
-                'strategy' => ExportStrategy::IncludeCurrentPage,
+                'strategy' => self::DEFAULT_STRATEGY,
                 'include_personalization' => true,
             ])
             ->setAllowedTypes('exporter', ['null', 'string', ExporterInterface::class])

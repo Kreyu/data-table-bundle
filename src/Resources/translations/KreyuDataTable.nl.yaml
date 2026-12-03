@@ -26,7 +26,9 @@ Hidden columns: Verborgen kolommen
 Column group: Kolomgroep
 
 # Pagination
+Pagination: Paginering
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Toon %current_page_first_item_index% - %current_page_last_item_index% van %total_item_count%
+Items per page: Items per pagina
 
 # Export
 Export: Exporteer
@@ -41,6 +43,8 @@ Include all: Alle pagina's
 
 # Misc
 Selected: Geselecteerd
+Select all: Alles selecteren
+Select row: Rij selecteren
 Filter: Filter
 Apply: Toepassen
 No results found: Geen resultaten
@@ -52,3 +56,4 @@ Are you sure you want to execute this action?: Weet je zeker dat je deze actie w
 Confirm: Bevestigen
 Cancel: Annuleren
 Close: Sluiten
+Loading: Laden

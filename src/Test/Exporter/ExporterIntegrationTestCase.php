@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
 use Kreyu\Bundle\DataTableBundle\Exporter\Extension\ExporterTypeExtensionInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use PHPUnit\Framework\TestCase;
 
 abstract class ExporterIntegrationTestCase extends TestCase
@@ -19,8 +20,8 @@ abstract class ExporterIntegrationTestCase extends TestCase
     protected function setUp(): void
     {
         $this->registry = new ExporterRegistry(
-            types: $this->getTypes(),
-            typeExtensions: $this->getTypeExtensions(),
+            types: TypeRegistryArguments::createTypes($this->getTypes()),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($this->getTypeExtensions()),
             resolvedTypeFactory: new ResolvedExporterTypeFactory(),
         );
 

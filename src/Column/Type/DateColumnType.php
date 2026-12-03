@@ -17,6 +17,8 @@ final class DateColumnType extends AbstractDateTimeColumnType
     {
         parent::configureOptions($resolver);
 
+        $resolver->setDefault('template', '@KreyuDataTable/column/date.html.twig');
+
         $resolver->setDefault('format', 'd.m.Y');
     }
 }

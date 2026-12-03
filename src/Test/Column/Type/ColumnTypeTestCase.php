@@ -22,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableRegistryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Column\TestColumnFactory;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactory;
@@ -82,10 +83,10 @@ abstract class ColumnTypeTestCase extends TestCase
     protected function createColumnRegistry(): ColumnRegistryInterface
     {
         return new ColumnRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 ...$this->getAdditionalColumnTypes(),
                 $this->getTestedColumnType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: $this->getResolvedColumnTypeFactory(),
         );
@@ -109,7 +110,7 @@ abstract class ColumnTypeTestCase extends TestCase
     protected function createDataTableRegistry(): DataTableRegistryInterface
     {
         return new DataTableRegistry(
-            types: [new DataTableType()],
+            types: TypeRegistryArguments::createTypes([new DataTableType()]),
             typeExtensions: [],
             proxyQueryFactories: [],
             resolvedTypeFactory: $this->getResolvedDataTableTypeFactory(),

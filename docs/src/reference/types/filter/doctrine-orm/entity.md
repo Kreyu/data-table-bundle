@@ -11,6 +11,9 @@ The Doctrine ORM [`EntityFilterType`](https://github.com/Kreyu/data-table-bundle
 
 ### `choice_label`
 
+- **type**: `null`, `string` or `callable`
+- **default**: `null`
+
 This is the property that should be used for displaying the entities as text in the active filter HTML element.
 
 ```php
@@ -27,12 +30,11 @@ $builder->addFilter('category', EntityFilterType::class, [
 ]);
 ```
 
-If left blank, the entity object will be cast to a string and so must have a `__toString()` method. You can also pass a callback function for more control:
+If left blank, the entity object will be cast to a string and so must have a `__toString()` method. You can also pass a callback function for more control. It gets the selected entity:
 
 ```php
 use App\Entity\Category;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
-use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 // ...
 
 $builder->addFilter('category', EntityFilterType::class, [
@@ -40,8 +42,8 @@ $builder->addFilter('category', EntityFilterType::class, [
         'class' => Category::class,
         'choice_label' => 'displayName',
     ],
-    'choice_label' => function (FilterData $data): string {
-        return $data->getValue()->getDisplayName();
+    'choice_label' => function (Category $category): string {
+        return $category->getDisplayName();
     },
 ]);
 ```
@@ -70,7 +72,9 @@ $builder->addFilter('category', EntityFilterType::class, [
 
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Bridge\\Doctrine\\Form\\Type\\EntityType',
-    formOptions: `['choice_value' => 'Identifier name of the entity class if 'class' form option is given, e.g. id']`
+    formOptions: `['choice_value' => 'Identifier name of the entity class if 'class' form option is given, e.g. id']`,
+    supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::In, Operator::NotIn]',
+    activeFilterFormatter: 'new EntityActiveFilterFormatter()'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

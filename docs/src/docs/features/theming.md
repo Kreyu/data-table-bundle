@@ -1,112 +1,46 @@
 # Theming
 
-Every HTML part of this bundle can be customized using [Twig](https://twig.symfony.com/) themes.
+Every piece of HTML this bundle renders comes from a [Twig](https://twig.symfony.com/) theme or a column template.
+Pick a shipped theme, then override only what you need.
 
 [[toc]]
 
-## Themes
-
-The following themes are natively available in the bundle:
-
-- [`@KreyuDataTable/themes/bootstrap_5.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/bootstrap_5.html.twig) - integrates [Bootstrap 5](https://getbootstrap.com/docs/5.0/)
-- [`@KreyuDataTable/themes/tabler.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/tabler.html.twig) - integrates [Tabler UI Kit](https://tabler.io/)
-- [`@KreyuDataTable/themes/daisyui.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/daisyui.html.twig) - integrates [daisyUI 5](https://daisyui.com/) on Tailwind CSS 4, see [daisyUI theme](#daisyui-theme)
-- [`@KreyuDataTable/themes/base.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/base.html.twig) - base HTML template
-
-By default, the [`@KreyuDataTable/themes/base.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/base.html.twig) theme is used.
-
-## daisyUI theme
-
-**Built for daisyUI 5 and Tailwind CSS 4.** Modals and confirmations are native `<dialog>` elements, filters sit in a collapse that opens on its own while non-search filters are active.
-
-1. `config/packages/kreyu_data_table.yaml` — pair it with a generic icon theme:
-
-   ```yaml
-   kreyu_data_table:
-     defaults:
-       themes:
-         - '@KreyuDataTable/themes/daisyui.html.twig'
-         - '@KreyuDataTable/themes/icons_ux.html.twig'
-   ```
-
-2. Your Tailwind entry CSS — Tailwind doesn't scan `vendor/`, so point it at the theme and Symfony's daisyUI form theme:
-
-   ```css
-   @import "tailwindcss";
-   @plugin "daisyui";
-
-   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/daisyui.html.twig";
-   @source "../../vendor/symfony/twig-bridge/Resources/views/Form/daisyui_5_layout.html.twig";
-   ```
-
-   The paths are relative to the CSS file; adjust them if yours isn't in `assets/styles/`.
-
-3. `config/packages/twig.yaml` — the theme doesn't style form fields (filters, export). Use Symfony's daisyUI form theme:
-
-   ```yaml
-   twig:
-     form_themes:
-       - 'daisyui_5_layout.html.twig'
-   ```
-
-   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, filter and export inputs stay unstyled until you add your own form theme; drop the second `@source` line.
-
-4. `assets/controllers.json` — keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
-
-> Dropdown actions open as a [popover](https://daisyui.com/components/dropdown/) placed with CSS anchor positioning, so the scrolling table doesn't clip them.
-
-## Icon themes
-
-The following icon themes are natively available in the bundle:
-
-- [Bootstrap Icons](https://icons.getbootstrap.com/)
-  - [`@KreyuDataTable/themes/bootstrap_icons_webfont.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/bootstrap_icons_webfont.html.twig)
-  - [`@KreyuDataTable/themes/bootstrap_icons_ux.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/bootstrap_icons_ux.html.twig)
-- [Tabler Icons](https://tabler.io/icons)
-  - [`@KreyuDataTable/themes/tabler_icons_webfont.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/tabler_icons_webfont.html.twig)
-  - [`@KreyuDataTable/themes/tabler_icons_ux.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/tabler_icons_ux.html.twig)
-- Generic
-  - [`@KreyuDataTable/themes/icons_webfont.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/tabler_icons_webfont.html.twig)
-  - [`@KreyuDataTable/themes/icons_ux.html.twig`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Resources/views/themes/tabler_icons_ux.html.twig)
-
-Icon themes are separate templates to allow using different icon sets.
-
-Webfont icon themes render icons as `<i>` elements with CSS classes. 
-For example, Bootstrap's `check` icon will be rendered as `<i class="bi bi-check"></i>`
-
-The UX icon themes refer to the [Symfony UX Icons](https://symfony.com/bundles/ux-icons), which requires
-the `symfony/ux-icons` package. Each icon has to be imported to the project separately, for example:
-
-```shell
-symfony console ux:icon:import bi:check
-```
-
-When using the generic `icons_webfont.html.twig`, you are expected to provide full icon class names manually,
-for example `bi bi-check` instead of simple `check`.
-
-Using the `icons_ux.html.twig` enables you to use the locally stored icons, for example:
-
-- `user-profile` will render icon from `assets/icons/user-profile.svg`
-- `admin:user-profile` will render icon from `assets/icons/admin/user-profile.svg`
-
-For more details about how UX icons are loaded, [see Symfony UX Icons documentation](https://symfony.com/bundles/ux-icons/current/index.html#loading-icons).
-
 ## Selecting a theme
 
-You can use multiple themes because sometimes data table themes only redefine a few elements.
-This way, if some theme doesn't override some element, this bundle looks up in the other themes.
-
-> [!WARNING] The order of the themes is very important!
-> Each theme overrides all the previous themes, so you must put the most important themes at the end of the list.
-
-There are many ways to configure a theme for the data table.
-
-In most cases, you will want to use the same theme for all data tables across your application,
-so it is recommended to configure the theme globally.
+Set one theme and one icon set for every table:
 
 ::: code-group
 ```yaml [YAML]
 # config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  defaults:
+    theme: bootstrap_5   # base, bootstrap_5, tabler, daisyui or tailwind
+    icons: ux            # none (default), ux or webfont
+    themes:
+      - 'themes/data_table.html.twig'
+```
+
+```php [PHP]
+// config/packages/kreyu_data_table.php
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'theme' => 'bootstrap_5', // base, bootstrap_5, tabler, daisyui or tailwind
+            'icons' => 'ux',          // none (default), ux or webfont
+            'themes' => [
+                'themes/data_table.html.twig',
+            ],
+        ],
+    ]);
+};
+```
+:::
+
+This gives the same theme list as writing it by hand:
+
+```yaml
 kreyu_data_table:
   defaults:
     themes:
@@ -115,26 +49,157 @@ kreyu_data_table:
       - 'themes/data_table.html.twig'
 ```
 
-```php [PHP]
-// config/packages/kreyu_data_table.php
-use Symfony\Config\KreyuDataTableConfig;
+- Your own `themes` come after the shipped theme and override it.
+- A theme listed twice is used once.
+- `icons` needs `theme`. Without a `theme`, it adds nothing.
+- With no `theme` and no `themes`, tables use `@KreyuDataTable/themes/base.html.twig` and `@KreyuDataTable/themes/icons_none.html.twig`.
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()->themes([
-        '@KreyuDataTable/themes/bootstrap_5.html.twig',
-        '@KreyuDataTable/themes/bootstrap_icons_ux.html.twig',
-        'themes/data_table.html.twig',
-    ]);
-};
+| `theme`       | Theme file                                    | Styles for                                                              |
+|---------------|-----------------------------------------------|-------------------------------------------------------------------------|
+| `base`        | `@KreyuDataTable/themes/base.html.twig`        | Plain HTML, no CSS framework                                            |
+| `bootstrap_5` | `@KreyuDataTable/themes/bootstrap_5.html.twig` | [Bootstrap 5](https://getbootstrap.com/docs/5.0/)                       |
+| `tabler`      | `@KreyuDataTable/themes/tabler.html.twig`      | [Tabler UI Kit](https://tabler.io/), built on `bootstrap_5`             |
+| `daisyui`     | `@KreyuDataTable/themes/daisyui.html.twig`     | [daisyUI 5](https://daisyui.com/) on Tailwind CSS 4, see [daisyUI theme](#daisyui-theme) |
+| `tailwind`    | `@KreyuDataTable/themes/tailwind.html.twig`    | [Tailwind CSS 4](https://tailwindcss.com/), see [Tailwind theme](#tailwind-theme) |
+
+`base` renders every feature as plain HTML, with no CSS. That covers global and batch actions, row dropdowns, filters, export, personalization and column groups.
+Dialogs are native `<dialog>` elements, and dropdowns and the filter panel are `<details>` elements.
+The other themes extend it, so it's also the place to start a theme for another CSS framework. Extend it and override only the blocks you style:
+
+```twig
+{# templates/themes/data_table.html.twig #}
+{% extends '@KreyuDataTable/themes/base.html.twig' %}
+
+{% block table %}
+    {% with { table_attr: { class: 'my-table' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
 ```
+
+The [Twig reference](../../reference/twig.md#action-bar-blocks) lists the blocks above the table.
+
+::: warning The order of the themes matters
+Each theme overrides the themes before it. Put the most specific theme last.
 :::
 
-Because the bundle configuration `defaults` key defines _default_ options for the data tables, you can still overwrite the option for a specific data table type:
+## Icon themes
+
+`icons` adds the icon theme that matches your `theme`:
+
+| `theme`             | `icons: ux`                                          | `icons: webfont`                                          |
+|---------------------|------------------------------------------------------|-----------------------------------------------------------|
+| `bootstrap_5`       | `@KreyuDataTable/themes/bootstrap_icons_ux.html.twig` | `@KreyuDataTable/themes/bootstrap_icons_webfont.html.twig` |
+| `tabler`            | `@KreyuDataTable/themes/tabler_icons_ux.html.twig`    | `@KreyuDataTable/themes/tabler_icons_webfont.html.twig`    |
+| any other           | `@KreyuDataTable/themes/icons_ux.html.twig`           | `@KreyuDataTable/themes/icons_webfont.html.twig`           |
+
+`icons: none` adds `@KreyuDataTable/themes/icons_none.html.twig`, which renders no icons.
+A theme list you write out yourself needs one of these icon themes. Without one, a table that shows an icon throws, because no theme has the `icon` block.
+
+The Bootstrap themes use [Bootstrap Icons](https://icons.getbootstrap.com/), the Tabler themes use [Tabler Icons](https://tabler.io/icons).
+You can also list any of these files in `themes` yourself, for example to pair Tabler with Bootstrap Icons.
+
+`ux` renders icons through [Symfony UX Icons](https://symfony.com/bundles/ux-icons). **Install `symfony/ux-icons` and import each icon you use:**
+
+```shell
+symfony console ux:icon:import bi:check
+```
+
+The generic `icons_ux.html.twig` also renders icons stored in your project:
+
+- `user-profile` renders `assets/icons/user-profile.svg`
+- `admin:user-profile` renders `assets/icons/admin/user-profile.svg`
+
+See the [Symfony UX Icons documentation](https://symfony.com/bundles/ux-icons/current/index.html#loading-icons) for how icons are loaded.
+
+`webfont` renders icons as `<i>` elements with CSS classes. **Add the icon font's CSS to your page.**
+Bootstrap's `check` icon renders as `<i class="bi bi-check"></i>`.
+The generic `icons_webfont.html.twig` takes full class names, so write `bi bi-check` instead of `check`.
+
+## daisyUI theme
+
+The theme is built for daisyUI 5 and Tailwind CSS 4. Modals and confirmations are native `<dialog>` elements. Filters sit in a collapse that opens on its own while non-search filters are active.
+
+1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme:
+
+   ```yaml
+   kreyu_data_table:
+     defaults:
+       theme: daisyui
+       icons: ux
+   ```
+
+2. Your Tailwind entry CSS. Tailwind doesn't scan `vendor/`, so point it at the theme, its SVG icons, its column templates and Symfony's daisyUI form theme:
+
+   ```css
+   @import "tailwindcss";
+   @plugin "daisyui";
+
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/daisyui.html.twig";
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/daisyui";
+   @source "../../vendor/symfony/twig-bridge/Resources/views/Form/daisyui_5_layout.html.twig";
+   ```
+
+   The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`.
+
+3. `config/packages/twig.yaml`. The theme doesn't style form fields (filters, export), so use Symfony's daisyUI form theme:
+
+   ```yaml
+   twig:
+     form_themes:
+       - 'daisyui_5_layout.html.twig'
+   ```
+
+   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, filter and export inputs stay unstyled until you add your own form theme; drop the last `@source` line.
+
+4. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
+
+> Dropdown actions open as a [popover](https://daisyui.com/components/dropdown/) placed with CSS anchor positioning, so the scrolling table doesn't clip them.
+
+## Tailwind theme
+
+The theme is built for plain Tailwind CSS 4. The page needs Tailwind and nothing else: no plugin, no component library, no extra CSS. The theme styles filter and export fields itself, so it needs no form theme. Modals and confirmations are native `<dialog>` elements. Filters sit in a collapse that opens on its own while non-search filters are active.
+
+1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme:
+
+   ```yaml
+   kreyu_data_table:
+     defaults:
+       theme: tailwind
+       icons: ux
+   ```
+
+2. Your Tailwind entry CSS. Tailwind doesn't scan `vendor/`, so point it at the theme, its SVG icons and its column templates:
+
+   ```css
+   @import "tailwindcss";
+
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind.html.twig";
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
+   @source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind";
+   ```
+
+   The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`.
+
+3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
+
+Dark mode uses Tailwind's `dark:` variant. By default it follows the system setting. To switch it with a `dark` class on `<html>` instead, add this to your entry CSS:
+
+```css
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+> Dropdown actions open as a popover placed with CSS anchor positioning, so the scrolling table doesn't clip them.
+
+## Per-table themes
+
+The `defaults` key sets the default `themes` option of every table. Override it in a data table type:
 
 ```php
 namespace App\DataTable\Type;
 
-use Kreyu\Bundle\DataTableBundle\AbstractDataTableType;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
@@ -150,18 +215,21 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
-Because the data table type defines _default_ options for the data table _type_, you can still overwrite the option for a specific data table:
+Or for one table, when you create it:
 
 ```php
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 
 class ProductController extends AbstractController
 {
+    use DataTableFactoryAwareTrait;
+
     public function index(Request $request)
     {
         $dataTable = $this->createDataTable(
-            type: ProductDataTableType::class, 
+            type: ProductDataTableType::class,
             query: $query,
             options: [
                 'themes' => [
@@ -169,15 +237,15 @@ class ProductController extends AbstractController
                     '@KreyuDataTable/themes/bootstrap_icons_ux.html.twig',
                     'themes/data_table.html.twig',
                 ],
-            ]
+            ],
         );
     }
 }
 ```
 
-## Applying themes in Twig
+The `themes` option replaces the configured list, so list the shipped theme too.
 
-Similar to forms, you can set the data table themes directly in the Twig template, by using the `data_table_theme` tag:
+Or in the Twig template that renders the table, with the `data_table_theme` tag. It adds themes after the table's own:
 
 ```twig
 {% data_table_theme products 'themes/data_table.html.twig' %}
@@ -185,7 +253,7 @@ Similar to forms, you can set the data table themes directly in the Twig templat
 {{ data_table(products) }}
 ```
 
-If you wish to use multiple themes, pass an array using the `with` keyword:
+Pass several themes with `with`:
 
 ```twig
 {% data_table_theme products with [
@@ -197,8 +265,7 @@ If you wish to use multiple themes, pass an array using the `with` keyword:
 {{ data_table(products) }}
 ```
 
-If you wish to disable currently configured themes for the data table and **only** use given ones,
-add the `only` keyword after the list of data table themes:
+Add `only` to drop the configured themes and use just the given ones:
 
 ```twig
 {% data_table_theme products with ['themes/data_table.html.twig'] only %}
@@ -206,11 +273,9 @@ add the `only` keyword after the list of data table themes:
 {{ data_table(products) }}
 ```
 
-### One-off theme tweaks
+Each table's own themes decide everything it renders, its [column templates](#column-templates) included.
 
-In some cases, you may want to tweak something in the same template you are rendering the data table in.
-Assuming that the change is only applied on this specific page, adding a new theme may seem like an overkill.
-Instead, you can use the special Twig variable named `_self` to refer to the current template:
+For a one-off tweak on a single page, use the page itself as a theme with `_self`:
 
 ```twig
 {% data_table_theme products _self %}
@@ -219,64 +284,35 @@ Instead, you can use the special Twig variable named `_self` to refer to the cur
     {{ data_table(products) }}
 {% endblock %}
 
-{% block column_number_value %}
-    <div class="text-start">
-        {{ parent() }}
-    </div> 
-{% endblock  %}
+{% block sort_arrow_none %}
+    <span class="text-muted">↕</span>
+{% endblock %}
 ```
 
-## Adding your own themes
+To change how one column's values look, set its [`template` option](#extending-a-column) instead.
 
-When creating your own theme, you can either create a template that extends one of the built-in themes:
+## Customizing a theme
+
+Create a template that extends a shipped theme and override its blocks:
 
 ```twig
-{# themes/data_table.html.twig #}
+{# templates/themes/data_table.html.twig #}
 {% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
 
-{% block some_theme_block %}
-    {# ... #}
+{% block column_header_label %}
+    <span class="text-uppercase">{{ parent() }}</span>
 {% endblock %}
 ```
 
-...or create a template from scratch:
+Then add it to `themes` after the shipped theme, as shown in [Selecting a theme](#selecting-a-theme).
 
-```twig
-{% block some_theme_block %}
-    {# ... #}
-{% endblock %}
-```
+A theme can also start from scratch, without `extends`. Its blocks can't call `parent()` then.
 
-Remember that in the second case, you cannot call the `parent()` function in the block.
+Column headers are still theme blocks: `column_header`, `column_header_label`, `column_header_filter` and the sort arrows `sort_arrow_none`, `sort_arrow_asc` and `sort_arrow_desc`.
+Column values aren't. They come from [column templates](#column-templates).
+See the [Twig reference](../../reference/twig.md#column-templates) for the theme blocks that column templates use, `column_template_paths` and `icon`.
 
-::: warning Upgrading a custom theme
-- **Link, button, form and dropdown item actions with `confirmation` set now render their dialog in `base`.** Confirmation stays opt-in.
-  Your block renders its own confirmation, then calls `parent()`? Turn the built-in one off:
-  ```twig
-  {% with { confirmation: false } %}
-      {{ parent() }}
-  {% endwith %}
-  ```
-- **`base` now shows active filter chips in `action_bar`.** Your theme renders its own chips outside `action_bar`? They now show twice. Remove yours, or override `action_bar`.
-- **The `bootstrap-modal` controller is deprecated.** Modal actions and `base` confirmations use the `dialog` controller. Enable it in `assets/controllers.json`:
-  ```json
-  {
-      "controllers": {
-          "@kreyu/data-table-bundle": {
-              "dialog": {
-                  "enabled": true
-              }
-          }
-      }
-  }
-  ```
-- **The per-page select now submits through the `state` controller's `submit` action**, not an inline `onchange`.
-  - Refresh the bundle's JS assets. Encore with `file:vendor/kreyu/data-table-bundle/assets`? Reinstall the package (`npm install --force` or `yarn install --force`).
-  - Your theme sets `form_attr['data-controller']` on `pagination_per_page_form`? Keep `kreyu--data-table-bundle--state` in it.
-  - Your theme sets `select_attr.onchange`? Remove it, or the form submits twice.
-:::
-
-### Adding HTML attributes
+## Adding HTML attributes
 
 **Pass attributes for built-in elements as variables**, no block override needed:
 
@@ -292,7 +328,7 @@ Remember that in the second case, you cannot call the `parent()` function in the
 | `root_attr`           | Root `<div>`. Its `data-controller` is appended to the bundle's own. |
 | `active_filters_attr` | Filter chips wrapper.                                                |
 
-**Column header label** → set `label_attr` in the `column_header` block. It lands on the sort link (`<a>`), or on a `<span>` when the column isn't sortable:
+Column header label → set `label_attr` in the `column_header` block. It lands on the sort link (`<a>`), or on a `<span>` when the column isn't sortable:
 
 ```twig
 {% block column_header %}
@@ -304,7 +340,7 @@ Remember that in the second case, you cannot call the `parent()` function in the
 
 > `bootstrap_5` and `tabler` overwrite `label_attr`, so it only applies to themes built on `base`. `active_filters_attr` works in every theme, but a `class` there replaces Bootstrap's default `d-flex flex-wrap gap-1`.
 
-**Dialogs and disabled pagination links** → set the [dialog and pagination variables](../../reference/twig.md#dialog-and-pagination-variables) in the block that renders them. Restyle the `base` dialogs without copying their markup:
+Dialogs and disabled pagination links → set the [dialog and pagination variables](../../reference/twig.md#dialog-and-pagination-variables) in the block that renders them. `disabled_attr` works in every theme. Restyle the `base` dialogs without copying their markup:
 
 ```twig
 {% block action_confirmation_modal %}
@@ -321,9 +357,9 @@ Remember that in the second case, you cannot call the `parent()` function in the
 
 > `bootstrap_5` and `tabler` render Bootstrap modals, so the dialog variables only apply to themes built on `base`.
 
-### Rendering HTML attributes
+## Rendering HTML attributes
 
-The `@KreyuDataTable/themes/base.html.twig` theme provides `attributes` macro can be used to render HTML attributes from an array:
+The `attributes` macro of `@KreyuDataTable/themes/base.html.twig` renders HTML attributes from an array:
 
 ```twig
 {% from '@KreyuDataTable/themes/base.html.twig' import attributes %}
@@ -334,7 +370,7 @@ The `@KreyuDataTable/themes/base.html.twig` theme provides `attributes` macro ca
 <span id="foo" class="text-center"></span>
 ```
 
-If you pass an empty array to the `attributes` macro, it will render an empty string:
+An empty array renders an empty string:
 
 ```twig
 <span{{ attributes([]) }}></span>
@@ -343,8 +379,7 @@ If you pass an empty array to the `attributes` macro, it will render an empty st
 <span></span>
 ```
 
-The `attributes` macro will start with a whitespace if at least one attribute is passed.
-Because of that, you shouldn't add the whitespace manually:
+The output starts with a space when at least one attribute is passed. Don't add one yourself, or you get two:
 
 ```twig
 {% from '@KreyuDataTable/themes/base.html.twig' import attributes %}
@@ -355,9 +390,7 @@ Because of that, you shouldn't add the whitespace manually:
 <span  id="foo" class="text-center"></span>
 ```
 
-Notice the double whitespace before the `id` attribute.
-
-If you set the attribute to `false`, it will not be rendered:
+An attribute set to `false` isn't rendered:
 
 ```twig
 {% from '@KreyuDataTable/themes/base.html.twig' import attributes %}
@@ -368,7 +401,7 @@ If you set the attribute to `false`, it will not be rendered:
 <span></span>
 ```
 
-If you set the attribute to `true` or empty string, it will be render without value:
+An attribute set to `true` or an empty string renders without a value:
 
 ```twig
 {% from '@KreyuDataTable/themes/base.html.twig' import attributes %}
@@ -379,7 +412,7 @@ If you set the attribute to `true` or empty string, it will be render without va
 <input disabled readonly></input>
 ```
 
-The only exception is `class` and `id` attribute - setting them to empty string does not render them at all:
+The exceptions are `class` and `id`: set to an empty string, they aren't rendered at all:
 
 ```twig
 {% from '@KreyuDataTable/themes/base.html.twig' import attributes %}
@@ -390,40 +423,40 @@ The only exception is `class` and `id` attribute - setting them to empty string 
 <span></span>
 ```
 
-In some cases you may want to merge the class attribute with some defaults. To do so, use the Twig `merge` filter:
+To merge a class with defaults, use the Twig `merge` filter:
 
 ```twig
-{% set attr = { class: 'btn-sm' } #}
+{% set attr = { class: 'btn-sm' } %}
 
 {% set attr = attr|merge({ class: 'btn btn-primary ' ~ attr.class }) %}
 
 {# Now "attr" equals to: { class: 'btn btn-primary btn-sm' } #}
 ```
 
-You can also append the class, instead of prepending:
+To append the class instead:
 
 ```twig
-{% set attr = { class: 'btn' } #}
+{% set attr = { class: 'btn' } %}
 
 {% set attr = attr|merge({ class: (attr.class|default(''))|trim ~ ' btn-primary' }) %}
 
 {# Now "attr" equals to: { class: 'btn btn-primary' } #}
 ```
 
-If you have no idea whether the `attr` variable contains any `class`, you can use the Twig `default` and `trim` filters to prevent unnecessary whitespace:
+When `attr` may have no `class`, use the `default` and `trim` filters to avoid stray spaces:
 
 ```twig
-{% set attr = {} #}
+{% set attr = {} %}
 
 {% set attr = attr|merge({ class: ('btn btn-primary ' ~ attr.class|default(''))|trim }) %}
 
 {# Now "attr" equals to: { class: 'btn btn-primary' } #}
 ```
 
-### Rendering blocks with hierarchy
+## Rendering blocks from other themes
 
-When creating custom themes, you may find the `data_table_theme_block` Twig function useful.
-For example, let's assume the data table has two themes:
+Twig's `block()` only sees the current template. Use `data_table_theme_block()` to render the block from the last theme that defines it.
+Take a table with two themes:
 
 ```twig
 {# themes/theme-a.html.twig #}
@@ -445,8 +478,7 @@ For example, let's assume the data table has two themes:
 {% endblock %}
 ```
 
-In this case, the `column_header` will render "Label A", because it has no idea about theme B.
-However, if you use the `data_table_theme_block` instead of the `block`:
+`column_header` renders "Label A", because `block()` doesn't know about theme B. With `data_table_theme_block()` it renders "Label B":
 
 ```twig
 {# themes/theme-a.html.twig #}
@@ -460,15 +492,12 @@ However, if you use the `data_table_theme_block` instead of the `block`:
 {% endblock %}
 ```
 
-In this case, the `column_header` will render "Label B". The `data_table_theme_block` function will iterate 
-through the data table themes render the last block that matches the name, as each theme overrides the previous ones.
-
-In some cases, the `attr` variable may be incorrectly rendered on each nested element. For example:
+`data_table_theme_block()` passes the current context on, so `attr` can render twice:
 
 ```twig
 {% block column_header %}
     {% set attr = { class: 'text-center' } %}
- 
+
     <span{{ _self.attributes(attr) }}>
         {{ data_table_theme_block(data_table, 'column_label') }}
     </span>
@@ -482,9 +511,7 @@ In some cases, the `attr` variable may be incorrectly rendered on each nested el
 {% endblock %}
 ```
 
-Rendering the `column_header` block will result in the following HTML:
-
-```
+```html
 <span class="text-center">
     <span class="text-center">
         Label
@@ -492,15 +519,12 @@ Rendering the `column_header` block will result in the following HTML:
 </span>
 ```
 
-This is because the `data_table_theme_block` passes the context, so `attr` will be rendered twice.
-In some cases this is fine, but sometimes you may want to prevent this behavior. 
-To do so, you can pass the `resetAttr` argument set to `true` to the `data_table_theme_block` function.
-This will reset the `attr` to an empty array:
+Pass `resetAttr = true` to render the block with an empty `attr`:
 
 ```twig
 {% block column_header %}
     {% set attr = { class: 'text-center' } %}
- 
+
     <span{{ _self.attributes(attr) }}>
         {{ data_table_theme_block(data_table, 'column_label', resetAttr = true) }}
     </span>
@@ -514,12 +538,298 @@ This will reset the `attr` to an empty array:
 {% endblock %}
 ```
 
-Now, rendering the `column_header` block will result in the following HTML:
-
-```twig
+```html
 <span class="text-center">
     <span>
         Label
     </span>
 </span>
 ```
+
+## Column templates
+
+Each column type renders from its own Twig template, set by its `template` option.
+The template's `value` block renders the cell content and its `header` block renders the `<th>`.
+
+The built-in templates live in `@KreyuDataTable/column/` and extend each other the way the types do through `getParent()`:
+
+| Column type            | Template                    | Extends                | Themed copies                         |
+|------------------------|-----------------------------|------------------------|---------------------------------------|
+| `ColumnType`           | `column.html.twig`          |                        |                                       |
+| `TextColumnType`       | `text.html.twig`            | `column.html.twig`     |                                       |
+| `NumberColumnType`     | `number.html.twig`          | `column.html.twig`     | `bootstrap_5`, `daisyui`, `tailwind`  |
+| `MoneyColumnType`      | `money.html.twig`           | `number.html.twig`     | `bootstrap_5`, `daisyui`, `tailwind`  |
+| `BooleanColumnType`    | `boolean.html.twig`         | `column.html.twig`     | `tabler`                              |
+| `DateColumnType`       | `date.html.twig`            | `column.html.twig`     |                                       |
+| `DateTimeColumnType`   | `date_time.html.twig`       | `column.html.twig`     |                                       |
+| `DatePeriodColumnType` | `date_period.html.twig`     | `column.html.twig`     |                                       |
+| `EnumColumnType`       | `enum.html.twig`            | `column.html.twig`     |                                       |
+| `HtmlColumnType`       | `html.html.twig`            | `column.html.twig`     |                                       |
+| `LinkColumnType`       | `link.html.twig`            | `column.html.twig`     |                                       |
+| `IconColumnType`       | `icon.html.twig`            | `column.html.twig`     | `bootstrap_5`, `daisyui`, `tailwind`  |
+| `CollectionColumnType` | `collection.html.twig`      | `column.html.twig`     |                                       |
+| `TemplateColumnType`   | `template.html.twig`        | `column.html.twig`     |                                       |
+| `CheckboxColumnType`   | `checkbox.html.twig`        | `column.html.twig`     | `bootstrap_5`, `tabler`, `daisyui`, `tailwind` |
+| `ActionsColumnType`    | `actions.html.twig`         | `column.html.twig`     | `daisyui`, `tailwind`                 |
+
+- `column.html.twig` renders the value in a `<span>`, translated when the column is translatable. Its `header` block renders the theme's `column_header` block, so header markup, label and header filter stay in the theme.
+- `checkbox.html.twig` overrides `header` with the select-all checkbox.
+- A themed copy lives in `@KreyuDataTable/themes/<theme>/column/` and replaces the plain template for tables that use that theme. `tabler` extends `bootstrap_5`, so it also uses the Bootstrap copies. See [Writing a theme's column templates](#writing-a-theme-s-column-templates).
+
+A custom column type that sets no `template` renders with its parent type's template.
+The [Twig reference](../../reference/twig.md#column-value-variables) lists the variables a `value` block can use.
+
+## Extending a column
+
+Say a weight column should show a box icon in front of the number.
+
+1. `templates/data_table/column/weight.html.twig`: extend the number template and wrap <code v-pre>{{ parent() }}</code>:
+
+   ```twig
+   {% extends '@KreyuDataTable/column/number.html.twig' %}
+
+   {% block value %}
+       {% with { icon: 'box', icon_attr: {} } %}
+           {{ data_table_theme_block(data_table, 'icon') }}
+       {% endwith %}
+
+       {{ parent() }}
+   {% endblock %}
+   ```
+
+   <code v-pre>{{ parent() }}</code> renders the formatted number. The `icon` block comes from the table's [icon theme](#icon-themes).
+
+2. Use it for one column with the `template` option:
+
+   ```php
+   use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+
+   $builder->addColumn('weight', NumberColumnType::class, [
+       'template' => 'data_table/column/weight.html.twig',
+   ]);
+   ```
+
+3. Or make it a column type, so every weight column gets it. Set the `template` default and keep `NumberColumnType` as the parent:
+
+   ```php
+   // src/DataTable/Column/Type/WeightColumnType.php
+   namespace App\DataTable\Column\Type;
+
+   use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
+   use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+   use Symfony\Component\OptionsResolver\OptionsResolver;
+
+   class WeightColumnType extends AbstractColumnType
+   {
+       public function configureOptions(OptionsResolver $resolver): void
+       {
+           $resolver->setDefault('template', 'data_table/column/weight.html.twig');
+       }
+
+       public function getParent(): string
+       {
+           return NumberColumnType::class;
+       }
+   }
+   ```
+
+   ```php
+   $builder->addColumn('weight', WeightColumnType::class);
+   ```
+
+With `theme: bootstrap_5` and `icons: webfont`, a weight of `12.5` renders as:
+
+```html
+<i class="bi bi-box"></i> <span>12.5</span>
+```
+
+To change the header, override the `header` block the same way and call <code v-pre>{{ parent() }}</code> to keep the theme's `column_header` markup.
+
+## Theming a custom column
+
+The number above isn't right-aligned under Bootstrap, but a plain number column is. Bootstrap's alignment lives in `@KreyuDataTable/themes/bootstrap_5/column/number.html.twig`, and `weight.html.twig` extends the plain `@KreyuDataTable/column/number.html.twig`.
+
+A custom column template that extends a plain template doesn't get a theme's styling of that template. Fix it one of two ways.
+
+Extend the theme's copy by name, if the template is only used with that theme:
+
+```diff
+ {# templates/data_table/column/weight.html.twig #}
+-{% extends '@KreyuDataTable/column/number.html.twig' %}
++{% extends '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig' %}
+```
+
+```html
+<i class="bi bi-box"></i> <div class="text-end"><span>12.5</span></div>
+```
+
+Or keep `weight.html.twig` theme-neutral and give your own theme a copy of it.
+
+1. `templates/themes/data_table.html.twig`: list a directory in `column_template_paths`:
+
+   ```twig
+   {% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
+
+   {% block column_template_paths %}
+       {{ parent() }}
+       themes/data_table/column
+   {% endblock %}
+   ```
+
+2. `templates/themes/data_table/column/data_table/column/weight.html.twig`: the copy goes under the column's full template name, `data_table/column/weight.html.twig`, inside that directory. Extend the column's template and add the theme's styling:
+
+   ```twig
+   {% extends 'data_table/column/weight.html.twig' %}
+
+   {% block value %}
+       <div class="text-end">{{ parent() }}</div>
+   {% endblock %}
+   ```
+
+3. Add `themes/data_table.html.twig` to `themes`, as in [Selecting a theme](#selecting-a-theme).
+
+Every table that uses your theme now renders the weight column through the themed copy:
+
+```html
+<div class="text-end"><i class="bi bi-box"></i> <span>12.5</span></div>
+```
+
+Tables without your theme render `weight.html.twig` as is.
+
+## Writing a theme's column templates
+
+A theme styles columns through themed copies of column templates, kept in directories it lists in the `column_template_paths` block:
+
+```twig
+{# @KreyuDataTable/themes/bootstrap_5.html.twig #}
+{% extends '@KreyuDataTable/themes/base.html.twig' %}
+
+{% block column_template_paths %}
+    {{ parent() }}
+    @KreyuDataTable/themes/bootstrap_5/column
+{% endblock %}
+```
+
+```twig
+{# @KreyuDataTable/themes/bootstrap_5/column/number.html.twig #}
+{% extends '@KreyuDataTable/column/number.html.twig' %}
+
+{% block value %}
+    <div class="text-end">{{ parent() }}</div>
+{% endblock %}
+```
+
+- **Put each copy where the bundle looks for the template it replaces.** A bundle template keeps only its file name. Any other template keeps its full name, without a leading `@`:
+
+  | Column `template`                         | Themed copy                                      |
+  |-------------------------------------------|--------------------------------------------------|
+  | `@KreyuDataTable/column/number.html.twig` | `<directory>/number.html.twig`                   |
+  | `data_table/column/weight.html.twig`      | `<directory>/data_table/column/weight.html.twig` |
+  | `@Acme/column/price.html.twig`            | `<directory>/Acme/column/price.html.twig`        |
+
+  So a theme's `number.html.twig` replaces only the bundle's number template. A column whose template is `app/number.html.twig` keeps rendering it.
+- **Extend the template you replace and wrap <code v-pre>{{ parent() }}</code>.** Extend another theme's copy by name to build on it, the way `tabler`'s `checkbox.html.twig` extends `@KreyuDataTable/themes/bootstrap_5/column/checkbox.html.twig`.
+- **Keep <code v-pre>{{ parent() }}</code> in `column_template_paths` when your theme extends another.** It keeps the parent theme's directories. A theme without `extends` lists only its own.
+- One directory per line. A later line wins over an earlier one.
+
+For each column, the bundle walks the table's themes from the last to the first, and each theme's directories from the last line up. It renders the first copy it finds, or the column's `template` when there's none.
+
+## Profiler warnings
+
+In debug mode, the profiler warns about every column that skips a theme's copy of a template it extends.
+For example, `weight.html.twig` from [Extending a column](#extending-a-column) extends the plain `@KreyuDataTable/column/number.html.twig`, so under Bootstrap it skips Bootstrap's right-aligned copy.
+
+The _Data Tables_ toolbar item then turns yellow. It shows a warning icon with the number of warnings next to the number of data tables.
+The _Data Tables_ panel lists each warning in a _Theme warnings_ table: the data table, the column, the template the column renders, the theme copy it skips and two fixes:
+
+```
+Column "weight" renders "data_table/column/weight.html.twig", which extends "@KreyuDataTable/column/number.html.twig", so the theme's "@KreyuDataTable/themes/bootstrap_5/column/number.html.twig" is skipped.
+
+- In "data_table/column/weight.html.twig", extend "@KreyuDataTable/themes/bootstrap_5/column/number.html.twig" instead of "@KreyuDataTable/column/number.html.twig".
+- Or create "<directory>/data_table/column/weight.html.twig" that extends "data_table/column/weight.html.twig", in a directory listed in the "column_template_paths" block of "@KreyuDataTable/themes/bootstrap_5.html.twig" or of a theme that extends it.
+```
+
+Both fixes are shown in [Theming a custom column](#theming-a-custom-column).
+A copy of the column's template in your theme tells the profiler you've styled the column for that theme, so it stops warning about the theme your theme extends.
+**Keep <code v-pre>{{ parent() }}</code> in your theme's `column_template_paths` block, or the warning stays.**
+
+The warnings name the entries of a collection column `tags` as `tags[]`.
+When a template the column extends fails to load, the warning shows the Twig error instead.
+
+## Upgrading a custom theme
+
+Columns no longer render from theme blocks. **Move each column block of your theme into a column template:**
+
+| Removed                                                         | Use instead                                                                    |
+|-----------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `column_value` theme block                                      | `value` block of a themed `column.html.twig`                                   |
+| `column_<type>_value` theme block                               | `value` block of a themed `<type>.html.twig`                                   |
+| `column_<type>_header` theme block                              | `header` block of a themed `<type>.html.twig`                                  |
+| `kreyu_data_table_column_value` theme block                     | `value` block of the column's template                                         |
+| `kreyu_data_table_column_header` theme block                    | `column_header` theme block                                                    |
+| `block_prefix` column option                                    | [`template` column option](#extending-a-column)                                |
+| `block_name` and `block_theme` variables in column blocks       | none; column templates render their own blocks                                 |
+
+`column_header`, `column_header_label` and `column_header_filter` are still theme blocks and need no change.
+
+A theme that still defines one of the removed blocks throws a `LogicException` as soon as a column renders. The message names the block and where to move it:
+
+```
+The data table theme "themes/data_table.html.twig" defines the "column_number_value" block, which columns no longer render. Move it to the "value" block of a "number.html.twig" column template in a directory listed in the "column_template_paths" block of the theme.
+```
+
+To fix it, list a directory in your theme and move the block there:
+
+```diff
+ {# templates/themes/data_table.html.twig #}
+ {% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
+
+-{% block column_number_value %}
+-    <strong>{{ parent() }}</strong>
+-{% endblock %}
++{% block column_template_paths %}
++    {{ parent() }}
++    themes/data_table/column
++{% endblock %}
+```
+
+```twig
+{# templates/themes/data_table/column/number.html.twig #}
+{% extends '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig' %}
+
+{% block value %}
+    <strong>{{ parent() }}</strong>
+{% endblock %}
+```
+
+Extend the template your old `parent()` reached: the theme's copy when your theme extends a theme that has one, the plain `@KreyuDataTable/column/<type>.html.twig` otherwise.
+For your own column types, drop the `column_<prefix>_value` block and set the type's `template` option, as in [Extending a column](#extending-a-column).
+
+::: warning Other changes to custom themes
+- Link, button, form and dropdown item actions with `confirmation` set now render their dialog in `base`. Confirmation stays opt-in.
+  Your block renders its own confirmation, then calls `parent()`? **Turn the built-in one off:**
+  ```twig
+  {% with { confirmation: false } %}
+      {{ parent() }}
+  {% endwith %}
+  ```
+- `base` now shows active filter chips in `action_bar`. Your theme renders its own chips outside `action_bar`? They now show twice. **Remove yours, or override `action_bar`.**
+- `base` now renders the filter, export and personalization forms, global actions and the batch action bar in `action_bar`. Your page calls `data_table_filters_form()`, `data_table_export_form()` or `data_table_personalization_form()` next to a `base` table? **Remove those calls, or the forms show twice.**
+- `base` renders dropdown actions as `<details>` with a `<summary>`, no longer as a `<button>` followed by an always visible list.
+- The `bootstrap-modal` controller is deprecated. Modal actions and `base` confirmations use the `dialog` controller. **Enable it in `assets/controllers.json`:**
+  ```json
+  {
+      "controllers": {
+          "@kreyu/data-table-bundle": {
+              "dialog": {
+                  "enabled": true
+              }
+          }
+      }
+  }
+  ```
+- The per-page select now submits through the `state` controller's `submit` action, not an inline `onchange`.
+  - Refresh the bundle's JS assets. Encore with `file:vendor/kreyu/data-table-bundle/assets`? Reinstall the package (`npm install --force` or `yarn install --force`).
+  - Your theme sets `form_attr['data-controller']` on `pagination_per_page_form`? Keep `kreyu--data-table-bundle--state` in it.
+  - Your theme sets `select_attr.onchange`? Remove it, or the form submits twice.
+:::

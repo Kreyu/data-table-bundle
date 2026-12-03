@@ -3,6 +3,11 @@
 {# Bootstrap 5 Theme #}
 {# @see https://getbootstrap.com/docs/5.0/ #}
 
+{% block column_template_paths %}
+    {{ parent() }}
+    @KreyuDataTable/themes/bootstrap_5/column
+{% endblock %}
+
 {% block table %}
     <div class="table-responsive">
         {% with { table_attr: { class: 'table table-hover align-middle mb-0' }|merge(table_attr|default({})) } %}
@@ -529,7 +534,7 @@
 
 {% block pagination_first_disabled %}
     <div class="page-item disabled">
-        {% with { attr: { class: 'page-link' } } %}
+        {% with { attr: disabled_attr|default({})|merge({ class: ('page-link ' ~ disabled_attr.class|default(''))|trim }) } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -545,7 +550,7 @@
 
 {% block pagination_previous_disabled %}
     <div class="page-item disabled">
-        {% with { attr: { class: 'page-link' } } %}
+        {% with { attr: disabled_attr|default({})|merge({ class: ('page-link ' ~ disabled_attr.class|default(''))|trim }) } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -561,7 +566,7 @@
 
 {% block pagination_last_disabled %}
     <div class="page-item disabled">
-        {% with { attr: { class: 'page-link' } } %}
+        {% with { attr: disabled_attr|default({})|merge({ class: ('page-link ' ~ disabled_attr.class|default(''))|trim }) } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -577,7 +582,7 @@
 
 {% block pagination_next_disabled %}
     <div class="page-item disabled">
-        {% with { attr: { class: 'page-link' } } %}
+        {% with { attr: disabled_attr|default({})|merge({ class: ('page-link ' ~ disabled_attr.class|default(''))|trim }) } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -989,39 +994,3 @@
         {{ form_widget(form.to) }}
     </div>
 {% endblock %}
-
-{% block column_number_value %}
-    <div class="text-end">{{ parent() }}</div>
-{% endblock %}
-
-{% block column_money_value %}
-    <div class="text-end">{{ parent() }}</div>
-{% endblock %}
-
-{% block column_checkbox_header %}
-    {% set attr = { class: 'text-center' }|merge(attr) %}
-
-    {% if data_table.vars.has_header_filters|default(false) %}
-        {% set attr = attr|merge({ class: ('align-top ' ~ attr.class)|trim }) %}
-    {% endif %}
-
-    {% with { attr, input_attr: { class: 'form-check-input mt-0' } } %}
-        {{ parent() }}
-    {% endwith %}
-{% endblock %}
-
-{% block column_checkbox_value %}
-    {% set wrapper_attr = { class: 'w-100 h-100 text-center' }|merge(wrapper_attr|default({})) %}
-
-    <div{{ _self.attributes(wrapper_attr) }}>
-        {% with { input_attr: { class: 'form-check-input' } } %}
-            {{ parent() }}
-        {% endwith %}
-    </div>
-{% endblock %}
-
-{% block column_icon_value -%}
-    {% with { icon_attr: { height: '1em' }|merge(icon_attr) } -%}
-        {{ parent() }}
-    {%- endwith %}
-{%- endblock %}

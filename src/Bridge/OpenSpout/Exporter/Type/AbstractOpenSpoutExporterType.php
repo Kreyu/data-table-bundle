@@ -138,6 +138,11 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         return $style ?? new Style();
     }
 
+    protected function escapeFormulaText(string $value): string
+    {
+        return $value;
+    }
+
     private function createCell(mixed $value, Style $style, array $options): Cell
     {
         $cellValue = $this->getCellValue($value);
@@ -157,7 +162,7 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         $isFormulaText = str_starts_with($cellValue, self::FORMULA_PREFIX);
 
         if ($isFormulaText) {
-            return new StringCell($cellValue, $style);
+            return new StringCell($this->escapeFormulaText($cellValue), $style);
         }
 
         return Cell::fromValue($cellValue, $style);

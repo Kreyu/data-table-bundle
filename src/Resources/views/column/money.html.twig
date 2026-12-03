@@ -1,0 +1,15 @@
+{% extends '@KreyuDataTable/column/number.html.twig' %}
+
+{% block value -%}
+    {% if value is not null and use_intl_formatter %}
+        {% set value = value|format_currency(currency, intl_formatter_options.attrs) %}
+    {% endif %}
+
+    {%- with { use_intl_formatter: false } -%}
+        {{- parent() -}}
+    {%- endwith -%}
+
+    {% if value is not null and not use_intl_formatter %}
+        {{ currency }}
+    {% endif %}
+{%- endblock %}

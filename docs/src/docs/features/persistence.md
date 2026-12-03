@@ -10,8 +10,8 @@ For example, it can be used to persist applied filters or pagination, per user.
 Persistence can be toggled per feature with its own configuration:
 
 - [Saving applied pagination](pagination.md#saving-applied-pagination)
-- [Saving applied sorting](sorting.md#configuring-the-feature-persistence)
-- [Saving applied filters](filtering.md#configuring-the-feature-persistence)
+- [Saving applied sorting](sorting.md#saving-applied-sorting)
+- [Saving applied filters](filtering.md#saving-applied-filters)
 - [Saving applied personalization](personalization.md#saving-applied-personalization)
 
 ## Persistence adapters
@@ -72,7 +72,7 @@ class DatabasePersistenceAdapter implements PersistenceAdapterInterface
 
 <div class="tip custom-block" style="padding-top: 8px;">
 
-Recommended namespace for the column type classes is `App\DataTable\Persistence\`.
+Recommended namespace for the persistence adapter classes is `App\DataTable\Persistence\`.
 
 </div>
 
@@ -95,12 +95,15 @@ services:
 use App\DataTable\Persistence\DatabasePersistenceAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+
 return static function (ContainerConfigurator $configurator) {
     $configurator->services()
         ->set('app.data_table.persistence.database', DatabasePersistenceAdapter::class)
             ->args([service('doctrine.orm.entity_manager')])
             ->abstract()
     ;
+};
 ```
 :::
 
@@ -115,11 +118,10 @@ services:
     arguments:
       $prefix: personalization
     tags:
-      - { name: kreyu_data_table.proxy_query.factory }
+      - { name: kreyu_data_table.persistence.adapter }
 ```
 
 ```php [PHP]
-use App\DataTable\Persistence\DatabasePersistenceAdapter;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $configurator) {
@@ -127,9 +129,14 @@ return static function (ContainerConfigurator $configurator) {
         ->set('app.data_table.personalization.persistence.database')
             ->parent('app.data_table.persistence.database')
             ->arg('$prefix', 'personalization')
+            ->tag('kreyu_data_table.persistence.adapter')
     ;
+};
 ```
 :::
+
+Persistence adapters use the `kreyu_data_table.persistence.adapter` tag, like the bundle's built-in cache adapters.
+Autoconfiguration adds it to every class that implements `PersistenceAdapterInterface`.
 
 The data tables can now be configured to use the new persistence adapter for the personalization feature:
 
@@ -142,13 +149,16 @@ kreyu_data_table:
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()
-        ->personalization()
-            ->persistenceAdapter('app.data_table.personalization.persistence.database')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'personalization' => [
+                'persistence_adapter' => 'app.data_table.personalization.persistence.database',
+            ],
+        ],
+    ]);
 };
 ```
  
@@ -246,7 +256,7 @@ class User implements PersistenceSubjectInterface
 
 ::: tip Persistence "cache tag contains reserved characters" error?
 If your User entity returns email address in `getUserIdentifier()` method, this creates a conflict 
-when using the [cache adapter](#built-in-cache-adapter), because the `@` character cannot be used as a cache key.
+when using the [cache adapter](#built-in-cache-adapter), because the `@` character can't be used in a cache tag.
 
 For more information, see [troubleshooting section](../troubleshooting.md#persistence-cache-tag-contains-reserved-characters-error).
 :::
@@ -277,68 +287,75 @@ class CustomPersistenceSubjectProvider implements PersistenceSubjectProviderInte
 }
 ```
 
-Subject providers must be registered as services and tagged with the `kreyu_data_table.persistence.subject_provider` tag.
-If you're using the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example),
-this is already done for you, thanks to [autoconfiguration](https://symfony.com/doc/current/service_container.html#services-autoconfigure).
+Register the class as a service. No tag is needed.
+The [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example)
+already registers it, with the class name as the service id.
 
-When using the default container configuration, that provider should be ready to use.  
-If not, consider tagging this class as `kreyu_data_table.persistence.subject_provider`:
+### Replacing the default subject provider
+
+A feature with persistence enabled and no `persistence_subject_provider` of its own uses the `PersistenceSubjectProviderInterface` service.
+When Symfony Security is installed, the bundle points that alias at the token storage provider.
+Alias the interface to your provider to use it for every feature:
 
 ::: code-group
 ```yaml [YAML]
 services:
-  app.data_table.persistence.subject_provider.custom:
-    class: App\DataTable\Persistence\CustomPersistenceSubjectProvider
-    tags:
-      - { name: kreyu_data_table.persistence.subject_provider }
+  Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface:
+    alias: App\DataTable\Persistence\CustomPersistenceSubjectProvider
 ```
 
 ```php [PHP]
 use App\DataTable\Persistence\CustomPersistenceSubjectProvider;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $configurator) {
     $configurator->services()
-        ->set('app.data_table.persistence.database', CustomPersistenceSubjectProvider::class)
-            ->tag('kreyu_data_table.persistence.subject_provider')
+        ->alias(PersistenceSubjectProviderInterface::class, CustomPersistenceSubjectProvider::class)
     ;
-}
+};
 ```
 :::
 
-The data tables can now be configured to use the new persistence subject provider for any feature. 
-For example, for personalization feature:
+Your alias wins: the bundle sets its own only when the application doesn't define the interface.
+
+### Using a subject provider for one feature
+
+To use the provider for one feature only, set it in that feature's configuration.
+For example, for the personalization feature:
 
 ::: code-group
 ```yaml [Globally (YAML)]
 kreyu_data_table:
   defaults:
     personalization:
-      persistence_subject_provider: app.data_table.persistence.subject_provider.custom
+      persistence_subject_provider: App\DataTable\Persistence\CustomPersistenceSubjectProvider
 ```
 
 ```php [Globally (PHP)]
-use Symfony\Config\KreyuDataTableConfig;
+use App\DataTable\Persistence\CustomPersistenceSubjectProvider;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()
-        ->personalization()
-            ->persistenceSubjectProvider('app.data_table.persistence.subject_provider.custom')
-    ;
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'personalization' => [
+                'persistence_subject_provider' => CustomPersistenceSubjectProvider::class,
+            ],
+        ],
+    ]);
 };
 ```
 
 ```php [For data table type]
-use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
+use App\DataTable\Persistence\CustomPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
-        #[Autowire(service: 'app.data_table.persistence.subject_provider.custom')]
-        private PersistenceSubjectProviderInterface $persistenceSubjectProvider,
+        private CustomPersistenceSubjectProvider $persistenceSubjectProvider,
     ) {
     }
 
@@ -352,19 +369,17 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 ```php [For specific data table]
+use App\DataTable\Persistence\CustomPersistenceSubjectProvider;
 use App\DataTable\Type\ProductDataTableType;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
-use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ProductController extends AbstractController
 {
     use DataTableFactoryAwareTrait;
     
     public function __construct(
-        #[Autowire(service: 'app.data_table.personalization.persistence.database')]
-        private PersistenceAdapterInterface $persistenceAdapter,
+        private CustomPersistenceSubjectProvider $persistenceSubjectProvider,
     ) {
     }
     
@@ -374,7 +389,7 @@ class ProductController extends AbstractController
             type: ProductDataTableType::class, 
             query: $query,
             options: [
-                'personalization_persistence_adapter' => $this->persistenceAdapter,
+                'personalization_persistence_subject_provider' => $this->persistenceSubjectProvider,
             ],
         );
     }
@@ -384,31 +399,86 @@ class ProductController extends AbstractController
 
 ## Persistence clearers
 
-Persistence data can be cleared using persistence clearers, which are classes that implement [`PersistenceClearerInterface`](#).
-Those classes contain a `clear()` method, which accepts a [persistence subject](#persistence-subjects) as an argument.
+Persistence clearers delete the saved data of a [persistence subject](#persistence-subjects).
+They implement `PersistenceClearerInterface`, which has one method: `clear()`.
 
-Because the bundle has a built-in cache adapter, it also provides a cache persistence clearer:
+Inject `PersistenceClearerInterface` to clear a subject's data.
+It runs every clearer tagged with `kreyu_data_table.persistence.clearer`.
+The bundle tags its cache clearer, so data saved by the [built-in cache adapter](#built-in-cache-adapter) is cleared out of the box.
+To list the tagged clearers, run:
 
 ```bash
-$ bin/console debug:container kreyu_data_table.persistence.clearer.cache
+$ bin/console debug:container --tag=kreyu_data_table.persistence.clearer
 ```
 
-Let's assume, that the user has a "Clear data table persistence" button, somewhere on the "settings" page. 
-Handling this button in controller is very straightforward:
+`clear()` takes a `PersistenceSubjectInterface`. A user that doesn't implement it needs a wrapper with the identifier the [token storage subject provider](#built-in-token-storage-subject-provider) saved the data under, `getUserIdentifier()`.
+For example, to handle a "Clear data table persistence" button on the user's settings page:
 
 ```php
 use App\Entity\User;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
-use Symfony\Component\Routing\Annotation\Route;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectAggregate;
+use Symfony\Component\Routing\Attribute\Route;
 
 class UserController
 {
     #[Route('/users/{id}/clear-persistence')]
     public function clearPersistence(User $user, PersistenceClearerInterface $persistenceClearer)
     {
-        $persistenceClearer->clear($user);
+        $persistenceClearer->clear(new PersistenceSubjectAggregate($user->getUserIdentifier(), $user));
         
         // Flash with success, redirect, etc...
     }
 }
 ```
+
+A user that implements `PersistenceSubjectInterface` goes in as is: `$persistenceClearer->clear($user)`.
+
+### Creating custom clearers
+
+A [custom adapter](#creating-custom-adapters) needs a clearer for its own storage.
+Create a class that implements `PersistenceClearerInterface`:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectInterface;
+
+class DatabasePersistenceClearer implements PersistenceClearerInterface
+{
+    public function clear(PersistenceSubjectInterface $subject): void
+    {
+        // Delete every row saved for $subject->getDataTablePersistenceIdentifier()
+    }
+}
+```
+
+Tag it with `kreyu_data_table.persistence.clearer`.
+Autoconfiguration doesn't add this tag, so add it yourself:
+
+::: code-group
+```yaml [YAML]
+services:
+  App\DataTable\Persistence\DatabasePersistenceClearer:
+    tags:
+      - { name: kreyu_data_table.persistence.clearer }
+```
+
+```php [PHP]
+use App\DataTable\Persistence\DatabasePersistenceClearer;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $configurator) {
+    $configurator->services()
+        ->set(DatabasePersistenceClearer::class)
+            ->tag('kreyu_data_table.persistence.clearer')
+    ;
+};
+```
+:::
+
+`PersistenceClearerInterface` now clears both the cache and the database.
+
+::: warning Don't tag a decorator
+A decorator of `PersistenceClearerInterface` wraps the service that runs the tagged clearers.
+If you tag the decorator too, it calls itself without end.
+:::

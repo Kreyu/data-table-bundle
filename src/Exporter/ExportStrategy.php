@@ -19,20 +19,26 @@ enum ExportStrategy: string
      */
     case INCLUDE_ALL = 'deprecated-include-all';
 
+    private const DEPRECATED_VALUE_PREFIX = 'deprecated-';
+
     public function getLabel(): string
     {
-        return match ($this) {
-            self::INCLUDE_CURRENT_PAGE, self::IncludeCurrentPage => 'Include current page',
-            self::INCLUDE_ALL, self::IncludeAll => 'Include all',
+        return match ($this->getNonDeprecatedCase()) {
+            self::IncludeCurrentPage => 'Include current page',
+            self::IncludeAll => 'Include all',
         };
     }
 
+    /**
+     * @return self::IncludeCurrentPage|self::IncludeAll
+     */
     public function getNonDeprecatedCase(): self
     {
-        return match ($this) {
-            self::INCLUDE_CURRENT_PAGE => self::IncludeCurrentPage,
-            self::INCLUDE_ALL => self::IncludeAll,
-            default => $this,
+        return match ($this->value) {
+            self::IncludeCurrentPage->value,
+            self::DEPRECATED_VALUE_PREFIX.self::IncludeCurrentPage->value,
+                => self::IncludeCurrentPage,
+            self::IncludeAll->value, self::DEPRECATED_VALUE_PREFIX.self::IncludeAll->value => self::IncludeAll,
         };
     }
 }

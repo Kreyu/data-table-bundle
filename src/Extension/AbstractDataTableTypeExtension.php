@@ -15,5 +15,7 @@ abstract class AbstractDataTableTypeExtension implements DataTableTypeExtensionI
 
     public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void {}
 
+    public function buildExportView(DataTableView $view, DataTableInterface $dataTable, array $options): void {}
+
     public function configureOptions(OptionsResolver $resolver): void {}
 }

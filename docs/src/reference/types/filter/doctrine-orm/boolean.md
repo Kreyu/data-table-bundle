@@ -9,13 +9,15 @@ The Doctrine ORM [`BooleanFilterType`](https://github.com/Kreyu/data-table-bundl
 
 ## Options
 
-This column type has no additional options.
+This filter type has no additional options.
 
 ## Inherited options
 
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\ChoiceType',
-    formOptions: `'choices' => ['Yes' => true, 'No' => false], 'choice_translation_domain' => 'KreyuDataTable'`
+    formOptions: `'choices' => ['Yes' => true, 'No' => false], 'choice_translation_domain' => 'KreyuDataTable'`,
+    supportedOperators: '[Operator::Equals, Operator::NotEquals]',
+    activeFilterFormatter: 'a closure that shows the translated Yes or No'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

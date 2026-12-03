@@ -15,6 +15,7 @@ use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableFiltrationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePaginationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePersonalizationEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTablePostExportEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableSortingEvent;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\OutOfBoundsException;
@@ -640,7 +641,14 @@ class DataTable implements DataTableInterface
         $exporter = $this->getExportExporter($data->exporter);
         $filename = $data->filename ?? $this->getName();
 
-        return $exporter->export($dataTable->createExportView(), $filename);
+        $exportFile = $exporter->export($dataTable->createExportView(), $filename);
+
+        $this->dispatch(
+            DataTableEvents::POST_EXPORT,
+            $event = new DataTablePostExportEvent($dataTable, $data, $exportFile),
+        );
+
+        return $event->getExportFile();
     }
 
     public function getItems(): iterable
@@ -902,8 +910,7 @@ class DataTable implements DataTableInterface
 
     public function isDeferred(): bool
     {
-        /** @var bool $async */
-        $async = $this->config->getOption('async', false);
+        $async = $this->config->isAsync();
         $requestFromTurboFrame = $this->isRequestFromTurboFrame();
 
         return $async && !$requestFromTurboFrame;

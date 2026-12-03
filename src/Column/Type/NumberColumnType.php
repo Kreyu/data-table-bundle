@@ -7,7 +7,6 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Translation\Formatter\IntlFormatter;
 
 /**
  * Represents a column with value displayed as a number.
@@ -26,9 +25,11 @@ final class NumberColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/number.html.twig');
+
         $resolver
             ->define('use_intl_formatter')
-            ->default(class_exists(IntlFormatter::class))
+            ->default(true)
             ->allowedTypes('bool')
         ;
 

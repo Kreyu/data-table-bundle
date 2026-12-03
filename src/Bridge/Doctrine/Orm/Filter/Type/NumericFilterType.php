@@ -17,10 +17,10 @@ final class NumericFilterType extends AbstractDoctrineOrmFilterType
             'supported_operators' => [
                 Operator::Equals,
                 Operator::NotEquals,
-                Operator::Contains,
-                Operator::NotContains,
-                Operator::StartsWith,
-                Operator::EndsWith,
+                Operator::GreaterThan,
+                Operator::GreaterThanEquals,
+                Operator::LessThan,
+                Operator::LessThanEquals,
             ],
         ]);
     }

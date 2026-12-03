@@ -15,7 +15,7 @@ The [`LinkColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/
 use Kreyu\Bundle\DataTableBundle\Column\Type\LinkColumnType;
 
 $builder->addColumn('show', LinkColumnType::class, [
-    'attr' => [
+    'value_attr' => [
         // note that this "false" should be string, not a boolean
         'data-turbo-prefetch' => 'false',
     ],
@@ -62,8 +62,8 @@ $builder
 
 ### `target`
 
-- **type**: `string` or `callable`
-- **default**: `'_self'`
+- **type**: `null`, `string` or `callable`
+- **default**: `null`, the link renders without a `target` attribute
 
 Sets the value that will be used as a [target attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target). 
 Similar to [`href`](#href) option, you can pass a callable that receives three arguments.

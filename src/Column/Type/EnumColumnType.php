@@ -24,6 +24,7 @@ final class EnumColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/enum.html.twig');
         $resolver->setDefault('formatter', $this->format(...));
     }
 

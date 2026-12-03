@@ -92,6 +92,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 ```php
 use App\DataTable\Type\ProductDataTableType;
+use App\Repository\ProductRepository;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 

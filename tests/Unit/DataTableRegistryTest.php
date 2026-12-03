@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableRegistry;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Extension\SimpleDataTableTypeBarExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Extension\SimpleDataTableTypeBazExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Query\BarProxyQueryFactory;
@@ -19,9 +20,11 @@ use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Type\RecursiveDataTabl
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Type\RecursiveDataTableTypeFoo;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Type\SimpleDataTableType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Type\SimpleSubDataTableType;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class DataTableRegistryTest extends TestCase
 {
@@ -125,16 +128,86 @@ class DataTableRegistryTest extends TestCase
         $this->assertSame($proxyQueryFactories, $registry->getProxyQueryFactories());
     }
 
-    public function testCreatingRegistryWithInvalidType()
+    public function testGetTypeWithInvalidType()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(types: [new \stdClass()]);
+
+        $registry = new DataTableRegistry(
+            types: new ServiceLocator([SimpleDataTableType::class => static fn (): object => new \stdClass()]),
+            typeExtensions: [],
+            proxyQueryFactories: [],
+            resolvedTypeFactory: new ResolvedDataTableTypeFactory(),
+        );
+
+        $registry->getType(SimpleDataTableType::class);
     }
 
-    public function testCreatingRegistryWithInvalidTypeExtension()
+    public function testGetTypeWithInvalidTypeExtension()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(typeExtensions: [new \stdClass()]);
+
+        $registry = new DataTableRegistry(
+            types: TypeRegistryArguments::createTypes([new DataTableType(), new SimpleDataTableType()]),
+            typeExtensions: [SimpleDataTableType::class => [new \stdClass()]],
+            proxyQueryFactories: [],
+            resolvedTypeFactory: new ResolvedDataTableTypeFactory(),
+        );
+
+        $registry->getType(SimpleDataTableType::class);
+    }
+
+    public function testTypeIsNotCreatedUntilRequested()
+    {
+        $createdTypes = new \ArrayObject();
+
+        $registry = new DataTableRegistry(
+            types: new ServiceLocator([
+                DataTableType::class => fn (): object => $this->recordCreatedType($createdTypes, new DataTableType()),
+                SimpleDataTableType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleDataTableType(),
+                ),
+                SimpleSubDataTableType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleSubDataTableType(),
+                ),
+            ]),
+            typeExtensions: [],
+            proxyQueryFactories: [],
+            resolvedTypeFactory: new ResolvedDataTableTypeFactory(),
+        );
+
+        $this->assertTrue($registry->hasType(SimpleSubDataTableType::class));
+        $this->assertSame([], $createdTypes->getArrayCopy());
+
+        $registry->getType(SimpleDataTableType::class);
+
+        $this->assertSame([SimpleDataTableType::class, DataTableType::class], $createdTypes->getArrayCopy());
+    }
+
+    public function testDecoratedTypeKeepsItsTypeExtensions()
+    {
+        $typeExtensions = [
+            new SimpleDataTableTypeBarExtension(),
+            new SimpleDataTableTypeBazExtension(),
+        ];
+
+        $decoratingType = new class extends AbstractDataTableType {};
+
+        $registry = new DataTableRegistry(
+            types: new ServiceLocator([
+                DataTableType::class => static fn (): object => new DataTableType(),
+                SimpleDataTableType::class => static fn (): object => $decoratingType,
+            ]),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
+            proxyQueryFactories: [],
+            resolvedTypeFactory: new ResolvedDataTableTypeFactory(),
+        );
+
+        $resolvedType = $registry->getType(SimpleDataTableType::class);
+
+        $this->assertSame($decoratingType, $resolvedType->getInnerType());
+        $this->assertSame($typeExtensions, $resolvedType->getTypeExtensions());
     }
 
     public function testCreatingRegistryWithInvalidProxyQueryFactory()
@@ -160,10 +233,20 @@ class DataTableRegistryTest extends TestCase
         ];
 
         return new DataTableRegistry(
-            types: $types === [] ? $defaultTypes : $types,
-            typeExtensions: $typeExtensions,
+            types: TypeRegistryArguments::createTypes($types === [] ? $defaultTypes : $types),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
             proxyQueryFactories: $proxyQueryFactories,
             resolvedTypeFactory: new ResolvedDataTableTypeFactory(),
         );
+    }
+
+    /**
+     * @param \ArrayObject<int, class-string> $createdTypes
+     */
+    private function recordCreatedType(\ArrayObject $createdTypes, object $type): object
+    {
+        $createdTypes[] = $type::class;
+
+        return $type;
     }
 }

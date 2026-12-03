@@ -18,4 +18,4 @@ the enum will be translated. Otherwise, the enum name will be displayed.
 
 ## Inherited options
 
-<ColumnTypeOptions excludedOptions="['formatter']"/>
+<ColumnTypeOptions :excludedOptions="['formatter']"/>

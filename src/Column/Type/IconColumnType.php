@@ -31,6 +31,8 @@ final class IconColumnType extends AbstractColumnType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
+        $resolver->setDefault('template', '@KreyuDataTable/column/icon.html.twig');
+
         $resolver
             ->define('icon')
             ->required()

@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit;
 use Kreyu\Bundle\DataTableBundle\DataTableFactory;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistry;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\CustomQuery;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Query\CustomProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\DataTable\Query\CustomProxyQueryFactory;
@@ -112,13 +113,13 @@ class DataTableFactoryTest extends TestCase
     private function createFactory(array $proxyQueryFactories = []): DataTableFactory
     {
         $registry = new DataTableRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new DataTableType(),
                 new SimpleDataTableType(),
                 new ConfigurableDataTableType(),
                 new DefaultQueryDataTableType(),
                 new DefaultQuerySubDataTableType(),
-            ],
+            ]),
             typeExtensions: [],
             proxyQueryFactories: $proxyQueryFactories,
             resolvedTypeFactory: new ResolvedDataTableTypeFactory(),

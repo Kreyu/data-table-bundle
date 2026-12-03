@@ -28,23 +28,17 @@ class FiltrationData implements \ArrayAccess
 
     /**
      * Creates a new instance of filtration data from an array.
-     * The array keys are the filter names, and values can be either:.
+     * The array keys are the filter names, and values can be either:
      *
      * - an instance of {@see FilterData}
-     * - an array of filter data
+     * - an array with a "value" key and an optional "operator" key, read as filter data
+     * - any other value, such as a scalar, a list or a range, used as the filter value
      *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        return new self(array_map(
-            static fn (mixed $value): FilterData => (
-                $value instanceof FilterData
-                    ? $value
-                    : FilterData::fromArray(['value' => $value])
-            ),
-            $data,
-        ));
+        return new self(array_map(self::createFilterData(...), $data));
     }
 
     public static function fromDataTable(DataTableInterface $dataTable): self
@@ -193,5 +187,25 @@ class FiltrationData implements \ArrayAccess
     public function offsetUnset(mixed $offset): void
     {
         $this->removeFilter($offset);
+    }
+
+    private static function createFilterData(mixed $value): FilterData
+    {
+        if ($value instanceof FilterData) {
+            return $value;
+        }
+
+        if (!is_array($value)) {
+            return new FilterData($value);
+        }
+
+        $hasValueKey = array_key_exists('value', $value);
+
+        if (!$hasValueKey) {
+            return new FilterData($value);
+        }
+
+        /** @var array<string, mixed> $value */
+        return FilterData::fromArray($value);
     }
 }

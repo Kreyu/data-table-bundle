@@ -17,10 +17,12 @@ use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\IWriter;
+use PhpOffice\PhpSpreadsheet\Writer\Pdf;
 
 abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 {
     private const FORMULA_PREFIX = '=';
+    private const PDF_EXTENSION = 'pdf';
 
     abstract protected function getWriter(Spreadsheet $spreadsheet, array $options): IWriter;
 
@@ -45,7 +47,7 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 
         $writer->save($tempnam = $this->getTempnam($options));
 
-        $extension = mb_strtolower((new \ReflectionClass($writer))->getShortName());
+        $extension = $this->getExtension($writer);
 
         return new ExportFile($tempnam, "{$filename}.{$extension}");
     }
@@ -92,9 +94,7 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
      */
     protected function appendRow(Worksheet $worksheet, array $data, bool $writeFormulas = false): void
     {
-        $row = $worksheet->getHighestRow();
-
-        $worksheet->insertNewRowBefore($row);
+        $row = $this->getNextRow($worksheet);
 
         $index = 0;
 
@@ -106,7 +106,11 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
             $isFormulaText = $this->isFormulaText($cellValue);
 
             if (!$writeFormulas && $isFormulaText) {
-                $worksheet->setCellValueExplicit($coordinate, (string) $cellValue, DataType::TYPE_STRING);
+                $worksheet->setCellValueExplicit(
+                    $coordinate,
+                    $this->escapeFormulaText((string) $cellValue),
+                    DataType::TYPE_STRING,
+                );
 
                 continue;
             }
@@ -115,9 +119,35 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
         }
     }
 
+    protected function escapeFormulaText(string $value): string
+    {
+        return $value;
+    }
+
     public function getParent(): ?string
     {
         return PhpSpreadsheetExporterType::class;
+    }
+
+    private function getExtension(IWriter $writer): string
+    {
+        if ($writer instanceof Pdf) {
+            return self::PDF_EXTENSION;
+        }
+
+        return mb_strtolower((new \ReflectionClass($writer))->getShortName());
+    }
+
+    private function getNextRow(Worksheet $worksheet): int
+    {
+        $row = $worksheet->getHighestDataRow();
+        $isRowWritten = $worksheet->cellExists([1, $row]);
+
+        if ($isRowWritten) {
+            return $row + 1;
+        }
+
+        return $row;
     }
 
     private function isFormulaText(mixed $value): bool

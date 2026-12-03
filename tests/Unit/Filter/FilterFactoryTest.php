@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\ConfigurableFilterType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\SimpleFilterType;
 use PHPUnit\Framework\TestCase;
@@ -61,11 +62,11 @@ class FilterFactoryTest extends TestCase
     private function createFactory(): FilterFactory
     {
         $registry = new FilterRegistry(
-            types: [
+            types: TypeRegistryArguments::createTypes([
                 new FilterType(),
                 new SimpleFilterType(),
                 new ConfigurableFilterType(),
-            ],
+            ]),
             typeExtensions: [],
             resolvedTypeFactory: new ResolvedFilterTypeFactory(),
         );

@@ -2,18 +2,26 @@
 
 declare(strict_types=1);
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolver;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableFactory;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistry;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistryInterface;
 use Kreyu\Bundle\DataTableBundle\Maker\MakeDataTable;
 use Kreyu\Bundle\DataTableBundle\Persistence\CachePersistenceClearer;
+use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
+use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactoryInterface;
@@ -43,8 +51,8 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.registry', DataTableRegistry::class)
         ->args([
-            tagged_iterator('kreyu_data_table.type'),
-            tagged_iterator('kreyu_data_table.type_extension'),
+            abstract_arg('Data table types, provided by RegisterTypesPass'),
+            abstract_arg('Data table type extensions, provided by RegisterTypesPass'),
             tagged_iterator('kreyu_data_table.proxy_query.factory'),
             service('kreyu_data_table.resolved_type_factory'),
         ])
@@ -73,6 +81,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.request_handler.http_foundation', HttpFoundationRequestHandler::class)
+        ->alias(RequestHandlerInterface::class, 'kreyu_data_table.request_handler.http_foundation')
     ;
 
     $services
@@ -81,7 +90,27 @@ return static function (ContainerConfigurator $configurator) {
     ;
 
     $services
+        ->set('kreyu_data_table.doctrine_orm.paginator_factory', PaginatorFactory::class)
+        ->alias(PaginatorFactoryInterface::class, 'kreyu_data_table.doctrine_orm.paginator_factory')
+    ;
+
+    $services
+        ->set('kreyu_data_table.doctrine_orm.alias_resolver', AliasResolver::class)
+        ->alias(AliasResolverInterface::class, 'kreyu_data_table.doctrine_orm.alias_resolver')
+    ;
+
+    $services
+        ->set('kreyu_data_table.doctrine_orm.result_set_factory', DoctrineOrmResultSetFactory::class)
+        ->alias(DoctrineOrmResultSetFactoryInterface::class, 'kreyu_data_table.doctrine_orm.result_set_factory')
+    ;
+
+    $services
         ->set('kreyu_data_table.proxy_query.factory.doctrine_orm', DoctrineOrmProxyQueryFactory::class)
+        ->args([
+            service(PaginatorFactoryInterface::class),
+            service(AliasResolverInterface::class),
+            service(DoctrineOrmResultSetFactoryInterface::class),
+        ])
         ->tag('kreyu_data_table.proxy_query.factory')
     ;
 
@@ -89,7 +118,12 @@ return static function (ContainerConfigurator $configurator) {
         ->set('kreyu_data_table.persistence.clearer.cache', CachePersistenceClearer::class)
         ->tag('kreyu_data_table.persistence.clearer')
         ->args([service('kreyu_data_table.persistence.cache.default')])
-        ->alias(PersistenceClearerInterface::class, 'kreyu_data_table.persistence.clearer.cache')
+    ;
+
+    $services
+        ->set('kreyu_data_table.persistence.clearer.chain', ChainPersistenceClearer::class)
+        ->args([tagged_iterator('kreyu_data_table.persistence.clearer')])
+        ->alias(PersistenceClearerInterface::class, 'kreyu_data_table.persistence.clearer.chain')
     ;
 
     $services

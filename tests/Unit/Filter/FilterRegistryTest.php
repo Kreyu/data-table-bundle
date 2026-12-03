@@ -8,9 +8,11 @@ use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\AbstractFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Extension\SimpleFilterTypeBarExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Extension\SimpleFilterTypeFooExtension;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\FilterTypeWithSameParentType;
@@ -20,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\RecursiveFilterTypeF
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\SimpleFilterType;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Filter\Type\SimpleSubFilterType;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 class FilterRegistryTest extends TestCase
 {
@@ -111,16 +114,82 @@ class FilterRegistryTest extends TestCase
         $this->assertFalse($this->createRegistry()->hasType(CallbackFilterType::class));
     }
 
-    public function testCreatingRegistryWithInvalidType()
+    public function testGetTypeWithInvalidType()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(types: [new \stdClass()]);
+
+        $registry = new FilterRegistry(
+            types: new ServiceLocator([SimpleFilterType::class => static fn (): object => new \stdClass()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        $registry->getType(SimpleFilterType::class);
     }
 
-    public function testCreatingRegistryWithInvalidTypeExtension()
+    public function testGetTypeWithInvalidTypeExtension()
     {
         $this->expectException(UnexpectedTypeException::class);
-        $this->createRegistry(typeExtensions: [new \stdClass()]);
+
+        $registry = new FilterRegistry(
+            types: TypeRegistryArguments::createTypes([new FilterType(), new SimpleFilterType()]),
+            typeExtensions: [SimpleFilterType::class => [new \stdClass()]],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        $registry->getType(SimpleFilterType::class);
+    }
+
+    public function testTypeIsNotCreatedUntilRequested()
+    {
+        $createdTypes = new \ArrayObject();
+
+        $registry = new FilterRegistry(
+            types: new ServiceLocator([
+                FilterType::class => fn (): object => $this->recordCreatedType($createdTypes, new FilterType()),
+                SimpleFilterType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleFilterType(),
+                ),
+                SimpleSubFilterType::class => fn (): object => $this->recordCreatedType(
+                    $createdTypes,
+                    new SimpleSubFilterType(),
+                ),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        $this->assertTrue($registry->hasType(SimpleSubFilterType::class));
+        $this->assertSame([], $createdTypes->getArrayCopy());
+
+        $registry->getType(SimpleFilterType::class);
+
+        $this->assertSame([SimpleFilterType::class, FilterType::class], $createdTypes->getArrayCopy());
+    }
+
+    public function testDecoratedTypeKeepsItsTypeExtensions()
+    {
+        $typeExtensions = [
+            new SimpleFilterTypeFooExtension(),
+            new SimpleFilterTypeBarExtension(),
+        ];
+
+        $decoratingType = new class extends AbstractFilterType {};
+
+        $registry = new FilterRegistry(
+            types: new ServiceLocator([
+                FilterType::class => static fn (): object => new FilterType(),
+                SimpleFilterType::class => static fn (): object => $decoratingType,
+            ]),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        $resolvedType = $registry->getType(SimpleFilterType::class);
+
+        $this->assertSame($decoratingType, $resolvedType->getInnerType());
+        $this->assertSame($typeExtensions, $resolvedType->getTypeExtensions());
     }
 
     /**
@@ -136,9 +205,19 @@ class FilterRegistryTest extends TestCase
         ];
 
         return new FilterRegistry(
-            types: $types === [] ? $defaultTypes : $types,
-            typeExtensions: $typeExtensions,
+            types: TypeRegistryArguments::createTypes($types === [] ? $defaultTypes : $types),
+            typeExtensions: TypeRegistryArguments::createTypeExtensions($typeExtensions),
             resolvedTypeFactory: new ResolvedFilterTypeFactory(),
         );
+    }
+
+    /**
+     * @param \ArrayObject<int, class-string> $createdTypes
+     */
+    private function recordCreatedType(\ArrayObject $createdTypes, object $type): object
+    {
+        $createdTypes[] = $type::class;
+
+        return $type;
     }
 }

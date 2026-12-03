@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -65,7 +66,8 @@ final class ColumnType implements ColumnTypeInterface
             'column' => $view,
             'row' => $headerRowView,
             'data_table' => $dataTableView,
-            'block_prefixes' => $this->getColumnBlockPrefixes($column, $options),
+            'block_prefixes' => $this->getColumnBlockPrefixes($column),
+            'template' => $options['template'],
             'label' => $options['label'] ?? StringUtil::camelToSentence($column->getName()),
             'translation_domain' =>
                 $options['header_translation_domain'] ?? $dataTableView->vars['translation_domain'] ?? null,
@@ -124,7 +126,8 @@ final class ColumnType implements ColumnTypeInterface
             'column' => $view,
             'row' => $valueRowView,
             'data_table' => $dataTableView,
-            'block_prefixes' => $this->getColumnBlockPrefixes($column, $options),
+            'block_prefixes' => $this->getColumnBlockPrefixes($column),
+            'template' => $options['template'],
             'data' => $data,
             'value' => $value,
             'translatable' => $translatable,
@@ -210,6 +213,7 @@ final class ColumnType implements ColumnTypeInterface
             ->define('header_translation_domain')
             ->default(null)
             ->allowedTypes('null', 'bool', 'string')
+            ->allowedValues(self::isNotTrue(...))
             ->info('Translation domain used to translate the column header - set to false to disable translation.')
         ;
 
@@ -217,6 +221,7 @@ final class ColumnType implements ColumnTypeInterface
             ->define('header_translation_parameters')
             ->default([])
             ->allowedTypes('null', 'array')
+            ->normalize(static fn (Options $options, ?array $value): array => $value ?? [])
             ->info('Translation parameters used to translate the column header.')
         ;
 
@@ -231,7 +236,8 @@ final class ColumnType implements ColumnTypeInterface
             ->define('value_translation_domain')
             ->default(false)
             ->allowedTypes('null', 'bool', 'string')
-            ->info('Translation parameters used to translate the column value - set to false to disable translation.')
+            ->allowedValues(self::isNotTrue(...))
+            ->info('Translation domain used to translate the column value - set to false to disable translation.')
         ;
 
         $resolver
@@ -242,10 +248,10 @@ final class ColumnType implements ColumnTypeInterface
         ;
 
         $resolver
-            ->define('block_prefix')
-            ->default(null)
-            ->allowedTypes('null', 'string')
-            ->info('Defines custom block prefix to use when rendering the column.')
+            ->define('template')
+            ->default('@KreyuDataTable/column/column.html.twig')
+            ->allowedTypes('string')
+            ->info('Twig template whose "value" and "header" blocks render the column.')
         ;
 
         $resolver
@@ -372,6 +378,11 @@ final class ColumnType implements ColumnTypeInterface
     public function getParent(): ?string
     {
         return null;
+    }
+
+    public static function isNotTrue(mixed $value): bool
+    {
+        return $value !== true;
     }
 
     /**
@@ -576,11 +587,9 @@ final class ColumnType implements ColumnTypeInterface
     }
 
     /**
-     * @param array<array-key, mixed> $options
-     *
      * @return array<string>
      */
-    private function getColumnBlockPrefixes(ColumnInterface $column, array $options): array
+    private function getColumnBlockPrefixes(ColumnInterface $column): array
     {
         $type = $column->getConfig()->getType();
 
@@ -593,13 +602,6 @@ final class ColumnType implements ColumnTypeInterface
         while ($parentType !== null) {
             $blockPrefixes[] = $parentType->getBlockPrefix();
             $parentType = $parentType->getParent();
-        }
-
-        /** @var string $blockPrefix */
-        $blockPrefix = $options['block_prefix'] ?? '';
-
-        if ($blockPrefix !== '') {
-            array_unshift($blockPrefixes, $blockPrefix);
         }
 
         return array_unique($blockPrefixes);

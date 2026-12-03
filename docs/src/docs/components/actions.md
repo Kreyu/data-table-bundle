@@ -82,14 +82,14 @@ For reference, see [available action types](../../reference/types/action.md).
 
 ## Creating action types
 
-If built-in action types are not enough, you can create your own. In following chapters, we'll be creating an action that opens a modal. 
+If built-in action types are not enough, you can create your own. In the following sections, you'll create an action that opens a [Bootstrap offcanvas](https://getbootstrap.com/docs/5.3/components/offcanvas/) panel.
 
 Action types are classes that implement [ActionTypeInterface](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ActionTypeInterface.php), although, it is recommended to extend from the [AbstractActionType](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/AbstractActionType.php) class:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 
-class ModalActionType extends AbstractActionType
+class OffcanvasActionType extends AbstractActionType
 {
 }
 ```
@@ -102,14 +102,14 @@ Recommended namespace for the action type classes is `App\DataTable\Action\Type\
 
 ### Action type inheritance
 
-Because our modal action fundamentally renders as a button, let's base it off the built-in [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php).
+Because our offcanvas action fundamentally renders as a button, let's base it off the built-in [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php).
 Provide the fully-qualified class name of the parent type in the `getParent()` method:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 
-class ModalActionType extends AbstractActionType
+class OffcanvasActionType extends AbstractActionType
 {
     public function getParent(): ?string
     {
@@ -126,35 +126,42 @@ This is the type that defines all the basic options, such as `attr`, `label`, et
 
 ### Rendering the action type
 
-Because our modal action is based off the built-in [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php),
-it will be rendered as a button without any additional configuration. However, in our case, we want to add the modal itself.
+Because our offcanvas action is based off the built-in [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php),
+it will be rendered as a button without any additional configuration. However, in our case, we want to add the offcanvas panel itself.
 
-First, create a custom theme for the data table, and create a `action_modal_value` block:
+First, create a custom theme for the data table, and create an `action_offcanvas_control` block:
 
 ```twig
 {# templates/data_table/theme.html.twig #}
 
-{% block action_modal_value %}
-    <button class="btn btn-primary" data-bs-toggle="modal", data-bs-target="#action-modal-{{ name }}">
+{% block action_offcanvas_control %}
+    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#{{ identifier }}--offcanvas">
         {{ label }}
     </button>
-    
-    <div class="modal fade" id="#action-modal-{{ name }}">
-        {# Bootstrap modal contents... #}
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="{{ identifier }}--offcanvas">
+        <div class="offcanvas-body">
+        </div>
     </div>
 {% endblock %}
 ```
+
+The `identifier` variable is unique for each row, so every row action gets its own panel.
 
 The block naming follows a set of rules:
 
 - for actions, it always starts with `action_` prefix;
 - next comes the block prefix of the action type;
-- last part is always the `_value` suffix;
+- last part is always the `_control` suffix;
 
 If you take a look at the [`AbstractActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/AbstractActionType.php),
 you'll see that `getBlockPrefix()` returns snake cased short name of the type class, without the `ActionType` suffix.
 
-In our case, because the type class is named `ModalActionType`, the default block prefix equals `modal`. Simple as that.
+In our case, because the type class is named `OffcanvasActionType`, the default block prefix equals `offcanvas`. Simple as that.
+
+::: warning
+Pick a block prefix that no built-in type uses. A type named `ModalActionType` gets the prefix `modal`, so its `action_modal_control` block replaces the one of the built-in [`ModalActionType`](../../reference/types/action/modal.md) in every data table that uses your theme.
+:::
 
 Now, the custom theme should be added to the bundle configuration:
 
@@ -169,34 +176,38 @@ kreyu_data_table:
 ```
 
 ```php [PHP]
-use Symfony\Config\KreyuDataTableConfig;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-return static function (KreyuDataTableConfig $config) {
-    $config->defaults()->themes([
-        // ...
-        'data_table/theme.html.twig',
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'themes' => [
+                // ...
+                'data_table/theme.html.twig',
+            ],
+        ],
     ]);
 };
 ```
 
 :::
 
-If the `action_modal_value` block wasn't defined in any of the configured themes, the bundle will render block of the parent type.
-In our example, because we set [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php) as a parent, a `action_button_value` block will be rendered.
+If no configured theme defines the `action_offcanvas_control` block, the bundle renders the block of the parent type.
+Here the parent is [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php), so the action renders the `action_button_control` block: a plain button without the panel.
 
 ### Adding configuration options
 
 Action type options allow to configure the behavior of the action types.
 The options are defined in the `configureOptions()` method, using the [OptionsResolver component](https://symfony.com/doc/current/components/options_resolver.html).
 
-Imagine, that you want to provide a template to render as the action modal contents.
+Imagine, that you want to provide a template to render as the offcanvas panel contents.
 The template could be provided by a custom `template_path` and `template_vars` options:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-class ModalActionType extends AbstractActionType
+class OffcanvasActionType extends AbstractActionType
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -224,7 +235,7 @@ class UserDataTableType extends AbstractDataTableType
     {
         $builder
             // ...
-            ->addRowAction('details', ModalActionType::class, [
+            ->addRowAction('details', OffcanvasActionType::class, [
                 'template_path' => 'user/details.html.twig',
             ])
         ;
@@ -238,11 +249,11 @@ Now, the `template_path` and `template_vars` options are defined, but are not ut
 In our case, we'll pass the options to the view, and use them to render the template itself:
 
 ```php
-use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 
-class ModalActionType extends ButtonActionType
+class OffcanvasActionType extends AbstractActionType
 {
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
@@ -257,16 +268,14 @@ Now we can update the template of the type class to use the newly added variable
 ```twig
 {# templates/data_table/theme.html.twig #}
 
-{% block action_modal_value %}
-    <button class="btn btn-primary" data-bs-toggle="modal", data-bs-target="#action-modal-{{ name }}">
+{% block action_offcanvas_control %}
+    <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#{{ identifier }}--offcanvas">
         {{ label }}
     </button>
-    
-    <div class="modal fade" id="action-modal-{{ name }}">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                {{ include(template_path, template_vars) }} // [!code ++]
-            </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="{{ identifier }}--offcanvas">
+        <div class="offcanvas-body">
+            {{ include(template_path, template_vars) }} // [!code ++]
         </div>
     </div>
 {% endblock %}
@@ -280,12 +289,12 @@ If the action type is used for a row action, the `ActionView` parent will be an 
 which can be used to retrieve a data of the row. This can be used in combination with accepting the `callable` options:
 
 ```php
-use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView; // [!code ++] 
 
-class ModalActionType extends ButtonActionType
+class OffcanvasActionType extends AbstractActionType
 {
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
@@ -322,7 +331,7 @@ class ModalActionType extends ButtonActionType
 }
 ```
 
-Now, you can use the `callable` options when defining the modal row action: 
+Now, you can use the `callable` options when defining the offcanvas row action:
 
 ```php
 class UserDataTableType extends AbstractDataTableType
@@ -331,7 +340,7 @@ class UserDataTableType extends AbstractDataTableType
     {
         $builder
             // ...
-            ->addRowAction('details', ModalActionType::class, [
+            ->addRowAction('details', OffcanvasActionType::class, [
                 'template_path' => 'user/details.html.twig',
                 'template_vars' => function (User $user) { // [!code ++]
                     return [ // [!code ++]
@@ -353,13 +362,15 @@ Action type extensions are classes that implement [`ActionTypeExtensionInterface
 However, it's better to extend from the [`AbstractActionTypeExtension`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Extension/AbstractActionTypeExtension.php):
 
 ```php
+use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
+use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\Extension\AbstractActionTypeExtension;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class TooltipActionTypeExtension extends AbstractActionTypeExtension
 {
-    public function buildValueView(ActionValueView $view, ActionInterface $column, array $options): void
+    public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         if (!$options['tooltip']) {
             return;
@@ -408,7 +419,7 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 ]);
 ```
 
-**Works in every theme.** The base and daisyUI themes open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
+**Works in every theme.** The base, Tailwind and daisyUI themes open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
 
 To configure the confirmation modal, pass the array as the `confirmation` option:
 
@@ -425,13 +436,13 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 ]);
 ```
 
-For reference, see details about the [`confirmation`](#) option.
+For reference, see details about the [`confirmation`](../../reference/types/action/action.md#confirmation) option.
 
 Form actions send a CSRF token once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
 ## Conditionally rendering the action
 
-Action visibility can be configured using its [`visible`](#) option:
+Action visibility can be configured using its [`visible`](../../reference/types/action/action.md#visible) option:
 
 ```php
 $builder->addRowAction('remove', ButtonActionType::class, [
@@ -477,8 +488,8 @@ $builder->setAutoAddingBatchCheckboxColumn(false);
 By default, the checkbox column type will add the `id` parameter to the batch actions.
 For example, checking rows with ID 1, 2 will result in:
 
-- every batch action's `href` parameter appended with `id[]=1&id[]=2`
-- every batch action's `data-id` parameter set to `[1,2]`
+- every batch action's `href` attribute gets `id[]=1&id[]=2` in its query string
+- every batch action's `data-id` attribute is set to `["1","2"]`, a JSON array of strings
 
 The parameter name can be changed by providing the `identifier_name` option:
 
@@ -492,11 +503,13 @@ $builder->addColumn('__batch', CheckboxColumnType::class, [
 
 Using the above configuration, checking rows with ID 1, 2 will result in:
 
-- every batch action's `href` parameter appended with `product_id[]=1&product_id[]=2`
-- every batch action's `data-product-id` parameter set to `[1,2]`
+- every batch action's `href` attribute gets `product_id[]=1&product_id[]=2` in its query string
+- every batch action's `data-product-id` attribute is set to `["1","2"]`
 
-If the action has no `href` parameter, the query parameters will not be appended.
-The data parameters are not used internally and can be used for custom scripts.
+The data attribute name replaces underscores in the identifier name with hyphens.
+
+An action without an `href` attribute, such as a form action, gets no query parameters and no `href`.
+The bundle doesn't read the data attributes. Use them in your own scripts.
 
 If `FormActionType` is used, the scripts will append hidden inputs with selected values, for example:
 
@@ -565,11 +578,11 @@ And having a data set which consists of two rows:
 
 Checking the first row's product and second row's category will result in:
 
-- every batch action's `href` parameter appended with `product_id[]=1&category_id[]=4`
-- every batch action's `data-product-id` parameter set to `[1]` and `data-category-id` set to `[4]`
+- every batch action's `href` attribute gets `product_id[]=1&category_id[]=4` in its query string
+- every batch action's `data-product-id` attribute is set to `["1"]` and `data-category-id` to `["4"]`
 
-If the action has no `href` parameter, the query parameters will not be appended.
-The data parameters are not used internally and can be used for custom scripts.
+An action without an `href` attribute, such as a form action, gets no query parameters and no `href`.
+The bundle doesn't read the data attributes. Use them in your own scripts.
 
 If `FormActionType` is used, the scripts will append hidden inputs with selected values, for example:
 
@@ -596,7 +609,7 @@ $builder
                 'href' => function (Post $post) {
                     return $this->urlGenerator->generate('post_delete', [
                         'id' => $post->getId(),
-                    ]),
+                    ]);
                 },
             ]),
         ],
@@ -614,7 +627,7 @@ $builder
 You can define an action to open a modal with contents loaded from given URL.
 For example, let's define a modal that displays a post details.
 
-**The base and daisyUI themes open a native `<dialog>`; Bootstrap 5 and Tabler open a Bootstrap modal.** Both need the `dialog` Stimulus controller — [enable it](../installation.md#enable-the-stimulus-controllers).
+**The base, Tailwind and daisyUI themes open a native `<dialog>`; Bootstrap 5 and Tabler open a Bootstrap modal.** Both need the `dialog` Stimulus controller — [enable it](../installation.md#enable-the-stimulus-controllers).
 
 ::: warning
 The `bootstrap-modal` controller is deprecated. Enable `dialog` instead.
@@ -657,7 +670,7 @@ public function details(Post $post): Response
 
 The response replaces the modal contents as is. What to render depends on the theme.
 
-**Base, daisyUI** → just the body content:
+**Base, Tailwind, daisyUI** → just the body content:
 
 ```twig
 {# templates/posts/details_modal.html.twig #}
@@ -699,7 +712,7 @@ $builder->addRowAction('delete', FormActionType::class, [
 ]);
 ```
 
-When using built-in themes, the action will be rendered with a `btn-danger` class.
+With the Bootstrap 5 and Tabler themes, the action gets the `btn-danger` class.
 
 There are no limitations on the variant name, you can use any string you like, as long as the theme can support it.
 
@@ -732,20 +745,22 @@ $builder->addRowAction('toggle', FormActionType::class, [
 
 ### Variants in built-in themes
 
-Link based action [`LinkActionType`](../../reference/types/action/link.md) supports following variants:
+The tables below list the Bootstrap 5 and Tabler classes.
+
+Link-based actions, [`LinkActionType`](../../reference/types/action/link.md) and [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md), support the following variants:
 
 | Variant               | Class                   |
 |-----------------------|-------------------------|
-| `destructive`         | `btn-danger`            |
-| `danger`              | `btn-danger`            |
-| `primary`             | `btn-primary`           |
-| `secondary`           | `btn-secondary`         |
-| `success`             | `btn-success`           |
-| `info`                | `btn-info`              |
-| `warning`             | `btn-warning`           |
-| `light`               | `btn-light`             |
-| `dark`                | `btn-dark`              |
-| `emphasis`            | `btn-body-emphasis`     |
+| `destructive`         | `link-danger`           |
+| `danger`              | `link-danger`           |
+| `primary`             | `link-primary`          |
+| `secondary`           | `link-secondary`        |
+| `success`             | `link-success`          |
+| `info`                | `link-info`             |
+| `warning`             | `link-warning`          |
+| `light`               | `link-light`            |
+| `dark`                | `link-dark`             |
+| `emphasis`            | `link-body-emphasis`    |
 
 Button-based actions, such as:
 
@@ -753,7 +768,6 @@ Button-based actions, such as:
 - [`FormActionType`](../../reference/types/action/form.md)
 - [`ModalActionType`](../../reference/types/action/modal.md)
 - [`DropdownActionType`](../../reference/types/action/dropdown.md)
-- [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md)
 
 ...support following variants:
 
@@ -799,7 +813,7 @@ There are multiple ways to support the variants, however, this is how built-in t
     }) %}
     
     {# ... #}
-{%- block action_button_control %}
+{%- endblock %}
 ```
 
 The built-in themes allow for maximum flexibility, which you may not need in your custom theme.
@@ -810,11 +824,11 @@ Assuming you're using the Bootstrap 5 theme, and you want to add a new variant c
 To achieve this, override the action block and add the new variant to the `variants` object:
 
 ```twig
-{% block button_action_control -%}
+{% block action_button_control -%}
     {% with { variants: { custom: 'btn-custom' } } %}
         {{ parent() }}
     {% endwith %}
-{%- block button_action_control %}
+{%- endblock %}
 ```
 
 In this case, the `variants` variable gets merged with the built-in variants.
@@ -825,11 +839,11 @@ Assuming you're using the Bootstrap 5 theme, and you want to remove a `info` var
 To achieve this, override the action block and add the set the variant to `false` in the `variants` object:
 
 ```twig
-{% block button_action_control -%}
+{% block action_button_control -%}
     {% with { variants: { info: false } } %}
         {{ parent() }}
     {% endwith %}
-{%- block button_action_control %}
+{%- endblock %}
 ```
 
 In this case, the `info` variant gets removed from the built-in variants, as the built-in themes filter out variants set to false.
@@ -840,11 +854,11 @@ Assuming you're using the Bootstrap 5 theme, and you want to change the default 
 To achieve this, override the action block and provide `default_variant` variable:
 
 ```twig
-{% block button_action_control -%}
+{% block action_button_control -%}
     {% with { default_variant: 'outline-primary' } %}
         {{ parent() }}
     {% endwith %}
-{%- block button_action_control %}
+{%- endblock %}
 ```
 
 Default variant is applied when the `variant` variable is set to `null` - for example, if `variant` option is not given. 

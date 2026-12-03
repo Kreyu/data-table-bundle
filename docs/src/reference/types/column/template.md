@@ -16,9 +16,17 @@ Sets the path to the template that should be rendered.
 
 ### `template_vars`
 
-- **type**: `string` or `callable`
+- **type**: `array` or `callable`
+- **default**: `[]`
 
 Sets the variables used within the template.
+
+::: tip
+`template_path` and `template_vars` are not the [`template`](#template) option every column has.
+`template_path` names a template that the cell includes. It gets the column's variables plus `template_vars`.
+`template` sets the column's own template, whose `value` and `header` blocks render the column.
+For this type, it's `@KreyuDataTable/column/template.html.twig`, whose `value` block includes `template_path`.
+:::
 
 ## Inherited options
 

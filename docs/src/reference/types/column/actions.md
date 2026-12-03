@@ -72,6 +72,6 @@ $builder
 ## Inherited options
 
 <ColumnTypeOptions :defaults="{
-    label: `'Actions'`,
+    label: `new TranslatableMessage('Actions', domain: 'KreyuDataTable')`,
     property_path: `false`,
 }" />

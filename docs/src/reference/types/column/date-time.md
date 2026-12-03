@@ -21,7 +21,7 @@ The format specifier is the same as supported by [date](https://www.php.net/date
 - **default**: `null`
 
 A timezone used to render the date time as string.
-When the option is `null`, the date uses the default timezone. Set it to `false` to keep the timezone of the date.
+When the option is `null`, the date uses Twig's default timezone (`twig.date.timezone`), in the table and in exports. Set it to `false` to keep the timezone of the date.
 
 ## Inherited options
 

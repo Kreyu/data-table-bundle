@@ -3,23 +3,27 @@ Equals: igual
 Not equals: no és igual
 Contains: conté
 Not contains: no conté
+In: és a
+Not in: no és a
 Greater than: major que
 Greater than or equals: major o igual que
 Less than: menor que
 Less than or equals: menor o igual que
 Starts with: comença amb
 Ends with: acaba amb
+Between: entre
 
 # Boolean type
 Yes: Si
 No: No
 
 # Date range filter type
-Before %date%: abans de %date%
-After %date%: després %date%
+From %date%: des de %date%
+Until %date%: fins a %date%
 
 # Personalization
 Personalization: Personalització
+Personalize: Personalitzar
 Drag items between columns to show/hide relevant data in the list or change their order: Arrossega els elements entre columnes per a mostrar o ocultar les dades rellevants a la llista o canviar-ne l'ordre
 Visible columns: Columnes visibles
 Hidden columns: Columnes amagades
@@ -42,6 +46,7 @@ Include current page: Incloure la pàgina actual
 Include all: De totes les pàgines
 
 # Misc
+Actions: Accions
 Selected: Seleccionat
 Select all: Selecciona-ho tot
 Select row: Selecciona la fila

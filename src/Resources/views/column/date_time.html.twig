@@ -1,7 +1,7 @@
 {% extends '@KreyuDataTable/column/column.html.twig' %}
 
 {% block value -%}
-    {% with { value: value ? value|date(format, timezone) : value } %}
+    {% with { value: value and not formatted ? value|date(format, timezone) : value } %}
         {{- parent() -}}
     {% endwith %}
 {%- endblock %}

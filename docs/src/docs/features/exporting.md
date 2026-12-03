@@ -189,7 +189,7 @@ class ProductController extends AbstractController
         $dataTable->handleRequest($request);
 
         if ($dataTable->isExporting()) {
-            return $this->file($dataTable->export());
+            return $this->file($dataTable->export())->deleteFileAfterSend();
         }
     }
 }
@@ -218,8 +218,8 @@ class ProductController extends AbstractController
         // For example, save it manually:
         $file->move(__DIR__);
         
-        // Or return a BinaryFileResponse to download it in browser:   
-        return $this->file($file);
+        // Or return a BinaryFileResponse to download it in browser, and delete the file once it's sent:
+        return $this->file($file)->deleteFileAfterSend();
     }
 }
 ```

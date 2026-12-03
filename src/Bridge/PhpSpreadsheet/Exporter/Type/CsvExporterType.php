@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\PhpSpreadsheet\Exporter\Type;
 
-use PhpOffice\PhpSpreadsheet\Shared\StringHelper;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\IWriter;
@@ -13,6 +12,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
 {
     private const TEXT_PREFIX = "'";
+    private const FORMULA_PREFIXES = ['=', '+', '-', '@', "\t", "\r"];
 
     public function configureOptions(OptionsResolver $resolver): void
     {
@@ -27,8 +27,8 @@ final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
                 'include_separator_line' => false,
                 'excel_compatibility' => false,
                 'output_encoding' => '',
-                'decimal_separator' => StringHelper::getDecimalSeparator(),
-                'thousands_separator' => StringHelper::getThousandsSeparator(),
+                'decimal_separator' => null,
+                'thousands_separator' => null,
             ])
             ->setAllowedTypes('delimiter', 'string')
             ->setAllowedTypes('enclosure', 'string')
@@ -39,19 +39,13 @@ final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
             ->setAllowedTypes('include_separator_line', 'bool')
             ->setAllowedTypes('excel_compatibility', 'bool')
             ->setAllowedTypes('output_encoding', 'string')
-            ->setAllowedTypes('decimal_separator', 'string')
-            ->setAllowedTypes('thousands_separator', 'string')
+            ->setAllowedTypes('decimal_separator', ['null', 'string'])
+            ->setAllowedTypes('thousands_separator', ['null', 'string'])
         ;
     }
 
     protected function getWriter(Spreadsheet $spreadsheet, array $options): IWriter
     {
-        /** @var string $decimalSeparator */
-        $decimalSeparator = $options['decimal_separator'];
-
-        /** @var string $thousandsSeparator */
-        $thousandsSeparator = $options['thousands_separator'];
-
         /** @var string $delimiter */
         $delimiter = $options['delimiter'];
 
@@ -79,9 +73,6 @@ final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
         /** @var string $outputEncoding */
         $outputEncoding = $options['output_encoding'];
 
-        StringHelper::setDecimalSeparator($decimalSeparator);
-        StringHelper::setThousandsSeparator($thousandsSeparator);
-
         return (new Csv($spreadsheet))
             ->setDelimiter($delimiter)
             ->setEnclosure($enclosure)
@@ -98,5 +89,10 @@ final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
     protected function escapeFormulaText(string $value): string
     {
         return self::TEXT_PREFIX.$value;
+    }
+
+    protected function getFormulaPrefixes(): array
+    {
+        return self::FORMULA_PREFIXES;
     }
 }

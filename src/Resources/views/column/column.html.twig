@@ -4,14 +4,14 @@
     {% import '@KreyuDataTable/themes/base.html.twig' as base -%}
 
     <span{{ base.attributes(attr) }}>
-        {%- if translatable -%}
-            {%- if is_instance_of_translatable -%}
-                {{- translation_key|trans -}}
-            {%- else -%}
-                {{- translation_key|trans(translation_parameters, translation_domain) -}}
-            {%- endif -%}
-        {%- else -%}
+        {%- if translation_key is null or not translatable -%}
             {{- value -}}
+        {%- elseif is_instance_of_translatable -%}
+            {{- translation_key|trans -}}
+        {%- elseif translation_domain is same as(false) -%}
+            {{- translation_key -}}
+        {%- else -%}
+            {{- translation_key|trans(translation_parameters, translation_domain) -}}
         {%- endif -%}
     </span>
 {%- endblock %}

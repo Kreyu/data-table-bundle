@@ -67,6 +67,25 @@ class ArrayProxyQueryTest extends TestCase
         );
     }
 
+    public function testSortSkipsColumnsWithoutDirection()
+    {
+        $query = new ArrayProxyQuery(
+            data: [['id' => 1, 'name' => 'b'], ['id' => 2, 'name' => 'a'], ['id' => 3, 'name' => 'b']],
+        );
+
+        $query->sort(new SortingData([
+            new SortingColumnData('id', 'none', '[id]'),
+            new SortingColumnData('name', 'asc', '[name]'),
+        ]));
+
+        $result = $query->getResult();
+
+        $this->assertEquals(
+            [['id' => 2, 'name' => 'a'], ['id' => 1, 'name' => 'b'], ['id' => 3, 'name' => 'b']],
+            iterator_to_array($result->getIterator()),
+        );
+    }
+
     public function testPaginate()
     {
         $query = new ArrayProxyQuery(

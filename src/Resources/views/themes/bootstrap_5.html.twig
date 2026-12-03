@@ -44,8 +44,22 @@
 {% endblock %}
 
 {% block column_header_filter %}
+    {% set filter_value_attr = filter_value_attr|default({}) %}
+
+    {% if filter_form %}
+        {% set is_expanded = filter_form.value.vars.expanded|default(false) %}
+        {% set is_checkbox = 'checkbox' in filter_form.value.vars.block_prefixes %}
+
+        {% if not is_expanded and not is_checkbox %}
+            {% set filter_value_attr = {
+                style: ('min-width: 8rem; ' ~ filter_form.value.vars.attr.style|default(''))|trim,
+            }|merge(filter_value_attr) %}
+        {% endif %}
+    {% endif %}
+
     {% with {
         filter_attr: { class: 'd-flex gap-1 pb-1' }|merge(filter_attr|default({})),
+        filter_value_attr,
         form_themes: [_self, 'bootstrap_5_layout.html.twig'],
     } %}
         {{ parent() }}
@@ -701,7 +715,7 @@
             'data-bs-target': '#' ~ confirmation.identifier,
         }|merge(attr) %}
 
-        {% set confirm_button_attr = { href }|merge(confirm_button_attr|default({})) %}
+        {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
 
         {% if batch %}
             {% set confirm_button_attr = {
@@ -751,7 +765,7 @@
             'data-bs-target': '#' ~ confirmation.identifier,
         }|merge(attr) %}
 
-        {% set confirm_button_attr = { href }|merge(confirm_button_attr|default({})) %}
+        {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
 
         {% if batch %}
             {% set confirm_button_attr = {
@@ -797,7 +811,6 @@
 
     {% if confirmation %}
         {% with {
-            button_tag: 'a',
             button_attr: {
                 'type': 'button',
                 'data-bs-toggle': 'modal',
@@ -844,10 +857,10 @@
 
     {% set base_classes = base_classes ?? 'btn d-inline-flex align-items-center gap-2' %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
+    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {% set attr = {
         href,
-        class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ button_attr.class|default(''))|trim,
         role: 'button',
         'data-turbo-prefetch': 'false',
         'data-bs-toggle': 'modal',
@@ -864,12 +877,12 @@
             {% with { attr: {} } %}{{- block('action_control', theme, _context) -}}{% endwith %}
         </a>
 
-        <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-labelledby="{{ modalId }}Label" aria-hidden="true"
+        <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-hidden="true"
             data-kreyu--data-table-bundle--dialog-target="content">
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-body">
-                       {{ 'Loading'|trans }}
+                       {{ 'Loading'|trans({}, 'KreyuDataTable') }}
                     </div>
                 </div>
            </div>
@@ -903,11 +916,11 @@
 
     {% set base_classes = (base_classes ?? 'btn d-inline-flex align-items-center gap-2') ~ (with_caret ? ' dropdown-toggle') %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
+    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {% set attr = {
-        class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ button_attr.class|default(''))|trim,
         'type': 'button',
-        'id': data_table.vars.name ~ '--' ~ context.value ~ '-action--' ~ name ~ '--button',
+        'id': identifier ~ '--button',
         'aria-expanded': 'false',
         'data-bs-toggle': 'dropdown',
     }|merge(attr) %}
@@ -919,21 +932,22 @@
     {# We must define the confirmation modals outside the ul/li, because the ul is in "position: relative" and that does not work properly with modals. #}
     {% for action in actions %}
         {% if action.vars.confirmation %}
-            {% set href = action.vars.href %}
-            {% set confirm_button_attr = { href }|merge(confirm_button_attr|default({})) %}
-            {% set confirmation = action.vars.confirmation %}
+            {% set item_confirm_button_attr = {
+                href: action.vars.href,
+                'data-turbo-prefetch': 'false',
+            }|merge(confirm_button_attr|default({})) %}
 
             {% if batch %}
-                {% set confirm_button_attr = {
+                {% set item_confirm_button_attr = {
                     'data-kreyu--data-table-bundle--batch-target': 'identifierHolder',
-                }|merge(confirm_button_attr) %}
+                }|merge(item_confirm_button_attr) %}
             {% endif %}
 
-            {% with { confirm_button_attr, confirmation } only %}{{ block('action_confirmation_modal') }}{% endwith %}
+            {% with { confirm_button_attr: item_confirm_button_attr, confirmation: action.vars.confirmation } only %}{{ block('action_confirmation_modal') }}{% endwith %}
         {% endif %}
     {% endfor %}
 
-    <ul class="dropdown-menu" aria-labelledby="{{ name }}-button">
+    <ul class="dropdown-menu" aria-labelledby="{{ attr.id }}">
         {% for action in actions %}
             <li>{{ data_table_action(action) }}</li>
         {% endfor %}
@@ -957,7 +971,7 @@
     {% set base_classes = base_classes ?? 'd-inline-flex align-items-center gap-2 dropdown-item' %}
     {% set variant_classes = variant_classes ?? variants[variant] ?? '' %}
 
-    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ button_attr.class|default(''))|trim }) %}
+    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {% if confirmation %}
         {% set attr = {
@@ -988,9 +1002,11 @@
 {% endblock %}
 
 {% block kreyu_data_table_date_range_widget %}
-    <div class="input-group">
-        {{ form_widget(form.from) }}
+    {% set child_attr = attr.style is defined ? { style: attr.style } : {} %}
+
+    <div class="input-group flex-nowrap">
+        {{ form_widget(form.from, { attr: form.from.vars.attr|merge(child_attr) }) }}
         <span class="input-group-text">-</span>
-        {{ form_widget(form.to) }}
+        {{ form_widget(form.to, { attr: form.to.vars.attr|merge(child_attr) }) }}
     </div>
 {% endblock %}

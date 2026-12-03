@@ -1,5 +1,9 @@
 {% extends '@KreyuDataTable/column/column.html.twig' %}
 
 {% block value -%}
-    {{- data_table_theme_block(data_table, 'icon') -}}
+    {% set value %}{{ data_table_theme_block(data_table, 'icon') }}{% endset %}
+
+    {%- with { translation_key: null } -%}
+        {{- parent() -}}
+    {%- endwith -%}
 {%- endblock %}

@@ -1,7 +1,7 @@
 {% extends '@KreyuDataTable/column/boolean.html.twig' %}
 
 {% block value %}
-    {% with { attr: { class: 'badge ' ~ (value ? 'bg-green-lt' : 'bg-red-lt') } } %}
+    {% with { attr: attr|merge({ class: ('badge ' ~ (value ? 'bg-green-lt' : 'bg-red-lt') ~ ' ' ~ attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

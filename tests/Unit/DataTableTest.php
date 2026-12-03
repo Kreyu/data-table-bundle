@@ -5,12 +5,26 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit;
 
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterFactory;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
+use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
+use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Test\DataTableIntegrationTestCase;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
+use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\RecordingProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Translation\TranslatableMessage;
 
 class DataTableTest extends DataTableIntegrationTestCase
@@ -436,6 +450,63 @@ class DataTableTest extends DataTableIntegrationTestCase
         $this->assertSame(['id', 'street'], array_keys($dataTable->getVisibleColumns()));
         $this->assertSame(['name', 'city'], array_keys($dataTable->getHiddenColumns()));
         $this->assertSame(['id', 'street'], array_keys($dataTable->getExportableColumns()));
+    }
+
+    public function testFilterAfterSortReplacesPreviousFiltersAndKeepsSorting()
+    {
+        $filterFactory = new FilterFactory(new FilterRegistry(
+            types: TypeRegistryArguments::createTypes([new FilterType(), new CallbackFilterType()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        ));
+
+        $dataTable = $this->dataTableFactory
+            ->createBuilder(DataTableType::class, new RecordingProxyQuery(), [
+                'filtration_enabled' => true,
+                'filter_factory' => $filterFactory,
+            ])
+            ->addColumn('id', options: ['sort' => true])
+            ->addFilter('name', CallbackFilterType::class, [
+                'callback' => static fn (RecordingProxyQuery $query, FilterData $data) => $query->addFilterValue(
+                    $data->getValue(),
+                ),
+            ])
+            ->getDataTable()
+        ;
+
+        $dataTable->filter(FiltrationData::fromArray(['name' => 'first']));
+        $dataTable->sort(SortingData::fromArray(['id' => 'asc']));
+        $dataTable->filter(FiltrationData::fromArray(['name' => 'second']));
+
+        $query = $dataTable->getQuery();
+
+        $this->assertInstanceOf(RecordingProxyQuery::class, $query);
+        $this->assertSame(['second'], $query->getFilterValues());
+        $this->assertSame(['id'], $query->getSortedColumnNames());
+    }
+
+    public function testPersistenceIsSkippedWithoutPersistenceSubject()
+    {
+        $persistenceAdapter = $this->createMock(PersistenceAdapterInterface::class);
+        $persistenceAdapter->expects($this->never())->method('read');
+        $persistenceAdapter->expects($this->never())->method('write');
+
+        $dataTable = $this
+            ->createDataTableBuilder([
+                'pagination_persistence_enabled' => true,
+                'pagination_persistence_adapter' => $persistenceAdapter,
+                'pagination_persistence_subject_provider' => new TokenStoragePersistenceSubjectProvider(
+                    new TokenStorage(),
+                ),
+            ])
+            ->addColumn('id')
+            ->getDataTable()
+        ;
+
+        $dataTable->createView();
+        $dataTable->paginate(new PaginationData(page: 2));
+
+        $this->assertSame(2, $dataTable->getPaginationData()?->getPage());
     }
 
     /**

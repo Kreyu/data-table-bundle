@@ -23,6 +23,23 @@ final class NumberColumnType extends AbstractColumnType
         ]);
     }
 
+    public function buildExportValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
+    {
+        /** @var mixed $value */
+        $value = $view->vars['value'] ?? null;
+        $isNumericString = is_string($value) && is_numeric($value);
+
+        if (!$isNumericString) {
+            return;
+        }
+
+        $integer = filter_var($value, FILTER_VALIDATE_INT);
+        $number = $integer === false ? (float) $value : $integer;
+
+        $view->value = $number;
+        $view->vars['value'] = $number;
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefault('template', '@KreyuDataTable/column/number.html.twig');

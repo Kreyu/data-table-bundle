@@ -20,6 +20,7 @@ use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Writer\Exception\WriterNotOpenedException;
 use OpenSpout\Writer\WriterInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
 {
@@ -37,30 +38,15 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         string $filename,
         array $options = [],
     ): ExportFile {
-        touch($path = $this->getTempnam($options));
+        $path = $this->getTempnam($options);
 
-        $writer = $this->getWriter($options);
-        $writer->openToFile($path);
+        try {
+            $this->writeFile($view, $path, $options);
+        } catch (\Throwable $exception) {
+            (new Filesystem())->remove($path);
 
-        /** @var bool $useHeaders */
-        $useHeaders = $options['use_headers'];
-        $headerRow = $useHeaders ? $view->headerRow : null;
-
-        if ($headerRow !== null) {
-            $writer->addRow(new Row(
-                cells: $this->getHeaderRowCells($headerRow, $options),
-                style: $this->getStyle($headerRow, 'header_row_style', $options),
-            ));
+            throw $exception;
         }
-
-        foreach ($view->valueRows as $valueRow) {
-            $writer->addRow(new Row(
-                cells: $this->getValueRowCells($valueRow, $options),
-                style: $this->getStyle($valueRow, 'value_row_style', $options),
-            ));
-        }
-
-        $writer->close();
 
         return new ExportFile($path, sprintf('%s.%s', $filename, $this->getExtension()));
     }
@@ -85,6 +71,38 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
     abstract protected function getWriterClass(): string;
 
     abstract protected function getWriterOptions(array $options): mixed;
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @throws IOException
+     * @throws WriterNotOpenedException
+     */
+    private function writeFile(DataTableView $view, string $path, array $options): void
+    {
+        $writer = $this->getWriter($options);
+        $writer->openToFile($path);
+
+        /** @var bool $useHeaders */
+        $useHeaders = $options['use_headers'];
+        $headerRow = $useHeaders ? $view->headerRow : null;
+
+        if ($headerRow !== null) {
+            $writer->addRow(new Row(
+                cells: $this->getHeaderRowCells($headerRow, $options),
+                style: $this->getStyle($headerRow, 'header_row_style', $options),
+            ));
+        }
+
+        foreach ($view->valueRows as $valueRow) {
+            $writer->addRow(new Row(
+                cells: $this->getValueRowCells($valueRow, $options),
+                style: $this->getStyle($valueRow, 'value_row_style', $options),
+            ));
+        }
+
+        $writer->close();
+    }
 
     /**
      * @return array<Cell>
@@ -143,6 +161,14 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         return $value;
     }
 
+    /**
+     * @return list<string>
+     */
+    protected function getFormulaPrefixes(): array
+    {
+        return [self::FORMULA_PREFIX];
+    }
+
     private function createCell(mixed $value, Style $style, array $options): Cell
     {
         $cellValue = $this->getCellValue($value);
@@ -159,13 +185,32 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
             return Cell::fromValue($cellValue, $style);
         }
 
-        $isFormulaText = str_starts_with($cellValue, self::FORMULA_PREFIX);
+        $isFormulaText = $this->isFormulaText($cellValue);
 
         if ($isFormulaText) {
             return new StringCell($this->escapeFormulaText($cellValue), $style);
         }
 
         return Cell::fromValue($cellValue, $style);
+    }
+
+    private function isFormulaText(string $value): bool
+    {
+        $isNumeric = is_numeric($value);
+
+        if ($isNumeric) {
+            return false;
+        }
+
+        foreach ($this->getFormulaPrefixes() as $prefix) {
+            $startsWithPrefix = str_starts_with($value, $prefix);
+
+            if ($startsWithPrefix) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function getCellValue(mixed $value): bool|\DateInterval|\DateTimeInterface|float|int|string|null

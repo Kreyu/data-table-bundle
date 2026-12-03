@@ -421,6 +421,8 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 
 **Works in every theme.** The base, Tailwind and daisyUI themes open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
 
+Turbo doesn't prefetch the confirm link, so the action's URL is requested only after the user confirms.
+
 To configure the confirmation modal, pass the array as the `confirmation` option:
 
 ```php

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter\Formatter;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\EntityActiveFilterFormatter;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterConfigInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use PHPUnit\Framework\TestCase;
 
 class EntityActiveFilterFormatterTest extends TestCase
@@ -27,13 +29,20 @@ class EntityActiveFilterFormatterTest extends TestCase
         $this->assertSame('bar', $this->format('foo', ['choice_label' => static fn () => 'bar']));
     }
 
+    public function testItJoinsLabelsOfMultipleSelectedEntities()
+    {
+        $entities = new ArrayCollection([['name' => 'Laptops'], ['name' => 'Phones']]);
+
+        $this->assertSame('Laptops, Phones', $this->format($entities, ['choice_label' => '[name]'], Operator::In));
+    }
+
     /**
      * @param array<string, mixed> $filterOptions
      */
-    private function format(mixed $value, array $filterOptions = []): mixed
+    private function format(mixed $value, array $filterOptions = [], ?Operator $operator = null): mixed
     {
         $formatter = new EntityActiveFilterFormatter();
-        $data = new FilterData($value);
+        $data = new FilterData($value, $operator);
 
         $filter = $this->createMock(FilterInterface::class);
         $filterConfig = $this->createMock(FilterConfigInterface::class);

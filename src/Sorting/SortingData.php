@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Sorting;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
+use Symfony\Component\OptionsResolver\Exception\ExceptionInterface as OptionsResolverExceptionInterface;
 
 class SortingData
 {
@@ -130,11 +131,11 @@ class SortingData
         }
 
         if (is_array($value)) {
-            return SortingColumnData::fromArray($value);
+            return self::createColumnDataOrNull($value);
         }
 
         if (is_string($key)) {
-            return SortingColumnData::fromArray([
+            return self::createColumnDataOrNull([
                 'name' => $key,
                 'direction' => $value,
                 'property_path' => null,
@@ -142,5 +143,17 @@ class SortingData
         }
 
         return null;
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private static function createColumnDataOrNull(array $data): ?SortingColumnData
+    {
+        try {
+            return SortingColumnData::fromArray($data);
+        } catch (OptionsResolverExceptionInterface) {
+            return null;
+        }
     }
 }

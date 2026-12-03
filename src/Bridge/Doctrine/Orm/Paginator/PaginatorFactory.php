@@ -70,6 +70,11 @@ class PaginatorFactory implements PaginatorFactoryInterface
             return false;
         }
 
+        // Do not support queries using GROUP BY
+        if ($queryBuilder->getDQLPart('groupBy') !== []) {
+            return false;
+        }
+
         /** @var list<From> $fromParts */
         $fromParts = $queryBuilder->getDQLPart('from');
 

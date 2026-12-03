@@ -6,6 +6,8 @@
 
 The [`NumberColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/NumberColumnType.php) represents a column with value displayed as a number.
 
+Exports write numeric strings, such as Doctrine `DECIMAL` values (`'12.50'`), as numbers, so spreadsheets get number cells.
+
 ## Options
 
 ### `use_intl_formatter`

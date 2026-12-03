@@ -35,7 +35,7 @@ final class CollectionColumnType extends AbstractColumnType
             'separator' => $options['separator'],
             'separator_html' => $options['separator_html'],
             'separator_translatable' => $options['separator'] instanceof TranslatableInterface,
-            'children' => $this->createChildrenColumnValueViews($view, $column, $options),
+            'children' => $this->createChildrenColumnValueViews($view, $column, $options, export: false),
         ]);
     }
 
@@ -61,7 +61,7 @@ final class CollectionColumnType extends AbstractColumnType
         /** @var list<scalar|\Stringable|null> $childrenValues */
         $childrenValues = array_map(
             static fn (ColumnValueView $childView): mixed => $childView->vars['value'],
-            $this->createChildrenColumnValueViews($view, $column, $exportOptions),
+            $this->createChildrenColumnValueViews($view, $column, $exportOptions, export: true),
         );
 
         $value = implode($this->translateSeparator($separator), $childrenValues);
@@ -131,6 +131,7 @@ final class CollectionColumnType extends AbstractColumnType
         ColumnValueView $view,
         ColumnInterface $column,
         array $options,
+        bool $export,
     ): array {
         /** @var ColumnFactoryInterface $prototypeFactory */
         $prototypeFactory = $column->getConfig()->getAttribute('prototype_factory');
@@ -145,6 +146,10 @@ final class CollectionColumnType extends AbstractColumnType
 
         if (!$hasEntryPropertyPath) {
             $entryOptions += ['getter' => static fn (mixed $value): mixed => $value];
+        }
+
+        if ($export) {
+            $entryOptions['export'] ??= true;
         }
 
         /** @var iterable<array-key, mixed> $collection */
@@ -166,7 +171,9 @@ final class CollectionColumnType extends AbstractColumnType
             $prototype = $prototypeFactory->createNamed((string) $index, $entryType, $entryOptions);
             $prototype->setDataTable($column->getDataTable());
 
-            $children[] = $prototype->createValueView($valueRowView);
+            $children[] = $export
+                ? $prototype->createExportValueView($valueRowView)
+                : $prototype->createValueView($valueRowView);
         }
 
         return $children;

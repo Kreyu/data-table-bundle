@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter\Par
 use Doctrine\ORM\Query\Parameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterConfigInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
@@ -45,6 +46,13 @@ class ParameterFactoryTest extends TestCase
             'data' => new FilterData('foo', Operator::Contains),
             'expected' => [
                 new Parameter('_0', '%foo%'),
+            ],
+        ];
+
+        yield 'contains with like wildcards and escape character' => [
+            'data' => new FilterData('50%_\\', Operator::Contains),
+            'expected' => [
+                new Parameter('_0', '%50\\%\\_\\\\%'),
             ],
         ];
 
@@ -144,9 +152,28 @@ class ParameterFactoryTest extends TestCase
         $this->filter->method('getName')->willReturn('foo');
         $this->query->method('getUniqueParameterId')->willReturn(10);
 
-        $parameters = $this->createParameters();
+        $parameters = $this->createParameters(new FilterData('bar', Operator::Equals));
 
         $this->assertSame('foo_10', $parameters[0]->getName());
+    }
+
+    public function testItReplacesDotsInParameterName(): void
+    {
+        $this->filter->method('getName')->willReturn('category.name');
+
+        $parameters = $this->createParameters(new FilterData('foo', Operator::Equals));
+
+        $this->assertSame('category_name_0', $parameters[0]->getName());
+    }
+
+    public function testDataWithoutOperatorUsesFilterDefaultOperator(): void
+    {
+        $filterConfig = $this->createStub(FilterConfigInterface::class);
+        $filterConfig->method('getDefaultOperator')->willReturn(Operator::Contains);
+
+        $this->filter->method('getConfig')->willReturn($filterConfig);
+
+        $this->assertEquals([new Parameter('_0', '%foo%')], $this->createParameters(new FilterData('foo')));
     }
 
     #[DataProvider('expectedParametersProvider')]

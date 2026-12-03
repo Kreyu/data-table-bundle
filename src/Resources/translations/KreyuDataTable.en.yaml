@@ -3,23 +3,27 @@ Equals: equals
 Not equals: not equals
 Contains: contains
 Not contains: not contains
+In: in
+Not in: not in
 Greater than: greater than
 Greater than or equals: greater than or equals
 Less than: less than
 Less than or equals: less than or equals
 Starts with: starts with
 Ends with: ends with
+Between: between
 
 # Boolean type
 Yes: Yes
 No: No
 
 # Date range filter type
-Before %date%: before %date%
-After %date%: after %date%
+From %date%: from %date%
+Until %date%: until %date%
 
 # Personalization
 Personalization: Personalization
+Personalize: Personalize
 Drag items between columns to show/hide relevant data in the list or change their order: Drag items between columns to show/hide relevant data in the list or change their order
 Visible columns: Visible columns
 Hidden columns: Hidden columns
@@ -42,6 +46,7 @@ Include current page: Include current page
 Include all: From all pages
 
 # Misc
+Actions: Actions
 Selected: Selected
 Select all: Select all
 Select row: Select row

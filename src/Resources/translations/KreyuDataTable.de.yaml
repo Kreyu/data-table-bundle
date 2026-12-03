@@ -3,23 +3,27 @@ Equals: gleich
 Not equals: ungleich
 Contains: enthält
 Not contains: enthält nicht
+In: ist in
+Not in: ist nicht in
 Greater than: größer
 Greater than or equals: größer oder gleich
 Less than: kleiner
 Less than or equals: kleiner oder gleich
 Starts with: beginnt mit
 Ends with: endet mit
+Between: zwischen
 
 # Boolean type
 Yes: Ja
 No: Nein
 
 # Date range filter type
-Before %date%: vor %date%
-After %date%: nach %date%
+From %date%: ab %date%
+Until %date%: bis %date%
 
 # Personalization
 Personalization: Personalisierung
+Personalize: Personalisieren
 Drag items between columns to show/hide relevant data in the list or change their order: Ziehen Sie Elemente zwischen Spalten, um relevante Daten in der Liste anzuzeigen/auszublenden oder ihre Reihenfolge zu ändern.
 Visible columns: Sichtbare Spalten
 Hidden columns: Ausgeblendete Spalten
@@ -42,6 +46,7 @@ Include current page:  Aktuelle Seite
 Include all: Alle Seiten
 
 # Misc
+Actions: Aktionen
 Selected: Ausgewählt
 Select all: Alle auswählen
 Select row: Zeile auswählen

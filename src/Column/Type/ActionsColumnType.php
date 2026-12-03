@@ -13,6 +13,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Represents a column that contains row actions.
@@ -93,7 +94,7 @@ final class ActionsColumnType extends AbstractColumnType
         ;
 
         $resolver->setDefaults([
-            'label' => 'Actions',
+            'label' => new TranslatableMessage('Actions', domain: 'KreyuDataTable'),
             'export' => false,
             'property_path' => false,
         ]);

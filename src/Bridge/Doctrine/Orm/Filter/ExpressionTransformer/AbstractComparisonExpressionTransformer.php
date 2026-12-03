@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionTran
 
 use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\Query\Expr\Comparison;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\LikePattern;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 
 abstract class AbstractComparisonExpressionTransformer implements ExpressionTransformerInterface
@@ -58,6 +59,16 @@ abstract class AbstractComparisonExpressionTransformer implements ExpressionTran
             return $expression->getRightExpr();
         }
 
-        return $this->transformRightExpr($expression->getRightExpr());
+        /** @var mixed $rightExpression */
+        $rightExpression = $expression->getRightExpr();
+
+        if ($rightExpression instanceof LikePattern) {
+            /** @var string|\Stringable $transformedPattern */
+            $transformedPattern = $this->transformRightExpr($rightExpression->getPattern());
+
+            return new LikePattern($transformedPattern);
+        }
+
+        return $this->transformRightExpr($rightExpression);
     }
 }

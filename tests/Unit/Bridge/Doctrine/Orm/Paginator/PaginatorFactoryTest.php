@@ -115,6 +115,20 @@ class PaginatorFactoryTest extends TestCase
         $this->assertFalse($this->paginatorFactory->canDisableOutputWalkers($queryBuilder));
     }
 
+    public function testCreateWithGroupBy()
+    {
+        $queryBuilder = TestEntityManagerFactory::create()
+            ->createQueryBuilder()
+            ->from(Product::class, 'product')
+            ->groupBy('product.category')
+        ;
+
+        $paginator = $this->paginatorFactory->create($queryBuilder, $queryBuilder->getQuery());
+
+        $this->assertNull($this->getUseOutputWalkers($paginator));
+        $this->assertFalse($this->paginatorFactory->canDisableOutputWalkers($queryBuilder));
+    }
+
     public function testCreateWithMultipleFrom()
     {
         $queryBuilder = TestEntityManagerFactory::create()

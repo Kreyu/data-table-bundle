@@ -22,6 +22,8 @@ Sets the value that will be displayed if value is truthy.
 
 Sets the value that will be displayed if row value is falsy.
 
+Exports write the same labels, translated with `value_translation_domain`.
+
 ## Inherited options
 
 <ColumnTypeOptions :defaults="{

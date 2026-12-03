@@ -40,7 +40,7 @@
 - **`base` shows active filter chips in `action_bar`.** Custom themes that render chips elsewhere show them twice.
 - **The `bootstrap-modal` Stimulus controller is deprecated.** Modals and confirmations use the native `<dialog>` element through the new `dialog` controller. Enable it in `assets/controllers.json`.
 - **`MoneyColumnType` extends `NumberColumnType`** through `getParent()`, so `NumberColumnType` type extensions now apply to money columns too.
-- **Exports write values that start with `=` as plain text.** PhpSpreadsheet and OpenSpout exporters wrote them as formulas before, so text typed by a user could run as a formula in the exported file. CSV has no text cells, so the CSV exporters write such values with a leading `'` (`=1+1` becomes `'=1+1`). Set `pre_calculate_formulas` to `true` to export formulas again.
+- **Exports write values that start with `=` as plain text.** PhpSpreadsheet and OpenSpout exporters wrote them as formulas before, so text typed by a user could run as a formula in the exported file. CSV has no text cells, so the CSV exporters write a leading `'` before text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (`=1+1` becomes `'=1+1`). Numbers like `-12.50` stay as they are. Set `pre_calculate_formulas` to `true` to export formulas again.
 - **`pre_calculate_formulas` defaults to `false` and is an option of every exporter.** It was `true` and existed only on the PhpSpreadsheet exporters.
 - **`FormActionType` throws when `csrf_token_id` is set and `method` is `GET`.** The token would be sent in the URL.
 - **`header_translation_domain`, `value_translation_domain` and the date column `timezone` option reject `true`.** It meant nothing and broke rendering.
@@ -49,6 +49,10 @@
 - **`ExportData::fromArray()` exports all pages by default**, like `new ExportData()`. It exported the current page before.
 - **Batch actions write the selected ids to `data-<identifier>` with hyphens.** `identifier_name: product_id` gives `data-product-id`, not `data-product_id`. Scripts that read `dataset.product_id` must read `dataset.productId`.
 - **`ArrayProxyQuery` with an explicit total item count treats the data as the current page** and doesn't slice it. Sorting sorts that page only.
+- **Number and money columns export numeric strings as numbers.** Doctrine `DECIMAL` values like `'12.50'` become number cells in xlsx and ods instead of text cells.
+- **The PhpSpreadsheet `decimal_separator` and `thousands_separator` options default to `null`**, PhpSpreadsheet's locale value, and apply to that export only. Before, one export's separators became the default for later exports.
+- **The right side of a Doctrine ORM LIKE comparison is a `LikePattern` object** that adds the `ESCAPE` clause. Transformers extending `AbstractComparisonExpressionTransformer` work unchanged. Custom transformers that wrap `getRightExpr()` themselves must transform `LikePattern::getPattern()` and wrap the result in a new `LikePattern`.
+- **The date range filter chip uses the translation keys `From %date%` and `Until %date%`** instead of `After %date%` and `Before %date%`, because both dates are included. Rename the keys if your app overrides them.
 
 ## Features
 
@@ -120,6 +124,51 @@
 - **[Bugfix]** Batch elements without an `href`, such as form actions, no longer get an `href="…/null?…"` attribute
 - **[Bugfix]** `disabled_attr` applies to disabled pagination links in the Bootstrap 5 and Tabler themes
 - **[Bugfix]** The Tabler theme keeps `table_attr` set by your theme
+- **[Bugfix]** The actions column's default "Actions" header is translated
+- **[Bugfix]** Number and money column headers align right with their values in the daisyUI, Bootstrap 5 and Tabler themes
+- **[Bugfix]** Malformed sort parameters in the URL (e.g. `?sort[id]=sideways`) no longer cause a server error; invalid entries are ignored
+- **[Bugfix]** A per-page value from the URL that isn't one of `per_page_choices` falls back to the default per-page limit, instead of loading any number of rows
+- **[Bugfix]** Array data tables no longer sort columns with direction `none` as descending
+- **[Bugfix]** Doctrine ORM data tables with `GROUP BY` count total items correctly
+- **[Bugfix]** Changing filters after sorting or paginating no longer keeps the previous filters applied
+- **[Bugfix]** Exporting a date period column writes the start and end dates instead of an empty cell
+- **[Bugfix]** A date period built with a number of recurrences ends at its last date instead of today's date
+- **[Bugfix]** Exported dates use the same timezone as the table when `timezone` isn't set, including a timezone set in `twig.date.timezone`
+- **[Bugfix]** Date, date-time and date period columns show a custom `formatter` result as it is instead of reading it as a date again
+- **[Bugfix]** Text filters match `%`, `_` and `\` literally instead of as wildcards (contains, not contains, starts with, ends with)
+- **[Bugfix]** Filter data without an operator uses the filter's default operator for the bound value, so `FiltrationData::fromArray(['name' => 'John'])` searches with "contains" instead of an exact match
+- **[Bugfix]** Doctrine ORM filters with a dot in the name, like `category.name`, no longer cause a DQL syntax error
+- **[Bugfix]** Date filter values and the start of a date range are sent to the database as dates without a time, so they match `DATE` columns on SQLite
+- **[Bugfix]** The entity filter with "in" or "not in" and nothing selected no longer returns an empty table or shows an active filter chip
+- **[Bugfix]** The entity filter chip with "in" or "not in" lists the labels of every selected entity (e.g. "Laptops, Phones") instead of throwing an error
+- **[Bugfix]** The deprecated Doctrine ORM `CallbackFilterType` runs its callback again instead of applying a plain equals comparison
+- **[Bugfix]** A date range filter with only a start or only an end date no longer triggers an "Undefined array key" warning
+- **[Bugfix]** Money columns apply the `divisor` option in exports too, not only in HTML
+- **[Bugfix]** Collection columns export each entry the way its own column type does, so dates, money and booleans no longer crash or export raw values
+- **[Bugfix]** Collection columns render `value_attr` and no longer print an empty separator after the last item
+- **[Bugfix]** The Tabler theme keeps your own attributes and classes on boolean values and checkbox headers
+- **[Bugfix]** The "Personalize", "In", "Not in" and "Between" labels are translated in every bundled language
+- **[Bugfix]** Boolean column exports write the "Yes"/"No" labels, translated, instead of `1` and an empty cell
+- **[Bugfix]** Boolean columns with `value_translation_domain: false` show the label instead of "1"
+- **[Bugfix]** Number, date and other non-text columns with a value translation domain no longer render an empty cell
+- **[Bugfix]** HTML and icon columns apply `value_attr` in a `<span>` wrapper like other columns, and HTML columns translate their value when `value_translation_domain` is set
+- **[Bugfix]** The PDF exporter applies the HTML exporter options (`images_root`, `embed_images`, `use_inline_css`, `generate_sheet_navigation_block`, `edit_html_callback`, `sheet_index` and the separators)
+- **[Bugfix]** The OpenSpout and PhpSpreadsheet exporters delete their temporary file when writing fails; the export examples in the docs use `deleteFileAfterSend()`
+- **[Bugfix]** The Tailwind and daisyUI themes keep `filter_value_attr` and `filter_operator_attr` set by an extending theme; classes are added to the theme's classes and other attributes are kept
+- **[Bugfix]** Link columns put `value_attr` only on the `<a>`, not again on the span inside it, so ids and classes aren't duplicated
+- **[Bugfix]** The daisyUI theme gives group header rows a light background, like the other themes
+- **[Bugfix]** The Tailwind theme renders one `data-testid="action-bar"` element instead of two
+- **[Bugfix]** Turbo no longer prefetches confirm links on hover, so the action's URL is requested only after the user confirms
+- **[Bugfix]** With several checkbox columns, unchecking every row of one column removes its parameter from batch action URLs and its data attribute
+- **[Bugfix]** The deprecated `kreyu_data_table_form_aware` block no longer breaks the state controller when the table has no URL query parameters
+- **[Bugfix]** Bootstrap 5 and Tabler: the second confirmable item in a dropdown confirmed to the first item's URL
+- **[Bugfix]** Bootstrap 5 and Tabler: dropdown buttons get a unique id per row, and the menu's `aria-labelledby` points to its button
+- **[Bugfix]** Bootstrap 5 and Tabler: `attr.class` on modal actions, dropdown actions and dropdown items adds to the theme's classes instead of replacing or losing them
+- **[Bugfix]** Bootstrap 5 and Tabler: row actions stay on one line
+- **[Bugfix]** Bootstrap 5 and Tabler: header filter inputs keep a minimum width of 8rem, and date range filters no longer wrap
+- **[Bugfix]** Bootstrap 5 and Tabler: a confirmable form action renders a real button, so you can reach it with the keyboard
+- **[Bugfix]** Bootstrap 5 and Tabler: modal action dialogs no longer reference a missing label element, and their "Loading" text is translated
+- **[Bugfix]** Persistence no longer crashes for anonymous visitors: without a persistence subject, the table skips reading and saving persisted data and uses its defaults
 - **[Bugfix]** The `data_table_form_aware` deprecation names this bundle instead of `twig/twig`
 
 ## Deprecations

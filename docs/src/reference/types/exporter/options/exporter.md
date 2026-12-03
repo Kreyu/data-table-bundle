@@ -13,7 +13,9 @@ Determines whether the exporter should add headers to the output file.
 A value that starts with `=` is written as plain text. Set this option to `true` to write it as a formula.
 
 CSV has no text cells, so the CSV exporters put a single quote in front of such a value: `=1+1` becomes `'=1+1`.
-The spreadsheet app then opens it as text and doesn't run it.
+They do the same for text that starts with `+`, `-`, `@`, a tab or a carriage return, since spreadsheet apps can run those as formulas too: `@SUM(A1)` becomes `'@SUM(A1)`.
+Numbers such as `-12.50` stay as they are.
+The spreadsheet app then opens the value as text and doesn't run it.
 
 ::: danger Set it to `true` only for data you control
 With `true`, text typed by your users can run as a formula when someone opens the exported file.

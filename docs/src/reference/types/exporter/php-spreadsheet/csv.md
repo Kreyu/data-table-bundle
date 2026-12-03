@@ -69,23 +69,25 @@ It can be set to output with the encoding that can be specified by PHP's `mb_con
 
 ### `decimal_separator`
 
-**type**: `string` **default**: depends on the server's locale setting
+**type**: `null` or `string` **default**: `null`
 
 If the worksheet you are exporting contains numbers with decimal separators,
 then you should think about what characters you want to use for those before doing the export.
 
-By default, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
+With `null`, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
 But to avoid problems it is recommended to set the character explicitly.
+The setting applies to this export only.
 
 ### `thousands_separator`
 
-**type**: `string` **default**: depends on the server's locale setting
+**type**: `null` or `string` **default**: `null`
 
 If the worksheet you are exporting contains numbers with thousands separators,
 then you should think about what characters you want to use for those before doing the export.
 
-By default, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
+With `null`, PhpSpreadsheet looks up in the server's locale settings to decide what character to use.
 But to avoid problems it is recommended to set the character explicitly.
+The setting applies to this export only.
 
 ## Inherited options
 

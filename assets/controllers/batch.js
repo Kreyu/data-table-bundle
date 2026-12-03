@@ -110,10 +110,8 @@ export default class extends Controller {
             return;
         }
 
-        if (identifierMap.size === 0 && this.#previousIdentifierMap) {
-            for (const identifierName of this.#previousIdentifierMap.keys()) {
-                url.searchParams.delete(identifierName + '[]');
-            }
+        for (const identifierName of this.#getDroppedIdentifierNames(identifierMap)) {
+            url.searchParams.delete(identifierName + '[]');
         }
 
         for (const [identifierName, identifiers] of identifierMap) {
@@ -128,10 +126,8 @@ export default class extends Controller {
     }
 
     #updateIdentifierHolderDataParam(identifierHolder, identifierMap) {
-        if (identifierMap.size === 0 && this.#previousIdentifierMap) {
-            for (const identifierName of this.#previousIdentifierMap.keys()) {
-                identifierHolder.removeAttribute(this.#getDataAttributeName(identifierName));
-            }
+        for (const identifierName of this.#getDroppedIdentifierNames(identifierMap)) {
+            identifierHolder.removeAttribute(this.#getDataAttributeName(identifierName));
         }
 
         for (const [identifierName, identifiers] of identifierMap) {
@@ -143,14 +139,18 @@ export default class extends Controller {
         return 'data-' + identifierName.replaceAll('_', '-');
     }
 
-    #updateIdentifierHolderInputs(identifierHolder, identifierMap) {
-        for (const identifierName of this.#previousIdentifierMap?.keys() || []) {
-            if (!identifierMap.has(identifierName)) {
-                const inputs = identifierHolder.querySelectorAll(`input[name="${identifierName}[]"]`);
+    #getDroppedIdentifierNames(identifierMap) {
+        const previousIdentifierNames = [...(this.#previousIdentifierMap?.keys() ?? [])];
 
-                for (const input of inputs) {
-                    input.remove();
-                }
+        return previousIdentifierNames.filter(identifierName => !identifierMap.has(identifierName));
+    }
+
+    #updateIdentifierHolderInputs(identifierHolder, identifierMap) {
+        for (const identifierName of this.#getDroppedIdentifierNames(identifierMap)) {
+            const inputs = identifierHolder.querySelectorAll(`input[name="${identifierName}[]"]`);
+
+            for (const input of inputs) {
+                input.remove();
             }
         }
 

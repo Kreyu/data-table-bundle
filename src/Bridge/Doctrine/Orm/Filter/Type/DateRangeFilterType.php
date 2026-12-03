@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type;
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvents;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreSetParametersEvent;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\EventListener\TransformDateRangeFilterData;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateRangeActiveFilterFormatter;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
@@ -22,6 +24,7 @@ final class DateRangeFilterType extends AbstractDoctrineOrmFilterType
 
         $builder
             ->addEventSubscriber(new TransformDateRangeFilterData())
+            ->addEventListener(DoctrineOrmFilterEvents::PRE_SET_PARAMETERS, $this->bindRangeStartAsDate(...))
         ;
     }
 
@@ -33,5 +36,22 @@ final class DateRangeFilterType extends AbstractDoctrineOrmFilterType
                 'active_filter_formatter' => new DateRangeActiveFilterFormatter(),
             ])
         ;
+    }
+
+    private function bindRangeStartAsDate(PreSetParametersEvent $event): void
+    {
+        $parameters = $event->getParameters();
+
+        $isStartOnly = $event->getData()->getOperator() === Operator::GreaterThanEquals;
+
+        foreach ($parameters as $key => $parameter) {
+            $isRangeStart = $isStartOnly || $key === 'from';
+
+            if ($isRangeStart) {
+                $parameters[$key] = DateFilterType::bindAsDate($parameter);
+            }
+        }
+
+        $event->setParameters($parameters);
     }
 }

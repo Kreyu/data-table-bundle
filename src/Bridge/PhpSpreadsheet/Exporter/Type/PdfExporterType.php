@@ -52,6 +52,8 @@ final class PdfExporterType extends AbstractPhpSpreadsheetExporterType
             default => throw new \LogicException(sprintf('Writer library "%s" is not supported.', $library)),
         };
 
+        $this->configureHtmlWriter($writer, $options);
+
         $writer->setOrientation($orientation);
 
         return $writer;

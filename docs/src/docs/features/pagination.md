@@ -301,7 +301,9 @@ class ProductController extends AbstractController
 ```
 :::
 
-Setting the `per_page_choices` to an empty array will hide the per-page select field.
+A per-page value from the request that isn't one of the choices falls back to the default per-page limit.
+
+Setting the `per_page_choices` to an empty array will hide the per-page select field and accept any per-page value from the request.
 
 ## Configuring the visible page range
 

@@ -26,6 +26,26 @@ class CsvExporterTypeTest extends ExporterTypeTestCase
         $this->assertStringNotContainsString("'=1+1", $contents);
     }
 
+    public function testEveryFormulaPrefixGetsQuotePrefixButNumbersStayRaw(): void
+    {
+        $contents = $this->exportValues([
+            '+1+1',
+            '-1+1',
+            '@SUM(A1)',
+            "\t=1+1",
+            "\r=1+1",
+            '-12.50',
+        ], preCalculateFormulas: false);
+
+        $this->assertStringContainsString("'+1+1", $contents);
+        $this->assertStringContainsString("'-1+1", $contents);
+        $this->assertStringContainsString("'@SUM(A1)", $contents);
+        $this->assertStringContainsString("'\t=1+1", $contents);
+        $this->assertStringContainsString("'\n=1+1", $contents);
+        $this->assertStringContainsString('-12.5', $contents);
+        $this->assertStringNotContainsString("'-12.5", $contents);
+    }
+
     protected function getTestedType(): string
     {
         return CsvExporterType::class;
@@ -38,8 +58,16 @@ class CsvExporterTypeTest extends ExporterTypeTestCase
 
     private function exportFormula(bool $preCalculateFormulas): string
     {
+        return $this->exportValues(['=1+1'], $preCalculateFormulas);
+    }
+
+    /**
+     * @param list<string> $values
+     */
+    private function exportValues(array $values, bool $preCalculateFormulas): string
+    {
         $exporter = $this->createExporter(['pre_calculate_formulas' => $preCalculateFormulas]);
-        $view = $this->createDataTableView(['Formula'], [['=1+1']]);
+        $view = $this->createDataTableView(['Value'], array_map(static fn (string $value) => [$value], $values));
 
         $file = $exporter->export($view);
 

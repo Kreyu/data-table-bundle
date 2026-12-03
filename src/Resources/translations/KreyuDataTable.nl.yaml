@@ -3,23 +3,27 @@ Equals: gelijk aan
 Not equals: niet gelijk aan
 Contains: bevat
 Not contains: bevat niet
+In: in
+Not in: niet in
 Greater than: groter dan
 Greater than or equals: groter dan of gelijk aan
 Less than: kleiner dan
 Less than or equals: kleiner dan of gelijk aan
 Starts with: begint met
 Ends with: eindigt met
+Between: tussen
 
 # Boolean type
 Yes: ja
 No: nee
 
 # Date range filter type
-Before %date%: voor %date%
-After %date%: na %date%
+From %date%: vanaf %date%
+Until %date%: tot en met %date%
 
 # Personalization
 Personalization: Personalisatie
+Personalize: Personaliseren
 Drag items between columns to show/hide relevant data in the list or change their order: Sleep items tussen kolommen om relevante gegevens in de lijst te tonen/verbergen of de volgorde ervan te wijzigen
 Visible columns: Zichtbare kolommen
 Hidden columns: Verborgen kolommen
@@ -42,6 +46,7 @@ Include current page: Huidige pagina
 Include all: Alle pagina's
 
 # Misc
+Actions: Acties
 Selected: Geselecteerd
 Select all: Alles selecteren
 Select row: Rij selecteren

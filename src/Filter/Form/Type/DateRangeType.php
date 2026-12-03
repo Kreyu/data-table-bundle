@@ -45,8 +45,8 @@ class DateRangeType extends AbstractType implements DataMapperInterface
 
         $forms = iterator_to_array($forms);
 
-        $forms['from']->setData($viewData['from']);
-        $forms['to']->setData($viewData['to']);
+        $forms['from']->setData($viewData['from'] ?? null);
+        $forms['to']->setData($viewData['to'] ?? null);
     }
 
     public function mapFormsToData(\Traversable $forms, mixed &$viewData): void

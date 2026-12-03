@@ -18,11 +18,12 @@ Yes: Tak
 No: Nie
 
 # Date range filter type
-Before %date%: przed %date%
-After %date%: po %date%
+From %date%: od %date%
+Until %date%: do %date%
 
 # Personalization
 Personalization: Personalizacja
+Personalize: Personalizuj
 Drag items between columns to show/hide relevant data in the list or change their order: Przeciągaj elementy pomiędzy kolumnami, aby pokazać/ukryć odpowiednie dane na liście, lub zmienić ich kolejność
 Visible columns: Widoczne kolumny
 Hidden columns: Ukryte kolumny
@@ -45,6 +46,7 @@ Include current page: Z aktualnej strony
 Include all: Z wszystkich stron
 
 # Misc
+Actions: Akcje
 Selected: Zaznaczono
 Select all: Zaznacz wszystko
 Select row: Zaznacz wiersz

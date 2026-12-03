@@ -14,11 +14,11 @@ class DateRangeActiveFilterFormatter
      */
     public function __invoke(FilterData $data)
     {
-        /** @var array{from: ?\DateTimeInterface, to: ?\DateTimeInterface} $value */
+        /** @var array{from?: ?\DateTimeInterface, to?: ?\DateTimeInterface} $value */
         $value = $data->getValue();
 
-        $dateFrom = $value['from'];
-        $dateTo = $value['to'];
+        $dateFrom = $value['from'] ?? null;
+        $dateTo = $value['to'] ?? null;
 
         $dateFormatter = new DateActiveFilterFormatter();
         $skeleton = DateActiveFilterFormatter::DATE_SKELETON;
@@ -27,11 +27,11 @@ class DateRangeActiveFilterFormatter
         $formattedTo = $dateTo === null ? null : $dateFormatter->format($dateTo, $skeleton);
 
         if ($formattedTo === null) {
-            return new TranslatableMessage('After %date%', ['%date%' => $formattedFrom], 'KreyuDataTable');
+            return new TranslatableMessage('From %date%', ['%date%' => $formattedFrom], 'KreyuDataTable');
         }
 
         if ($formattedFrom === null) {
-            return new TranslatableMessage('Before %date%', ['%date%' => $formattedTo], 'KreyuDataTable');
+            return new TranslatableMessage('Until %date%', ['%date%' => $formattedTo], 'KreyuDataTable');
         }
 
         if ($formattedFrom === $formattedTo) {

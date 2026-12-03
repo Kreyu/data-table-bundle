@@ -28,7 +28,7 @@
 {% endblock %}
 
 {% block action_bar_header %}
-    {% with { action_bar_header_attr: { class: 'flex flex-wrap items-center gap-2 px-4 py-3', 'data-testid': 'action-bar' }|merge(action_bar_header_attr|default({})) } %}
+    {% with { action_bar_header_attr: { class: 'flex flex-wrap items-center gap-2 px-4 py-3' }|merge(action_bar_header_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -286,8 +286,8 @@
 
         {% with {
             filter_attr: filter_attr|default({})|merge({ class: ('mt-1.5 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
-            filter_operator_attr: { class: (_self.field_class('sm') ~ ' w-auto ' ~ filter_form.operator.vars.attr.class|default(''))|trim },
-            filter_value_attr: { class: (value_class ~ ' ' ~ filter_form.value.vars.attr.class|default(''))|trim },
+            filter_operator_attr: filter_operator_attr|default({})|merge({ class: [_self.field_class('sm') ~ ' w-auto', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
+            filter_value_attr: filter_value_attr|default({})|merge({ class: [value_class, filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             form_themes: form_themes|default([_self]),
         } %}
             {{ parent() }}

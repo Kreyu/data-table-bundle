@@ -36,6 +36,12 @@ class ArrayProxyQuery implements ProxyQueryInterface
             $propertyAccessor,
         ): int {
             foreach ($sortingData->getColumns() as $sortingColumnData) {
+                $direction = $sortingColumnData->getDirection();
+
+                if ($direction === 'none') {
+                    continue;
+                }
+
                 $propertyPath = $sortingColumnData->getPropertyPath();
 
                 /** @var mixed $valueA */
@@ -50,7 +56,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
                     continue;
                 }
 
-                $isAscending = $sortingColumnData->getDirection() === 'asc';
+                $isAscending = $direction === 'asc';
 
                 return $isAscending ? $comparison : -$comparison;
             }

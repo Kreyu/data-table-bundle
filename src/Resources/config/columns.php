@@ -110,16 +110,19 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.column.type.date_time', DateTimeColumnType::class)
+        ->args([service('twig')->nullOnInvalid()])
         ->tag('kreyu_data_table.column.type')
     ;
 
     $services
         ->set('kreyu_data_table.column.type.date', DateColumnType::class)
+        ->args([service('twig')->nullOnInvalid()])
         ->tag('kreyu_data_table.column.type')
     ;
 
     $services
         ->set('kreyu_data_table.column.type.date_period', DatePeriodColumnType::class)
+        ->args([service('twig')->nullOnInvalid()])
         ->tag('kreyu_data_table.column.type')
     ;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory;
 
 use Doctrine\ORM\Query\Expr;
+use Doctrine\ORM\Query\Expr\Comparison;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
@@ -47,8 +48,14 @@ class ExpressionFactory implements ExpressionFactoryInterface
             Operator::GreaterThanEquals => $expr->gte(...),
             Operator::LessThan => $expr->lt(...),
             Operator::LessThanEquals => $expr->lte(...),
-            Operator::Contains, Operator::StartsWith, Operator::EndsWith => $expr->like(...),
-            Operator::NotContains => $expr->notLike(...),
+            Operator::Contains, Operator::StartsWith, Operator::EndsWith => static fn (
+                string $x,
+                string $y,
+            ): Comparison => $expr->like($x, new LikePattern($y)),
+            Operator::NotContains => static fn (
+                string $x,
+                string $y,
+            ): Comparison => $expr->notLike($x, new LikePattern($y)),
             Operator::In => $expr->in(...),
             Operator::NotIn => $expr->notIn(...),
         };

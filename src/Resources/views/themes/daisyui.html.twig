@@ -221,6 +221,12 @@
     </div>
 {% endblock %}
 
+{% block table_body_row_group_header %}
+    {% with { table_body_row_group_header_attr: table_body_row_group_header_attr|default({})|merge({ class: ('bg-base-200 ' ~ table_body_row_group_header_attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
 {% block table_body_row_no_results %}
     {% with { table_body_row_no_results_attr: table_body_row_no_results_attr|default({})|merge({ class: ('py-8 text-center text-base-content/60 ' ~ table_body_row_no_results_attr.class|default(''))|trim }) } %}
         {{ parent() }}
@@ -250,8 +256,8 @@
 
         {% with {
             filter_attr: filter_attr|default({})|merge({ class: ('mt-1 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
-            filter_operator_attr: { class: ('select select-sm w-auto ' ~ filter_form.operator.vars.attr.class|default(''))|trim },
-            filter_value_attr: { class: (value_class ~ ' ' ~ filter_form.value.vars.attr.class|default(''))|trim },
+            filter_operator_attr: filter_operator_attr|default({})|merge({ class: ['select select-sm w-auto', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
+            filter_value_attr: filter_value_attr|default({})|merge({ class: [value_class, filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             form_themes: form_themes|default([_self]),
         } %}
             {{ parent() }}

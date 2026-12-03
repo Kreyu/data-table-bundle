@@ -13,8 +13,10 @@ The active filter chip shows the dates in the current locale, e.g. in `en`:
 |-------|------|
 | from and to | `Mar 5, 2025 - Mar 9, 2025` |
 | same day | `Mar 5, 2025` |
-| from only | `After Mar 5, 2025` |
-| to only | `Before Mar 9, 2025` |
+| from only | `from Mar 5, 2025` |
+| to only | `until Mar 9, 2025` |
+
+Both dates are inclusive: from the start of the first day to the end of the last.
 
 No `ext-intl` → `Y-m-d`, e.g. `2025-03-05 - 2025-03-09`.
 
@@ -27,10 +29,10 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 $builder
     ->addFilter('createdAt', DateRangeFilterType::class, [
         'active_filter_formatter' => function (FilterData $data) {
-            ['from' => $from, 'to' => $to] = $data->getValue();
+            $value = $data->getValue();
 
-            $fromText = $from?->format('d.m.Y') ?? '…';
-            $toText = $to?->format('d.m.Y') ?? '…';
+            $fromText = ($value['from'] ?? null)?->format('d.m.Y') ?? '…';
+            $toText = ($value['to'] ?? null)?->format('d.m.Y') ?? '…';
 
             return $fromText.' – '.$toText;
         },

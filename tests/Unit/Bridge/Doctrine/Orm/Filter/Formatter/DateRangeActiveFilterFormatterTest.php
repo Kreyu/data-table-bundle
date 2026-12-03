@@ -49,7 +49,7 @@ class DateRangeActiveFilterFormatterTest extends TestCase
         $result = ($this->formatter)($filterData);
 
         $this->assertEquals(
-            new TranslatableMessage('After %date%', ['%date%' => $expectedDate], 'KreyuDataTable'),
+            new TranslatableMessage('From %date%', ['%date%' => $expectedDate], 'KreyuDataTable'),
             $result,
         );
     }
@@ -62,7 +62,7 @@ class DateRangeActiveFilterFormatterTest extends TestCase
         $result = ($this->formatter)($filterData);
 
         $this->assertEquals(
-            new TranslatableMessage('Before %date%', ['%date%' => $expectedDate], 'KreyuDataTable'),
+            new TranslatableMessage('Until %date%', ['%date%' => $expectedDate], 'KreyuDataTable'),
             $result,
         );
     }

@@ -63,7 +63,7 @@
             {% set root_attr = root_attr|default({}) %}
             {% set root_attr = root_attr|merge({
                 'data-controller': (stimulus_controllers|join(' ') ~ ' ' ~ root_attr['data-controller']|default(''))|trim,
-                'data-kreyu--data-table-bundle--state-url-query-parameters-value': url_query_parameters|default({})|json_encode,
+                'data-kreyu--data-table-bundle--state-url-query-parameters-value': url_query_parameters|default({})|json_encode(constant('JSON_FORCE_OBJECT')),
             }) %}
 
             <div{% with { attr: root_attr } %}{{ block('attributes') }}{% endwith %}>
@@ -926,6 +926,10 @@
 {% block action_confirmable_control %}
     {% set confirm_attribute_keys = ['href', 'target', 'data-kreyu--data-table-bundle--batch-target'] %}
     {% set confirm_button_attr = attr|filter((value, key) => key in confirm_attribute_keys)|merge(confirm_button_attr|default({})) %}
+
+    {% if confirm_button_attr.href is defined %}
+        {% set confirm_button_attr = { 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr) %}
+    {% endif %}
 
     {% set attr = {
         type: 'button',

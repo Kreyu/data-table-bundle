@@ -78,6 +78,10 @@ class FilterData
 
     public function hasValue(): bool
     {
-        return null !== $this->value && '' !== $this->value && [] !== $this->value;
+        if (is_countable($this->value)) {
+            return count($this->value) > 0;
+        }
+
+        return $this->value !== null && $this->value !== '';
     }
 }

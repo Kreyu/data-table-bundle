@@ -38,6 +38,7 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceContext;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectNotFoundException;
 use Kreyu\Bundle\DataTableBundle\Personalization\Form\Type\PersonalizationDataType;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
@@ -133,6 +134,7 @@ class DataTable implements DataTableInterface
     {
         $this->config = clone $this->config;
         $this->query = clone $this->query;
+        $this->originalQuery = clone $this->originalQuery;
     }
 
     public function initialize(): void
@@ -513,8 +515,7 @@ class DataTable implements DataTableInterface
         $data = $event->getPaginationData();
 
         $this->query->paginate($data);
-
-        $this->originalQuery = $this->query;
+        $this->originalQuery->paginate($data);
 
         if ($persistence && $this->config->isPaginationPersistenceEnabled()) {
             $this->setPersistenceData(PersistenceContext::Pagination, $data);
@@ -541,9 +542,10 @@ class DataTable implements DataTableInterface
         $data->removeRedundantColumns($columns);
         $data->ensureValidPropertyPaths($columns);
 
-        $this->query->sort($this->createQuerySortingData($data));
+        $querySortingData = $this->createQuerySortingData($data);
 
-        $this->originalQuery = $this->query;
+        $this->query->sort($querySortingData);
+        $this->originalQuery->sort($querySortingData);
 
         if ($persistence && $this->config->isSortingPersistenceEnabled()) {
             $this->setPersistenceData(PersistenceContext::Sorting, $data);
@@ -1182,6 +1184,10 @@ class DataTable implements DataTableInterface
         $persistenceAdapter = $this->getPersistenceAdapter($context);
         $persistenceSubject = $this->getPersistenceSubject($context);
 
+        if ($persistenceSubject === null) {
+            return null;
+        }
+
         return $this->assertPersistenceDataClass(
             $context,
             $dataClass,
@@ -1224,6 +1230,10 @@ class DataTable implements DataTableInterface
         $persistenceAdapter = $this->getPersistenceAdapter($context);
         $persistenceSubject = $this->getPersistenceSubject($context);
 
+        if ($persistenceSubject === null) {
+            return;
+        }
+
         $persistenceAdapter->write($this, $persistenceSubject, $data);
     }
 
@@ -1246,10 +1256,7 @@ class DataTable implements DataTableInterface
         return $adapter;
     }
 
-    /**
-     * @throws Persistence\PersistenceSubjectNotFoundException
-     */
-    private function getPersistenceSubject(PersistenceContext $context): PersistenceSubjectInterface
+    private function getPersistenceSubject(PersistenceContext $context): ?PersistenceSubjectInterface
     {
         $provider = match ($context) {
             PersistenceContext::Sorting => $this->config->getSortingPersistenceSubjectProvider(),
@@ -1265,6 +1272,10 @@ class DataTable implements DataTableInterface
             ));
         }
 
-        return $provider->provide();
+        try {
+            return $provider->provide();
+        } catch (PersistenceSubjectNotFoundException) {
+            return null;
+        }
     }
 }

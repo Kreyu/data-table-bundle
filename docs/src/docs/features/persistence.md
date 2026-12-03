@@ -228,6 +228,9 @@ The value returned in the `getDataTablePersistenceIdentifier()` is used in
 Persistence subject providers are classes that allow retrieving the [persistence subjects](#persistence-subjects).  
 Those classes contain `provide` method, that should return the subject, or throw an `PersistenceSubjectNotFoundException`.
 
+Without a subject, the data table doesn't read or save persisted data and uses the defaults instead.
+For example, anonymous visitors get no persistence from the token storage provider.
+
 ### Built-in token storage subject provider
 
 The bundle has a built-in token storage subject provider, which uses the [Symfony Security component](https://symfony.com/doc/current/security.html) to retrieve currently logged-in user.

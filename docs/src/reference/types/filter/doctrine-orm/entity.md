@@ -30,6 +30,8 @@ $builder->addFilter('category', EntityFilterType::class, [
 ]);
 ```
 
+With the `In` and `Not in` operators, the chip joins the label of each selected entity: `Laptops, Phones`.
+
 If left blank, the entity object will be cast to a string and so must have a `__toString()` method. You can also pass a callback function for more control. It gets the selected entity:
 
 ```php

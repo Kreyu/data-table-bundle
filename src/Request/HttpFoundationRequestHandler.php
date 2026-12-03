@@ -105,19 +105,25 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $page = $this->extractQueryParameter($request, $pageParameterName);
         $perPage = $this->extractQueryParameter($request, $perPageParameterName);
 
-        $perPage ??= $defaultPaginationData?->getPerPage() ?? PaginationInterface::DEFAULT_PER_PAGE;
+        $defaultPerPage = $defaultPaginationData?->getPerPage() ?? PaginationInterface::DEFAULT_PER_PAGE;
+        $perPage ??= (string) $defaultPerPage;
 
         if ($page === null) {
             return;
         }
 
         $pageNumber = is_array($page) ? PaginationInterface::DEFAULT_PAGE : (int) $page;
-        $perPageLimit = is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage;
+        $perPageLimit = max(self::MINIMUM_PER_PAGE, is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage);
 
-        $dataTable->paginate(new PaginationData(
-            max(PaginationInterface::DEFAULT_PAGE, $pageNumber),
-            max(self::MINIMUM_PER_PAGE, $perPageLimit),
-        ));
+        /** @var mixed $perPageChoices */
+        $perPageChoices = $dataTable->getConfig()->getOption('per_page_choices');
+        $isPerPageAllowed = $this->isPerPageAllowed($perPageLimit, $perPageChoices);
+
+        if (!$isPerPageAllowed) {
+            $perPageLimit = $defaultPerPage;
+        }
+
+        $dataTable->paginate(new PaginationData(max(PaginationInterface::DEFAULT_PAGE, $pageNumber), $perPageLimit));
     }
 
     protected function personalize(DataTableInterface $dataTable, Request $request): void
@@ -219,6 +225,19 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $parameters = $request->query->all();
 
         return $this->getArrayOrStringValue($this->propertyAccessor->getValue($parameters, "[{$name}]"));
+    }
+
+    private function isPerPageAllowed(int $perPage, mixed $perPageChoices): bool
+    {
+        if (!is_array($perPageChoices)) {
+            return true;
+        }
+
+        if ($perPageChoices === []) {
+            return true;
+        }
+
+        return in_array($perPage, $perPageChoices, strict: true);
     }
 
     /**

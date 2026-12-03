@@ -3,23 +3,27 @@ Equals: rovná se
 Not equals: nerovná se
 Contains: obsahuje
 Not contains: neobsahuje
+In: je v
+Not in: není v
 Greater than: větší než
 Greater than or equals: větší nebo rovno
 Less than: menší než
 Less than or equals: menší nebo rovno
 Starts with: začíná na
 Ends with: končí na
+Between: mezi
 
 # Boolean type
 Yes: Ano
 No: Ne
 
 # Date range filter type
-Before %date%: před %date%
-After %date%: po %date%
+From %date%: od %date%
+Until %date%: do %date%
 
 # Personalization
 Personalization: Personalizace
+Personalize: Přizpůsobit
 Drag items between columns to show/hide relevant data in the list or change their order: Přetáhněte položky mezi sloupci pro zobrazení/skrytí relevantních údajů nebo změnu jejich pořadí
 Visible columns: Viditelné sloupce
 Hidden columns: Skryté sloupce
@@ -42,6 +46,7 @@ Include current page: Pouze aktuální stránka
 Include all: Všechny stránky
 
 # Misc
+Actions: Akce
 Selected: Vybráno
 Select all: Vybrat vše
 Select row: Vybrat řádek

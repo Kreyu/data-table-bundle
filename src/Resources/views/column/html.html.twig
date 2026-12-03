@@ -1,9 +1,19 @@
 {% extends '@KreyuDataTable/column/column.html.twig' %}
 
 {% block value -%}
+    {% if translation_key is not null and translatable %}
+        {% set value = is_instance_of_translatable ? translation_key|trans : translation_key|trans(translation_parameters, translation_domain) %}
+    {% endif %}
+
     {% if strip_tags %}
         {% set value = value|striptags(allowed_tags) %}
     {% endif %}
 
-    {{ raw ? value|raw : value }}
+    {% if raw %}
+        {% set value %}{{ value|raw }}{% endset %}
+    {% endif %}
+
+    {%- with { translation_key: null } -%}
+        {{- parent() -}}
+    {%- endwith -%}
 {%- endblock %}

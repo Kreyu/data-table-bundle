@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -21,6 +22,7 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
 
         $view->vars = array_replace($view->vars, [
             'separator' => $options['separator'],
+            'end_date' => $view->value instanceof \DatePeriod ? self::resolveEndDate($view->value) : null,
         ]);
     }
 
@@ -38,5 +40,37 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
             ->allowedTypes('null', 'string')
             ->info('A string used to visually separate start and end dates.')
         ;
+    }
+
+    protected function formatExportValue(mixed $value, Options $options): string
+    {
+        if (!$value instanceof \DatePeriod) {
+            return '';
+        }
+
+        /** @var string $separator */
+        $separator = $options['separator'] ?? '';
+
+        $startDate = $this->formatDate($value->getStartDate(), $options);
+        $endDate = $this->formatDate(self::resolveEndDate($value), $options);
+
+        return $startDate.$separator.$endDate;
+    }
+
+    private static function resolveEndDate(\DatePeriod $period): \DateTimeInterface
+    {
+        $endDate = $period->getEndDate();
+
+        if ($endDate !== null) {
+            return $endDate;
+        }
+
+        $lastDate = $period->getStartDate();
+
+        foreach ($period as $date) {
+            $lastDate = $date;
+        }
+
+        return $lastDate;
     }
 }

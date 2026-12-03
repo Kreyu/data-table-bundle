@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvent;
@@ -13,13 +14,24 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreSetParametersEvent
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\DoctrineOrmFilterHandler;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DoctrineOrmFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterConfigInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Product;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Query\NotSupportedProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -151,6 +163,46 @@ class DoctrineOrmFilterHandlerTest extends TestCase
         ;
 
         $this->createHandler()->handle($this->query, $this->data, $this->filter);
+    }
+
+    public function testDateFiltersBindDatesWithoutTime(): void
+    {
+        $registry = new FilterRegistry(
+            types: TypeRegistryArguments::createTypes([
+                new FilterType(),
+                new DoctrineOrmFilterType(),
+                new DateFilterType(),
+                new DateRangeFilterType(),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        $filterFactory = new FilterFactory($registry);
+
+        $queryBuilder = TestEntityManagerFactory::create()
+            ->createQueryBuilder()
+            ->from(Product::class, 'product')
+        ;
+
+        $query = new DoctrineOrmProxyQuery($queryBuilder);
+
+        $filterFactory
+            ->createNamed('releasedOn', DateFilterType::class)
+            ->handle($query, new FilterData(new \DateTimeImmutable('2025-03-05'), Operator::Equals))
+        ;
+
+        $filterFactory
+            ->createNamed('createdOn', DateRangeFilterType::class)
+            ->handle($query, new FilterData([
+                'from' => new \DateTime('2025-03-01'),
+                'to' => new \DateTime('2025-03-05'),
+            ]))
+        ;
+
+        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('releasedOn_0')?->getType());
+        $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('createdOn_1_from')?->getType());
+        $this->assertFalse($queryBuilder->getParameter('createdOn_1_to')?->typeWasSpecified());
     }
 
     private function createHandler(mixed $expression = null, array $parameters = []): DoctrineOrmFilterHandler

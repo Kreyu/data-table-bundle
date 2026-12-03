@@ -28,17 +28,23 @@ final class MoneyColumnType extends AbstractColumnType
         /** @var int|null $divisor */
         $divisor = $options['divisor'];
 
-        if ($divisor !== null) {
-            /** @var int|float|numeric-string|null $value */
-            $value = $view->vars['value'];
-
-            $view->vars['value'] = $value !== null ? $value / $divisor : null;
-        }
-
         $view->vars = array_merge($view->vars, [
+            'value' => $this->divideValue($view->vars['value'], $divisor),
             'currency' => $currency,
             'divisor' => $divisor,
         ]);
+    }
+
+    public function buildExportValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
+    {
+        /** @var int|null $divisor */
+        $divisor = $options['divisor'];
+
+        /** @var mixed $value */
+        $value = $this->divideValue($view->value, $divisor);
+
+        $view->value = $value;
+        $view->vars['value'] = $value;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -63,5 +69,18 @@ final class MoneyColumnType extends AbstractColumnType
     public function getParent(): string
     {
         return NumberColumnType::class;
+    }
+
+    private function divideValue(mixed $value, ?int $divisor): mixed
+    {
+        if ($divisor === null) {
+            return $value;
+        }
+
+        if (!is_numeric($value)) {
+            return $value;
+        }
+
+        return $value / $divisor;
     }
 }

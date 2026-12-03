@@ -8,6 +8,7 @@ use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Expr\Func;
 use Doctrine\ORM\Query\Parameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\LikePattern;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
@@ -75,7 +76,7 @@ class ExpressionFactoryTest extends TestCase
             'parameters' => [
                 new Parameter('bar', null),
             ],
-            'expected' => new Comparison('foo', 'LIKE', ':bar'),
+            'expected' => new Comparison('foo', 'LIKE', new LikePattern(':bar')),
         ];
 
         yield 'not contains' => [
@@ -84,7 +85,7 @@ class ExpressionFactoryTest extends TestCase
             'parameters' => [
                 new Parameter('bar', null),
             ],
-            'expected' => new Comparison('foo', 'NOT LIKE', ':bar'),
+            'expected' => new Comparison('foo', 'NOT LIKE', new LikePattern(':bar')),
         ];
 
         yield 'in' => [
@@ -147,7 +148,7 @@ class ExpressionFactoryTest extends TestCase
             'parameters' => [
                 new Parameter('bar', null),
             ],
-            'expected' => new Comparison('foo', 'LIKE', ':bar'),
+            'expected' => new Comparison('foo', 'LIKE', new LikePattern(':bar')),
         ];
 
         yield 'ends with' => [
@@ -156,7 +157,7 @@ class ExpressionFactoryTest extends TestCase
             'parameters' => [
                 new Parameter('bar', null),
             ],
-            'expected' => new Comparison('foo', 'LIKE', ':bar'),
+            'expected' => new Comparison('foo', 'LIKE', new LikePattern(':bar')),
         ];
 
         yield 'between' => [

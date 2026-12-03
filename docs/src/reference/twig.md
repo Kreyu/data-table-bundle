@@ -424,7 +424,7 @@ Set these variables there to add attributes:
 {% endblock %}
 ```
 
-> In `bootstrap_5` and `tabler`, a `class` in `filter_attr` replaces the default `d-flex gap-1 pb-1`. `daisyui` sets `filter_operator_attr` and `filter_value_attr` itself, so a theme extending it can't set them.
+> In `bootstrap_5` and `tabler`, a `class` in `filter_attr` replaces the default `d-flex gap-1 pb-1`.
 
 **The `column_header` block renders the `<th>` and the label.** Set these variables there to add attributes:
 
@@ -448,9 +448,9 @@ The following variables are common to every column type value:
 | `data_table`             | An instance of data table view.                                                                                                                  |
 | `data`                   | Holds the norm data of a column.                                                                                                                 |
 | `value`                  | Holds the string representation of a column value.                                                                                               |
-| `translatable`           | `true` if the value gets translated: it is a `TranslatableInterface`, or `value_translation_domain` isn't `false`.                               |
-| `is_instance_of_translatable` | `true` if the value is a `TranslatableInterface`.                                                                                           |
-| `translation_key`        | Key the value is translated with: the `value_translation_key` option, else the value itself when it is translatable and a string or `TranslatableInterface`. |
+| `translatable`           | `true` if the cell prints `translation_key` instead of `value`: the value is a `TranslatableInterface`, `value_translation_domain` isn't `false`, or the column is a boolean column. |
+| `is_instance_of_translatable` | `true` if `translation_key` is a `TranslatableInterface`.                                                                                   |
+| `translation_key`        | Key the cell prints: the `value_translation_key` option, else the value itself when it is translatable and a string or `TranslatableInterface`; a boolean column's `label_true` or `label_false`. `null` → the cell prints `value`. It is translated unless `translation_domain` is `false`. |
 | `translation_parameters` | Parameters used when translating the translatable values.                                                                                        |
 | `translation_domain`     | Translation domain used when translating the column translatable values. If `false`, the translation is disabled.                                |
 | `block_prefixes`         | A list of block prefixes respecting the type inheritance.                                                                                        |

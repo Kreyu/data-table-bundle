@@ -185,6 +185,28 @@ $builder
 ;
 ```
 
+### `icon_only`
+
+- **type**: `bool` or `\Closure` (row actions)
+- **default**: `false`
+
+Shows only the icon. The label stays as the button's `title` and as visually hidden text for screen readers.
+Built-in themes render the button square.
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+
+$builder
+    ->addRowAction('edit', ButtonActionType::class, [
+        'label' => 'Edit',
+        'icon' => 'pencil',
+        'icon_only' => true,
+    ])
+;
+```
+
+Without an `icon`, the action shows its label as usual.
+
 ### `variant`
 
 - **type**: `null`, `string` or `\Closure`

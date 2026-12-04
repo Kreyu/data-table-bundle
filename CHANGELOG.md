@@ -374,6 +374,16 @@
 
 - **The bundle requires `symfony/polyfill-php86`.** It provides `\SortDirection` below PHP 8.6. Nothing to edit.
 - **`MakeDataTable` is `final` and takes MakerBundle's `DoctrineHelper` as a constructor argument.** Makers that extended it must copy it instead #41
+- **Tabler adds `btn-icon` only to actions with `icon_only`.** An action with an icon and an empty label got the square icon button before. Set the option and give the action a label, which becomes its `title`:
+
+  ```diff
+   $builder->addRowAction('edit', ButtonActionType::class, [
+  -    'label' => false,
+  +    'label' => 'Edit',
+       'icon' => 'pencil',
+  +    'icon_only' => true,
+   ]);
+  ```
 
 ## Features
 
@@ -425,6 +435,7 @@
 - **[Feature]** Label strategies: the `label_strategy` data table option and `defaults.label_strategy` config set how column, filter and action names become default labels, for example `firstName` → `data_table.column.first_name` translation keys. Implement `LabelStrategyInterface::getLabel(string $name, LabelContext $context)`; `LabelContext` says whether the label is for a column, filter or action. `SentenceLabelStrategy` (`firstName` → `First name`) stays the default #161
 - **[Feature]** `route` and `route_params` options on `LinkActionType`, `ButtonActionType` and `FormActionType`, as on `ModalActionType`; row actions take closures. `href` (or `action`) and `route` together throw a `LogicException`, on `ModalActionType` too, which used to ignore `route`. `href` and `action` default to `null` and still render `#` #160
 - **[Feature]** `make:data-table` takes an optional entity (`make:data-table ProductDataTableType Product`, or asked interactively) and generates a sortable column for each field with a getter or public property, a Doctrine ORM filter for text, number, boolean and date fields, and default pagination. It lists the fields to add by hand (associations, enum filters, other types) and prints a controller snippet #41
+- **[Feature]** `icon_only` option on every action type: the button shows only its icon, with the label as `title` and as visually hidden text (`sr-only` in daisyUI and Tailwind, `visually-hidden` in Bootstrap 5 and Tabler, a plain `<span>` in base, styled through the new `icon_only_label_attr` theme variable). Built-in themes render the button square: `btn-square` in daisyUI, `size-8` in Tailwind, `btn-icon` in Tabler. Actions without an icon ignore it
 
 ## Bugfixes
 
@@ -520,6 +531,8 @@
 - **[Bugfix]** Submitting the filter form, the per-page select or the column group select keeps the page's other query parameters (`?tab=x`, other tables' state) and the table's sorting. The filter form kept only the page, per-page limit and column group before. The themes read the parameters from the new `data_table_url_query_parameters()` Twig function #243
 - **[Bugfix]** Links and forms in built-in themes target the table's own Turbo frame, from the new `turbo_frame_id` view variable, instead of `_self`. Turbo's hover prefetch sent `Turbo-Frame: _self`, so `isRequestFromTurboFrame()` returned `false` and the server rendered the whole page #245
 - **[Bugfix]** With the profiler on, a table runs its items and count queries once instead of twice #174
+- **[Bugfix]** daisyUI and Tailwind: only the page scrolls vertically, the table scrolls only sideways. The table wrapper's `overflow-x-auto` also made it a vertical scroll container, so a tooltip in the last rows added a second scrollbar. Tooltips that reach past the table's bottom edge are now cut off there
+- **[Bugfix]** Placeholders and titles of filter and search inputs are translated in their form's translation domain again. The data table theme's `attributes` block replaced Symfony's in filter forms and printed them as they were, so `form_options: { attr: { placeholder: 'search.placeholder' } }` showed the key
 
 ## Deprecations
 

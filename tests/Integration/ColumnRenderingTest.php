@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\RowDetailsActionType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
@@ -198,6 +199,42 @@ class ColumnRenderingTest extends KernelTestCase
             $this->assertNotNull($link, sprintf('Theme "%s" rendered no action link.', $theme));
             $this->assertSame('/products/1', $link->getAttribute('href'), $theme);
             $this->assertSame('Show', self::readVisibleText($link), $theme);
+        }
+    }
+
+    public function testIconOnlyActionHidesItsLabelVisuallyAndUsesItAsTitle(): void
+    {
+        $hiddenLabelClasses = [
+            'base' => '',
+            'bootstrap_5' => 'visually-hidden',
+            'tabler' => 'visually-hidden',
+            'daisyui' => 'sr-only',
+            'tailwind' => 'sr-only',
+        ];
+
+        $cells = $this->renderValueCells(null, ActionsColumnType::class, [
+            'actions' => [
+                'show' => [
+                    'type' => ButtonActionType::class,
+                    'type_options' => [
+                        'label' => 'Show',
+                        'href' => '/products/1',
+                        'icon' => 'bi bi-eye',
+                        'icon_only' => true,
+                    ],
+                ],
+            ],
+        ]);
+
+        foreach ($cells as $theme => $cell) {
+            $button = self::findElement($cell, 'a');
+            $this->assertNotNull($button, sprintf('Theme "%s" rendered no action button.', $theme));
+            $this->assertSame('Show', $button->getAttribute('title'), $theme);
+
+            $label = self::findElement($button, 'span');
+            $this->assertNotNull($label, sprintf('Theme "%s" rendered no label span.', $theme));
+            $this->assertSame('Show', self::readVisibleText($label), $theme);
+            $this->assertSame($hiddenLabelClasses[$theme], $label->getAttribute('class'), $theme);
         }
     }
 

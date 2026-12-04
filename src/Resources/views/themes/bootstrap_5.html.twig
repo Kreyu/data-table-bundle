@@ -713,6 +713,15 @@
     </div>
 {% endblock %}
 
+{% block action_control -%}
+    {% with {
+        icon_attr: icon_attr|merge({ class: ('lh-base ' ~ icon_attr.class|default(''))|trim }),
+        icon_only_label_attr: { class: 'visually-hidden' }|merge(icon_only_label_attr|default({})),
+    } %}
+        {{- parent() -}}
+    {% endwith %}
+{%- endblock %}
+
 {% block action_link_control -%}
     {%- set variants = {
         destructive: 'link-danger',
@@ -780,7 +789,6 @@
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
 
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
-    {% set icon_attr = icon_attr|merge({ class: ('lh-base ' ~ icon_attr.class|default(''))|trim }) %}
 
     {% if confirmation and not disabled %}
         {% set attr = {

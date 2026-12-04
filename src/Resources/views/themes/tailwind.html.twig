@@ -262,7 +262,7 @@
 {% endblock %}
 
 {% block table %}
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto overflow-y-hidden">
         {% with { table_attr: table_attr|default({})|merge({ class: (_self.table_class() ~ ' ' ~ table_attr.class|default(''))|trim }) } %}
             {{ parent() }}
         {% endwith %}
@@ -355,7 +355,10 @@
 {% endblock %}
 
 {% block action_control -%}
-    {% with { icon_attr: icon_attr|merge({ class: ('size-[1.2em] ' ~ icon_attr.class|default(''))|trim }) } %}
+    {% with {
+        icon_attr: icon_attr|merge({ class: ('size-[1.2em] ' ~ icon_attr.class|default(''))|trim }),
+        icon_only_label_attr: { class: 'sr-only' }|merge(icon_only_label_attr|default({})),
+    } %}
         {{- parent() -}}
     {% endwith %}
 {%- endblock %}
@@ -367,19 +370,19 @@
 {% endblock %}
 
 {% block action_button_control %}
-    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {{ parent() }}
 {% endblock %}
 
 {% block action_form_control %}
-    {% set button_attr = button_attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ button_attr.class|default(''))|trim }) %}
+    {% set button_attr = button_attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) ~ ' ' ~ button_attr.class|default(''))|trim }) %}
 
     {{ parent() }}
 {% endblock %}
 
 {% block action_modal_control %}
-    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {% with {
         modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class(size) ~ ' ' ~ modal_attr.class|default(''))|trim }),
@@ -407,7 +410,7 @@
     {% set popover_id = identifier ~ '--dropdown' %}
 
     {% set attr = {
-        class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' [anchor-name:--kreyu-data-table-dropdown] ' ~ attr.class|default(''))|trim,
+        class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) ~ ' [anchor-name:--kreyu-data-table-dropdown] ' ~ attr.class|default(''))|trim,
         type: 'button',
         popovertarget: popover_id,
     }|merge(attr|filter((value, key) => key != 'class')) %}

@@ -433,6 +433,18 @@
 {% endblock %}
 
 {% block kreyu_data_table_action %}
+    {% set shows_disabled_reason = disabled and disabled_reason is not null %}
+
+    {% if icon_only and not shows_disabled_reason %}
+        {% set icon_only_title = { title: label|trans(translation_parameters, translation_domain) } %}
+
+        {% if button_attr is defined %}
+            {% set button_attr = icon_only_title|merge(button_attr) %}
+        {% else %}
+            {% set attr = icon_only_title|merge(attr) %}
+        {% endif %}
+    {% endif %}
+
     {% if visible %}{{ data_table_theme_block(data_table, block_name) }}{% endif %}
 {% endblock %}
 
@@ -948,7 +960,11 @@
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\ActionType #}
 {% block action_control -%}
     {%- if icon %}{{ data_table_theme_block(data_table, 'icon') }}{% endif -%}
-    {{- label|trans(translation_parameters, translation_domain) -}}
+    {%- if icon_only -%}
+        <span{{ _self.attributes(icon_only_label_attr|default({})) }}>{{- label|trans(translation_parameters, translation_domain) -}}</span>
+    {%- else -%}
+        {{- label|trans(translation_parameters, translation_domain) -}}
+    {%- endif -%}
 {%- endblock %}
 
 {% block action_confirmation_modal %}
@@ -1199,11 +1215,15 @@
 {# Attributes set to false will be filtered out. Setting an attribute to empty string or true renders it without value. #}
 {# The "class" and "id" are the exception - passing them with empty string does not render them. #}
 {% block attributes -%}
+    {%- set translates_form_attributes = attr_translation_parameters is defined and translation_domain is not same as false -%}
+
     {%- for key, value in attr|default({})|filter((value, key) => value is not same as false and ((key != 'class' and key != 'id') or value|length > 0)) -%}
         {{- loop.first ? ' ' -}}
 
         {%- if value|length == 0 or value is same as true -%}
             {{- key -}}
+        {%- elseif translates_form_attributes and key in ['placeholder', 'title'] -%}
+            {{ key }}="{{ value|trans(attr_translation_parameters, translation_domain) }}"
         {%- else -%}
             {{ key }}="{{ value }}"
         {%- endif -%}

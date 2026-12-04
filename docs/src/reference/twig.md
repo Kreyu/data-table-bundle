@@ -197,6 +197,19 @@ Move column markup to a column template's `value` or `header` block, and directo
 [Icon themes](../docs/features/theming.md#icon-themes) define it. `icons_none.html.twig` defines it empty, so no icons render.
 Don't define `icon` in a theme that others extend: themes are searched from last to first, and the inherited block would hide the icon theme.
 
+### `action_control`
+
+`action_control` renders an action's icon and label inside its button or link.
+With the [`icon_only`](types/action/button.md#icon-only) option, the label goes into a `<span>` with the `icon_only_label_attr` attributes. Built-in themes set its class to `sr-only` (daisyUI, Tailwind) or `visually-hidden` (Bootstrap 5, Tabler); `base` sets none:
+
+```twig
+{% block action_control %}
+    {% with { icon_only_label_attr: { class: 'screen-reader-text' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+```
+
 ## Action bar blocks
 
 **`action_bar` renders everything above the table.** It decides which parts show: title and toolbar, filter panel, active filter chips and batch action bar, in this order.

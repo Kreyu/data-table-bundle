@@ -440,6 +440,43 @@ class TooltipActionTypeExtension extends AbstractActionTypeExtension
 Now, as long as the button action `tooltip` option equals to `true` (by default), and a `title` attribute is set,
 the action will be rendered with Bootstrap tooltip attributes. You can even use the action name instead of the `title` attribute!
 
+## Icon-only actions
+
+Set `icon_only` to show only the icon. The label becomes the button's `title` and stays readable for screen readers:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+
+$builder->addRowAction('edit', ButtonActionType::class, [
+    'label' => 'Edit',
+    'icon' => 'pencil',
+    'icon_only' => true,
+]);
+```
+
+To make every action icon-only, set the default in an [action type extension](#action-type-extensions) for `ActionType`:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Extension\AbstractActionTypeExtension;
+use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class IconOnlyActionTypeExtension extends AbstractActionTypeExtension
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefault('icon_only', true);
+    }
+
+    public static function getExtendedTypes(): iterable
+    {
+        return [ActionType::class];
+    }
+}
+```
+
+Actions without an `icon` keep showing their label.
+
 ## Adding action confirmation
 
 Actions can be configured to require confirmation (by the user) before being executed.

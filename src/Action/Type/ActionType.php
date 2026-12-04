@@ -37,6 +37,7 @@ final class ActionType implements ActionTypeInterface
                 'attr',
                 'icon',
                 'icon_attr',
+                'icon_only',
                 'confirmation',
                 'visible',
                 'variant',
@@ -67,6 +68,7 @@ final class ActionType implements ActionTypeInterface
         }
 
         $labelStrategy = $action->getDataTable()->getConfig()->getLabelStrategy();
+        $hasIcon = $options['icon'] !== null && $options['icon'] !== '';
 
         $view->vars = array_replace($view->vars, [
             'data_table' => $dataTable,
@@ -79,6 +81,7 @@ final class ActionType implements ActionTypeInterface
             'attr' => $options['attr'],
             'icon' => $options['icon'],
             'icon_attr' => $options['icon_attr'],
+            'icon_only' => $options['icon_only'] === true && $hasIcon,
             'confirmation' => $confirmation,
             'context' => $action->getConfig()->getContext(),
             'batch' => ActionContext::Batch === $action->getConfig()->getContext(),
@@ -100,6 +103,7 @@ final class ActionType implements ActionTypeInterface
                 'attr' => [],
                 'icon' => null,
                 'icon_attr' => [],
+                'icon_only' => false,
                 'confirmation' => false,
                 'visible' => true,
                 'variant' => null,
@@ -113,6 +117,7 @@ final class ActionType implements ActionTypeInterface
             ->setAllowedTypes('attr', ['array', \Closure::class])
             ->setAllowedTypes('icon', ['null', 'string', \Closure::class])
             ->setAllowedTypes('icon_attr', ['array', \Closure::class])
+            ->setAllowedTypes('icon_only', ['bool', \Closure::class])
             ->setAllowedTypes('confirmation', ['bool', 'array', \Closure::class])
             ->setAllowedTypes('visible', ['bool', \Closure::class])
             ->setAllowedTypes('variant', ['null', 'string', \Closure::class])

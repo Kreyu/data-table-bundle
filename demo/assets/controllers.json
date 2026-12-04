@@ -1,0 +1,40 @@
+{
+    "controllers": {
+        "@kreyu/data-table-bundle": {
+            "personalization": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "batch": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "state": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "dialog": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "bootstrap-modal": {
+                "enabled": false,
+                "fetch": "eager"
+            }
+        },
+        "@symfony/ux-turbo": {
+            "turbo-core": {
+                "enabled": true,
+                "fetch": "eager",
+                "autoimport": {
+                    "@symfony/ux-turbo/dist/mercure_stream_source_element.js": true
+                }
+            },
+            "mercure-turbo-stream": {
+                "enabled": false,
+                "fetch": "eager"
+            }
+        }
+    },
+    "entrypoints": []
+}

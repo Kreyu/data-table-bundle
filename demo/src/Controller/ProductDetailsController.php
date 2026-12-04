@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\DataTable\Theme;
+use App\Entity\Product;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
+use Symfony\Component\Routing\Requirement\Requirement;
+
+#[Route(
+    '/theme/{theme}/products/{id}/details',
+    name: 'product_details',
+    requirements: ['theme' => new EnumRequirement(Theme::class), 'id' => Requirement::DIGITS],
+)]
+class ProductDetailsController extends AbstractController
+{
+    public function __invoke(Theme $theme, Product $product): Response
+    {
+        return $this->render('product/details.html.twig', [
+            'theme' => $theme,
+            'product' => $product,
+        ]);
+    }
+}

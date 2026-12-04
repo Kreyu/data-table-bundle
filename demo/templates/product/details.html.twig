@@ -1,0 +1,20 @@
+{% extends 'product/modal_layout.html.twig' %}
+
+{% block modal_title %}{{ product.name }}{% endblock %}
+
+{% block modal_body %}
+    <dl data-testid="product-details">
+        <dt>{{ 'product.field.code'|trans }}</dt>
+        <dd>{{ product.code }}</dd>
+        <dt>{{ 'product.field.category'|trans }}</dt>
+        <dd>{{ product.category.name }}</dd>
+        <dt>{{ 'product.field.status'|trans }}</dt>
+        <dd>{{ product.status.name }}</dd>
+        <dt>{{ 'product.field.price'|trans }}</dt>
+        <dd>{{ (product.priceCents / 100)|format_currency('EUR') }}</dd>
+        <dt>{{ 'product.field.stock'|trans }}</dt>
+        <dd>{{ product.stock }}</dd>
+        <dt>{{ 'product.field.description'|trans }}</dt>
+        <dd>{{ product.description }}</dd>
+    </dl>
+{% endblock %}

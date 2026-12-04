@@ -1,0 +1,100 @@
+{
+    "type": "project",
+    "license": "proprietary",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require": {
+        "php": ">=8.4",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
+        "kreyu/data-table-bundle": "*@dev",
+        "openspout/openspout": "^4.23",
+        "symfony/asset-mapper": "8.2.*",
+        "symfony/console": "8.2.*",
+        "symfony/dotenv": "8.2.*",
+        "symfony/flex": "^2",
+        "symfony/form": "8.2.*",
+        "symfony/framework-bundle": "8.2.*",
+        "symfony/http-client": "8.2.*",
+        "symfony/runtime": "8.2.*",
+        "symfony/security-csrf": "8.2.*",
+        "symfony/serializer": "8.2.*",
+        "symfony/stimulus-bundle": "^3.8",
+        "symfony/ux-icons": "^3.8",
+        "symfony/ux-turbo": "^3.8",
+        "symfony/validator": "8.2.*",
+        "symfony/yaml": "8.2.*",
+        "symfonycasts/tailwind-bundle": "^1.0"
+    },
+    "require-dev": {
+        "symfony/web-profiler-bundle": "8.2.*"
+    },
+    "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "bump-after-update": true,
+        "sort-packages": true
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php72": "*",
+        "symfony/polyfill-php73": "*",
+        "symfony/polyfill-php74": "*",
+        "symfony/polyfill-php80": "*",
+        "symfony/polyfill-php81": "*",
+        "symfony/polyfill-php82": "*",
+        "symfony/polyfill-php83": "*",
+        "symfony/polyfill-php84": "*"
+    },
+    "scripts": {
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd",
+            "importmap:install": "symfony-cmd"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ]
+    },
+    "conflict": {
+        "symfony/symfony": "*"
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "require": "8.2.*",
+            "docker": false
+        }
+    },
+    "repositories": [{
+        "name": "bundle",
+        "type": "path",
+        "url": "..",
+        "options": {
+            "symlink": true,
+            "versions": {
+                "kreyu/data-table-bundle": "dev-main"
+            }
+        }
+    }],
+    "description": "Demo app for kreyu/data-table-bundle: example data tables in every built-in theme"
+}

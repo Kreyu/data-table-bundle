@@ -17,6 +17,7 @@ Types resolve through a registry. Each table goes builder → config → `DataTa
 | `tests/Unit/`, `tests/Integration/` | PHPUnit; shared fixtures in `tests/Fixtures/` |
 | `docs/src/` | User docs (VitePress) |
 | `docs/specs/` | Internal architecture notes |
+| `demo/` | Symfony app with one page per theme on Doctrine + SQLite, requires the bundle by path; `make demo` / `make demo-stop`; `export-ignore`d |
 
 ## Checks
 

@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@plugin "../../var/daisyui/daisyui.mjs";
+
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/daisyui.html.twig";
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/daisyui";
+@source "../../vendor/symfony/twig-bridge/Resources/views/Form/daisyui_5_layout.html.twig";

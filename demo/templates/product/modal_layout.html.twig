@@ -1,0 +1,18 @@
+{% if theme.usesBootstrapModals %}
+    <div class="modal-dialog modal-lg" data-testid="product-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ block('modal_title') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'modal.close'|trans }}"></button>
+            </div>
+            <div class="modal-body">
+                {{ block('modal_body') }}
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div data-testid="product-modal">
+        <h2 class="demo-section-title">{{ block('modal_title') }}</h2>
+        {{ block('modal_body') }}
+    </div>
+{% endif %}

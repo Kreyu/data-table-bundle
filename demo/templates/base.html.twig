@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}{% endblock %} · {{ 'site.title'|trans }}</title>
+        <link rel="icon" href="data:,">
+        {{ importmap(theme ? theme.importmapEntrypoints : constant('App\\DataTable\\Theme::APP_ENTRYPOINT')) }}
+    </head>
+    <body>
+        <header class="demo-header" data-testid="page-header">
+            <nav class="demo-nav" aria-label="{{ 'site.nav_label'|trans }}" data-testid="theme-nav">
+                <a href="{{ path('index') }}" data-testid="theme-nav-index"{% if theme is null %} aria-current="page"{% endif %}>{{ 'site.nav_home'|trans }}</a>
+                {% for navTheme in themes %}
+                    <a
+                        href="{{ path('theme', { theme: navTheme.value }) }}"
+                        data-testid="theme-nav-{{ navTheme.value }}"
+                        {%- if navTheme === theme %} aria-current="page"{% endif %}
+                    >{{ navTheme.label }}</a>
+                {% endfor %}
+            </nav>
+        </header>
+        <main class="demo-main" data-testid="page-content">
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

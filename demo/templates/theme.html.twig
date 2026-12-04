@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ theme.label }}{% endblock %}
+
+{% block body %}
+    <h1 class="demo-title" data-testid="page-title">{{ theme.label }}</h1>
+
+    <section class="demo-section" data-testid="products-section">
+        {{ data_table(products) }}
+    </section>
+
+    <section class="demo-section" data-testid="products-by-category-section">
+        {{ data_table(productsByCategory) }}
+    </section>
+{% endblock %}

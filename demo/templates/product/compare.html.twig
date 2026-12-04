@@ -1,0 +1,28 @@
+{% extends 'product/modal_layout.html.twig' %}
+
+{% block modal_title %}{{ 'product.compare.title'|trans({ '%count%': products|length }) }}{% endblock %}
+
+{% block modal_body %}
+    <table class="table" data-testid="product-comparison">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'product.field.name'|trans }}</th>
+                <th scope="col">{{ 'product.field.category'|trans }}</th>
+                <th scope="col">{{ 'product.field.status'|trans }}</th>
+                <th scope="col">{{ 'product.field.price'|trans }}</th>
+                <th scope="col">{{ 'product.field.stock'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+                <tr data-testid="product-comparison-row-{{ product.id }}">
+                    <td>{{ product.name }}</td>
+                    <td>{{ product.category.name }}</td>
+                    <td>{{ product.status.name }}</td>
+                    <td>{{ (product.priceCents / 100)|format_currency('EUR') }}</td>
+                    <td>{{ product.stock }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

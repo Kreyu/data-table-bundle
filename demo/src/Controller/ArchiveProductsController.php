@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Controller\DTO\ArchivePayload;
+use App\DataTable\Theme;
+use App\Repository\ProductRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\EnumRequirement;
+
+#[Route(
+    '/theme/{theme}/products/archive',
+    name: 'products_archive',
+    requirements: ['theme' => new EnumRequirement(Theme::class)],
+    methods: [Request::METHOD_POST],
+)]
+class ArchiveProductsController extends AbstractController
+{
+    private const string TOKEN_ID = 'archive-products';
+
+    public function __construct(
+        private readonly ProductRepository $productRepository,
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
+
+    public function __invoke(Theme $theme, #[MapRequestPayload] ArchivePayload $payload): Response
+    {
+        $isTokenValid = $this->isCsrfTokenValid(self::TOKEN_ID, $payload->token);
+
+        if (!$isTokenValid) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $archivedAt = new \DateTimeImmutable();
+
+        foreach ($this->productRepository->findByIds($payload->id) as $product) {
+            $product->archive($archivedAt);
+        }
+
+        $this->entityManager->flush();
+
+        return $this->redirectToRoute('theme', ['theme' => $theme->value], Response::HTTP_SEE_OTHER);
+    }
+}

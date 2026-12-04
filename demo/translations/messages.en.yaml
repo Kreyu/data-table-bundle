@@ -1,0 +1,62 @@
+site:
+    title: kreyu/data-table-bundle demo
+    nav_label: Themes
+    nav_home: Demo
+
+page:
+    index:
+        title: Themes
+        intro: 'Pick a theme. Every page renders the same two tables from a SQLite database through Doctrine ORM:'
+        products_description: every built-in column type, header filters, the filter panel, global search, sorting, pagination, row, batch and global actions, CSV and XLSX export, personalization and column visibility groups.
+        products_by_category_description: rows grouped by category, with a header row above each group.
+
+modal:
+    close: Close
+
+product:
+    table:
+        title: Products
+    by_category_table:
+        title: Products by category
+    column_group:
+        overview: Overview
+        details: Details
+    field:
+        code: Code
+        sku: SKU
+        name: Name
+        category: Category
+        status: Status
+        price: Price
+        stock: Stock
+        weight: Weight (kg)
+        description: Description
+        created_on: Created on
+        updated_at: Updated at
+    filter:
+        any_status: Any status
+    action:
+        documentation: Documentation
+        compare_selected: Compare selected
+        archive_selected: Archive selected
+        details: Details
+        website: Website
+        archive: Archive
+        more: More
+        same_category: Same category
+        same_status: Same status
+    confirmation:
+        archive_selected:
+            title: Archive the selected products?
+            description: They stay in the table with the status "Archived".
+            confirm: Archive
+        open_website:
+            title: Leave the demo?
+            description: The product page opens on example.com in a new tab.
+            confirm: Open
+        archive:
+            title: Archive this product?
+            description: It stays in the table with the status "Archived".
+            confirm: Archive
+    compare:
+        title: Compare %count% products

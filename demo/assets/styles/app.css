@@ -1,0 +1,45 @@
+.demo-header {
+    border-bottom: 1px solid #d0d7de;
+}
+
+.demo-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem 1.5rem;
+    font: 14px/1.4 system-ui, sans-serif;
+}
+
+.demo-nav a {
+    color: #0a58ca;
+    text-decoration: none;
+}
+
+.demo-nav a[aria-current="page"] {
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.demo-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    padding: 1.5rem;
+}
+
+.demo-title {
+    margin: 0;
+    font: 600 1.5rem/1.3 system-ui, sans-serif;
+}
+
+.demo-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.demo-section-title {
+    margin: 0;
+    font: 600 1.125rem/1.3 system-ui, sans-serif;
+}

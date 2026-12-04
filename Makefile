@@ -11,9 +11,15 @@ DC := docker compose
 RUN := $(DC) run --rm php
 MAGO := $(RUN) vendor/bin/mago
 
+DEMO_PORT ?= 8090
+DAISYUI_VERSION := 5.8.3
+export DEMO_PORT
+DEMO_DC := $(DC) --profile demo
+DEMO_RUN := $(DEMO_DC) run --rm demo
+
 .DEFAULT_GOAL := help
 
-.PHONY: help build install test fmt fmt-check lint analyze quality ci shell matrix
+.PHONY: help build install test fmt fmt-check lint analyze quality ci shell matrix demo demo-stop
 
 help: ## List available targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -58,3 +64,16 @@ matrix: ## Run PHPUnit across PHP 8.1-8.5 x {lowest,highest} (host files untouch
 		done; \
 	done
 	@echo "==> matrix complete"
+
+demo: ## Run the demo app on http://localhost:8090 (override with DEMO_PORT)
+	$(DEMO_DC) build demo
+	$(DEMO_RUN) composer install --no-interaction
+	$(DEMO_RUN) sh -c 'test -f var/daisyui/daisyui.mjs || curl -fsSL --create-dirs -o var/daisyui/daisyui.mjs https://github.com/saadeghi/daisyui/releases/download/v$(DAISYUI_VERSION)/daisyui.mjs'
+	$(DEMO_RUN) bin/console tailwind:build assets/styles/tailwind.css
+	$(DEMO_RUN) bin/console tailwind:build assets/styles/daisyui.css
+	$(DEMO_RUN) bin/console app:load-fixtures
+	$(DEMO_DC) up --detach --wait demo
+	@echo "Demo running at http://localhost:$(DEMO_PORT)/"
+
+demo-stop: ## Stop the demo app
+	$(DEMO_DC) rm --stop --force demo

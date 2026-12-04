@@ -3,7 +3,7 @@
 {# Base HTML Theme #}
 
 {% block kreyu_data_table %}
-    {% set frame_attr = { id: 'kreyu_data_table_' ~ name, target: '_top' } %}
+    {% set frame_attr = { id: turbo_frame_id, target: '_top' } %}
 
     {% if async_deferred %}
         {% set frame_attr = frame_attr|merge({ src: app.request.requestUri, loading: async_loading }) %}
@@ -44,7 +44,7 @@
 {% block kreyu_data_table_form_aware %}
     {% deprecated 'The "kreyu_data_table_form_aware" block is deprecated. Instead of wrapping the data table with form, reference it by using the "form" HTML attribute.' %}
 
-    {% set frame_attr = { id: 'kreyu_data_table_' ~ name, target: '_top' } %}
+    {% set frame_attr = { id: turbo_frame_id, target: '_top' } %}
 
     {% if async_deferred %}
         {% set frame_attr = frame_attr|merge({ src: app.request.requestUri, loading: async_loading }) %}
@@ -292,7 +292,7 @@
 {% block select_form %}
     {% set form_attr = {
         'data-controller': 'kreyu--data-table-bundle--state',
-        'data-turbo-frame': '_self',
+        'data-turbo-frame': data_table.vars.turbo_frame_id,
         'data-turbo-action': 'advance',
     }|merge(form_attr ?? {}) %}
 
@@ -304,7 +304,7 @@
     {% set select_name = select_attr.name %}
 
     <form {% with { attr: form_attr } %}{{ block('attributes') }}{% endwith %}>
-        {{ _self.array_to_form_inputs(url_query_parameters|filter((value, key) => key is not same as select_name)|merge(form_parameters ?? {})) }}
+        {{ _self.array_to_form_inputs(data_table_url_query_parameters(data_table, except: [select_name])|merge(form_parameters ?? {})) }}
 
         <select {% with { attr: select_attr } %}{{ block('attributes') }}{% endwith %}>
             {% for choice in choices %}
@@ -411,7 +411,7 @@
 {% block pagination_widget %}
     {{ block('pagination_counters', theme) }}
 
-    {% if page_count > 1 %}
+    {% if page_count is null ? (has_previous_page or has_next_page) : page_count > 1 %}
         {{ block('pagination_controls', theme) }}
     {% endif %}
 
@@ -434,28 +434,35 @@
         {% endwith %}
     {%- endif -%}
 
-    {% for page_number in range(first_visible_page_number, last_visible_page_number) %}
-        {% if page_number == current_page_number %}
-            {{ block('pagination_page_active', theme) }}
-        {% else %}
-            {% with { path: data_table_pagination_url(data_table, page_number) } %}
-                {{ block('pagination_page', theme) }}
-            {% endwith %}
-        {% endif %}
-    {% endfor %}
+    {% if page_count is not null %}
+        {% for page_number in range(first_visible_page_number, last_visible_page_number) %}
+            {% if page_number == current_page_number %}
+                {{ block('pagination_page_active', theme) }}
+            {% else %}
+                {% with { path: data_table_pagination_url(data_table, page_number) } %}
+                    {{ block('pagination_page', theme) }}
+                {% endwith %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
 
     {%- if has_next_page -%}
         {% with { path: data_table_pagination_url(data_table, current_page_number + 1) } %}
             {{ block('pagination_next', theme) }}
         {% endwith %}
 
-        {% with { path: data_table_pagination_url(data_table, page_count) } %}
-            {{ block('pagination_last', theme) }}
-        {% endwith %}
+        {% if page_count is not null %}
+            {% with { path: data_table_pagination_url(data_table, page_count) } %}
+                {{ block('pagination_last', theme) }}
+            {% endwith %}
+        {% endif %}
     {%- else -%}
         {% with { attr: attr|default({})|merge(disabled_attr|default({})) } %}
             {{ block('pagination_next_disabled', theme) }}
-            {{ block('pagination_last_disabled', theme) }}
+
+            {% if page_count is not null %}
+                {{ block('pagination_last_disabled', theme) }}
+            {% endif %}
         {% endwith %}
     {%- endif -%}
 {% endblock %}
@@ -501,7 +508,7 @@
 {% endblock %}
 
 {% block pagination_counters %}
-    {% if total_item_count > 0 %}
+    {% if current_page_item_count > 0 %}
         <span {{- block('attributes') -}}>
             {{- block('pagination_counters_message', theme) -}}
         </span>
@@ -509,21 +516,28 @@
 {% endblock %}
 
 {% block pagination_counters_message %}
-    {{- 'Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%'|trans({
+    {%- set item_range_parameters = {
         '%current_page_first_item_index%': current_page_first_item_index|number_format(0, '', ' '),
         '%current_page_last_item_index%': current_page_last_item_index|number_format(0, '', ' '),
-        '%total_item_count%': total_item_count|number_format(0, '', ' ')
-    }, 'KreyuDataTable') -}}
+    } -%}
+
+    {% if total_item_count is null %}
+        {{- 'Showing %current_page_first_item_index% - %current_page_last_item_index%'|trans(item_range_parameters, 'KreyuDataTable') -}}
+    {% else %}
+        {{- 'Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%'|trans(item_range_parameters|merge({
+            '%total_item_count%': total_item_count|number_format(0, '', ' ')
+        }), 'KreyuDataTable') -}}
+    {% endif %}
 {% endblock %}
 
 {% block pagination_page %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_page_message', theme) }}
     </a>
 {% endblock %}
 
 {% block pagination_page_active %}
-    <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_page_message', theme) }}
     </span>
 {% endblock %}
@@ -531,13 +545,13 @@
 {% block pagination_page_message page_number %}
 
 {% block pagination_first %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_first_message', theme) }}
     </a>
 {% endblock %}
 
 {% block pagination_first_disabled %}
-    <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_first_message', theme) }}
     </span>
 {% endblock %}
@@ -545,7 +559,7 @@
 {% block pagination_first_message '«' %}
 
 {% block pagination_previous %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_previous_message', theme) }}
     </a>
 {% endblock %}
@@ -557,7 +571,7 @@
 {% block pagination_previous_message '‹' %}
 
 {% block pagination_last %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_last_message', theme) }}
     </a>
 {% endblock %}
@@ -569,7 +583,7 @@
 {% block pagination_last_message '»' %}
 
 {% block pagination_next %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_next_message', theme) }}
     </a>
 {% endblock %}
@@ -585,7 +599,9 @@
 {% block kreyu_data_table_filters_form %}
     {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
-    {{ form_start(form, { attr: { 'data-turbo-action': 'advance', 'data-turbo-frame': '_self', 'hidden': 'hidden' } }) }}
+    {% set data_table = form.vars.data_table_view %}
+
+    {{ form_start(form, { attr: { 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id, 'hidden': 'hidden' } }) }}
         <button type="submit" hidden></button>
     {{ form_end(form, { render_rest: false }) }}
 
@@ -604,23 +620,16 @@
         {% endblock %}
     #}
 
-    {% set data_table = form.vars.data_table_view %}
-    {% set url_query_parameters = [] %}
+    {% set except = [data_table.vars.filtration_parameter_name] %}
 
-    {% if data_table.vars.column_visibility_group is not null %}
-        {% set url_query_parameters = { (data_table.vars.column_visibility_group_parameter_name): data_table.vars.column_visibility_group } %}
+    {% if data_table.vars.pagination_enabled and not (should_keep_per_page ?? true) %}
+        {% set except = except|merge([data_table.vars.per_page_parameter_name]) %}
     {% endif %}
 
-    {% if data_table.vars.pagination_enabled %}
-        {% if should_reset_to_first_page ?? true %}
-            {% set url_query_parameters = url_query_parameters|merge({ (data_table.vars.page_parameter_name): 1 }) %}
-        {% endif %}
+    {% set url_query_parameters = data_table_url_query_parameters(data_table, except: except) %}
 
-        {% if should_keep_per_page ?? true %}
-            {% set url_query_parameters = url_query_parameters|merge({
-                (data_table.vars.per_page_parameter_name): data_table.vars.pagination.vars.item_number_per_page,
-            }) %}
-        {% endif %}
+    {% if data_table.vars.pagination_enabled and (should_reset_to_first_page ?? true) %}
+        {% set url_query_parameters = url_query_parameters|merge({ (data_table.vars.page_parameter_name): 1 }) %}
     {% endif %}
 
     {{ _self.array_to_form_inputs(url_query_parameters, { form: form.vars.id }) }}
@@ -664,7 +673,7 @@
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <button {% with { attr: attr|default({})|merge({ form: form.vars.id, 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }) } %}{{ block('attributes') }}{% endwith %}>
+    <button {% with { attr: attr|default({})|merge({ form: form.vars.id, 'data-turbo-action': 'advance', 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ 'Filter'|trans({}, 'KreyuDataTable') }}
     </button>
 {% endblock %}
@@ -688,7 +697,7 @@
         'href': data_table_filter_clear_url(data_table, filters),
         'title': 'Clear all filters'|trans({}, 'KreyuDataTable'),
         'data-turbo-action': 'advance',
-        'data-turbo-frame': '_self',
+        'data-turbo-frame': data_table.vars.turbo_frame_id,
     }|merge(attr|default({})) %}
 
     <a{{ _self.attributes(attr) }}>{{ data_table_theme_block(data_table, 'filter_clear_all_button_icon') }}</a>
@@ -701,7 +710,7 @@
         'href': data_table_filter_clear_url(data_table, filter),
         'title': 'Clear filter'|trans({}, 'KreyuDataTable'),
         'data-turbo-action': 'advance',
-        'data-turbo-frame': '_self',
+        'data-turbo-frame': data_table.vars.turbo_frame_id,
     }|merge(attr|default({})) %}
 
     <a{{ _self.attributes(attr) }}>
@@ -737,7 +746,7 @@
     {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
-        {{ form_start(form, { attr: { 'data-turbo-frame': '_self' } }) }}
+        {{ form_start(form, { attr: { 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id } }) }}
             {% if form._token is defined %}
                 {{ form_row(form._token) }}
             {% endif %}
@@ -840,7 +849,7 @@
 
         <th {{ block('attributes') }}>
             {% set label_attr = { href: data_table_column_sort_url(data_table, column) }|merge(label_attr) %}
-            {% set label_attr = { 'data-turbo-action': 'advance', 'data-turbo-frame': '_self' }|merge(label_attr) %}
+            {% set label_attr = { 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }|merge(label_attr) %}
 
             <a {% with { attr: label_attr } %}{{- block('attributes') -}}{% endwith %}>
                 {{- block('column_header_label', theme, _context) -}}

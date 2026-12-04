@@ -19,7 +19,7 @@ which wraps the whole table in the `<turbo-frame>` tag:
 ```twig
 {# @KreyuDataTable/themes/base.html.twig #}
 {% block kreyu_data_table %}
-    <turbo-frame id="kreyu_data_table_{{ name }}">
+    <turbo-frame id="{{ turbo_frame_id }}">
         {# ... #}
     </turbo-frame>
 {% endblock %}
@@ -31,6 +31,7 @@ This ensures every data table is wrapped in its own frame, making them work asyn
 
 This integration also works on other built-in templates, because they all extend the base one.
 If you're making a data table theme from scratch, make sure the table is wrapped in the Turbo frame, as shown above.
+Point the table's links and forms at the frame with <code v-pre>data-turbo-frame="{{ data_table.vars.turbo_frame_id }}"</code>, not `_self`: Turbo's hover prefetch sends `Turbo-Frame: _self`, which no table matches.
 
 </div>
 
@@ -44,7 +45,7 @@ This bundle provides a helper for that: the `DataTableTurboResponseTrait`. It re
 
 How it works under the hood:
 - The `HttpFoundationRequestHandler` reads the Turbo-Frame request header and stores it in the `DataTable` instance.
-- The `DataTable::isRequestFromTurboFrame()` method returns true when the header matches the table frame id (`kreyu_data_table_<name>`).
+- The `DataTable::isRequestFromTurboFrame()` method returns true when the header matches the table frame id from `DataTable::getTurboFrameId()` (`kreyu_data_table_<name>`).
 - In that case, you can short-circuit the controller and return only the table HTML using the trait method.
 
 Example controller usage:

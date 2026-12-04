@@ -12,6 +12,7 @@ use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGeneratorInterface;
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRenderer;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Extra\Intl\IntlExtension;
@@ -403,7 +405,9 @@ class DataTableRendererTest extends TestCase
         $environment->addExtension(new TranslationExtension());
         $environment->addExtension(new FormExtension());
         $environment->addExtension(new IntlExtension());
-        $environment->addExtension(new DataTableExtension($renderer));
+        $environment->addExtension(
+            new DataTableExtension($renderer, new UrlQueryParametersResolver(new RequestStack())),
+        );
 
         return $environment;
     }

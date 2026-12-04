@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Twig;
 
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Twig\DeprecatedCallableInfo;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -12,6 +13,7 @@ final class DataTableExtension extends AbstractExtension
 {
     public function __construct(
         private readonly DataTableRendererInterface $renderer,
+        private readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver,
     ) {}
 
     public function getRenderer(): DataTableRendererInterface
@@ -43,6 +45,7 @@ final class DataTableExtension extends AbstractExtension
             new TwigFunction('data_table_filter_clear_url', $renderer->generateFilterClearUrl(...)),
             new TwigFunction('data_table_column_sort_url', $renderer->generateColumnSortUrl(...)),
             new TwigFunction('data_table_pagination_url', $renderer->generatePaginationUrl(...)),
+            new TwigFunction('data_table_url_query_parameters', $this->urlQueryParametersResolver->resolve(...)),
             new TwigFunction('data_table_theme_block', $renderer->renderThemeBlock(...), [
                 'needs_environment' => true,
                 'needs_context' => true,

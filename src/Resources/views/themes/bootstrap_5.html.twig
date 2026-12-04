@@ -291,7 +291,7 @@
         'data-placement': 'bottom',
         'title': 'Clear filter'|trans({}, 'KreyuDataTable'),
         'data-turbo-action': 'advance',
-        'data-turbo-frame': '_self',
+        'data-turbo-frame': data_table.vars.turbo_frame_id,
     }|merge(attr|default({})) %}
 
     <a{{ _self.attributes(attr) }}>
@@ -349,7 +349,7 @@
     {% form_theme form with [_self, 'bootstrap_5_layout.html.twig']|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
-        {{ form_start(form, { attr: { 'data-turbo-frame': '_self' } }) }}
+        {{ form_start(form, { attr: { 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id } }) }}
         {% if form._token is defined %}
             {{ form_row(form._token) }}
         {% endif %}

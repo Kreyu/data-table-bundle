@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
@@ -40,6 +41,7 @@ return static function (ContainerConfigurator $configurator) {
         ->tag('twig.extension')
         ->args([
             service(DataTableRendererInterface::class),
+            service(UrlQueryParametersResolverInterface::class),
         ])
     ;
 };

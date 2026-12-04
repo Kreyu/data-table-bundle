@@ -28,6 +28,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
 use Kreyu\Bundle\DataTableBundle\Persistence\CachePersistenceAdapter;
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -91,6 +92,7 @@ return static function (ContainerConfigurator $configurator) {
         ->args([
             service('request_stack'),
             service(UrlGeneratorInterface::class),
+            service(UrlQueryParametersResolverInterface::class),
         ])
         ->alias(FilterClearUrlGeneratorInterface::class, 'kreyu_data_table.filter.filter_clear_url_generator')
     ;

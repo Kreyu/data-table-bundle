@@ -250,6 +250,8 @@ interface DataTableInterface
 
     public function setTurboFrameId(string $turboFrameId): static;
 
+    public function getTurboFrameId(): string;
+
     public function isRequestFromTurboFrame(): bool;
 
     public function isDeferred(): bool;

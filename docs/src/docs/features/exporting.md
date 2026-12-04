@@ -289,35 +289,39 @@ Define `export()` in your type and return `null` where the parent type should ex
 If no type up to `ExporterType` returns a file, the export throws a `LogicException`.
 :::
 
-## Optimization with Doctrine ORM
+## Large exports
 
-The exporting process including all pages of the large datasets can take a very long time.
-To optimize this process, when using Doctrine ORM, change the hydration mode to array during the export:
+Doctrine ORM keeps every entity it loads in the EntityManager until the request ends.
+"Export all pages" loads the rows in batches of 5000, so memory grows with every batch.
+
+### Export DTOs or arrays
+
+Export DTOs instead of entities. Doctrine doesn't keep DTOs, so the EntityManager stays empty.
+Select the DTO with `NEW` in a `PRE_EXPORT` listener:
+
+`src/Dto/ProductExportRow.php`
 
 ```php
-use Doctrine\ORM\AbstractQuery;
-use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
-use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
-use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
-use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+namespace App\Dto;
 
-class ProductDataTableType extends AbstractDataTableType
+final class ProductExportRow
 {
-    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
-    {
-        $builder->addEventListener(DataTableEvents::PRE_EXPORT, function (DataTableEvent $event) {
-            $event->getDataTable()->getQuery()->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
-        });
-    }
+    public function __construct(
+        public readonly int $id,
+        public readonly string $name,
+    ) {}
 }
 ```
 
-This will prevent the Doctrine ORM from hydrating the entities, which is not needed for the export.
-Unfortunately, this means each exportable column property path has to be changed to array (wrapped in square brackets):
+`src/DataTable/Type/ProductDataTableType.php`
 
 ```php
-use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use App\Dto\ProductExportRow;
 use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 
 class ProductDataTableType extends AbstractDataTableType
@@ -325,15 +329,94 @@ class ProductDataTableType extends AbstractDataTableType
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
         $builder
-            ->addColumn('id', NumberColumnType::class, [
-                'export' => [
-                    'property_path' => '[id]',
-                ],
-            ])
+            ->addColumn('id', NumberColumnType::class, ['export' => true])
+            ->addColumn('name', TextColumnType::class, ['export' => true])
         ;
+
+        $builder->addEventListener(DataTableEvents::PRE_EXPORT, function (DataTableExportEvent $event): void {
+            $event->getDataTable()->getQuery()->getQueryBuilder()->select(
+                sprintf('NEW %s(product.id, product.name)', ProductExportRow::class),
+            );
+        });
     }
 }
+```
 
+The listener changes the export's copy of the query, so the page still shows entities.
+Exported columns read the DTO's properties: name them like the columns, or set the column's `export.property_path`.
+
+To export arrays instead, set the hydration mode and read array keys in the exported columns:
+
+```php
+use Doctrine\ORM\AbstractQuery;
+
+$builder
+    ->addColumn('id', NumberColumnType::class, [
+        'export' => ['property_path' => '[id]'],
+    ])
+;
+
+$builder->addEventListener(DataTableEvents::PRE_EXPORT, function (DataTableExportEvent $event): void {
+    $event->getDataTable()->getQuery()->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
+});
+```
+
+### Clear the EntityManager between batches
+
+The bundle never clears your EntityManager. To export entities, clear it yourself after each batch.
+Two events fire around each batch of rows:
+
+| Event                         | When                                                            |
+|-------------------------------|-----------------------------------------------------------------|
+| `DataTableEvents::PRE_BATCH`  | The batch is loaded; its rows aren't exported yet.              |
+| `DataTableEvents::POST_BATCH` | Every row of the batch is exported; the next batch isn't loaded. |
+
+Both dispatch a [`DataTableBatchEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableBatchEvent.php).
+`getItems()` returns the batch's items, and `getQuery()` returns the proxy query that loaded them.
+They fire for every data source. A page is one batch, so rendering a page fires them once too.
+
+```php
+use Doctrine\ORM\EntityManagerInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+    ) {}
+
+    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
+    {
+        $builder->addEventListener(DataTableEvents::POST_BATCH, function (DataTableBatchEvent $event): void {
+            if ($event->getDataTable()->isExporting()) {
+                $this->entityManager->clear();
+            }
+        });
+    }
+}
+```
+
+`isExporting()` is `true` once `handleRequest()` reads an export request.
+If you call `export()` without `handleRequest()`, call `setExportData()` first.
+
+::: warning `clear()` detaches every entity, not only the exported ones
+Entities your request loaded before the export are detached too, and Doctrine no longer flushes their changes.
+To detach only the batch's items, replace `clear()` with:
+
+```php
+foreach ($event->getItems() as $product) {
+    $this->entityManager->detach($product);
+}
+```
+:::
+
+To change the batch size, call `setBatchSize()` on the query in a `PRE_EXPORT` listener:
+
+```php
+$event->getDataTable()->getQuery()->setBatchSize(1000);
 ```
 
 ## Events
@@ -404,3 +487,5 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 `getExportData()` returns the export data the file was created with, e.g. the filename and the strategy.
+
+`PRE_BATCH` and `POST_BATCH` fire around each batch of exported rows. See [Clear the EntityManager between batches](#clear-the-entitymanager-between-batches).

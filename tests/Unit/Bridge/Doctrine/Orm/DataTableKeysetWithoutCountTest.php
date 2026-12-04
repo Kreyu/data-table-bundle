@@ -6,15 +6,26 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableView;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactory;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\CallbackExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolver;
 use Kreyu\Bundle\DataTableBundle\Test\DataTableIntegrationTestCase;
+use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Article;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
@@ -81,6 +92,72 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
             $this->createEnvironment(),
             $view,
         ));
+    }
+
+    public function testListenerClearingAfterEachExportBatchKeepsOneBatchManaged(): void
+    {
+        $exportedIds = [];
+        $batchIds = [];
+        $maxManagedCount = 0;
+
+        $exporterFactory = new ExporterFactory(new ExporterRegistry(
+            types: TypeRegistryArguments::createTypes([new ExporterType(), new CallbackExporterType()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        ));
+
+        $queryBuilder = $this->entityManager
+            ->createQueryBuilder()
+            ->select('article')
+            ->from(Article::class, 'article')
+        ;
+
+        $builder = $this->dataTableFactory
+            ->createNamedBuilder('articles', DataTableType::class, $queryBuilder, [
+                'keyset' => ['createdAt', 'id'],
+                'exporting_enabled' => true,
+                'exporter_factory' => $exporterFactory,
+            ])
+            ->addColumn('id', options: ['export' => true])
+            ->addExporter('callback', CallbackExporterType::class, [
+                'callback' => function (DataTableView $view) use (&$exportedIds, &$maxManagedCount): ExportFile {
+                    foreach ($view->valueRows as $valueRow) {
+                        $exportedIds[] = $valueRow->data instanceof Article ? $valueRow->data->getId() : null;
+                        $maxManagedCount = max($maxManagedCount, $this->entityManager->getUnitOfWork()->size());
+                    }
+
+                    return new ExportFile(__FILE__);
+                },
+            ])
+        ;
+
+        $builder->addEventListener(DataTableEvents::POST_BATCH, function (DataTableBatchEvent $event) use (
+            &$batchIds,
+        ): void {
+            $ids = [];
+
+            /** @var mixed $article */
+            foreach ($event->getItems() as $article) {
+                $ids[] = $article instanceof Article ? $article->getId() : null;
+            }
+
+            $batchIds[] = $ids;
+
+            $this->entityManager->clear();
+        });
+
+        $dataTable = $builder->getDataTable();
+
+        $query = $dataTable->getQuery();
+        $this->assertInstanceOf(DoctrineOrmProxyQuery::class, $query);
+        $query->setBatchSize(20);
+
+        $dataTable->export();
+
+        $this->assertSame(range(1, end: 60), $exportedIds);
+        $this->assertSame([range(1, end: 20), range(21, end: 40), range(41, end: 60)], $batchIds);
+        // 20 rows of the batch + the look-ahead row Doctrine's CursorPaginator hydrates to detect the next page.
+        $this->assertLessThanOrEqual(21, $maxManagedCount);
     }
 
     protected function getProxyQueryFactories(): array

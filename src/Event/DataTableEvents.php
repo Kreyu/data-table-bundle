@@ -68,5 +68,15 @@ final class DataTableEvents
      */
     public const POST_EXPORT = 'kreyu_data_table.post_export';
 
+    /**
+     * @see DataTableInterface::getItems()
+     */
+    public const PRE_BATCH = 'kreyu_data_table.pre_batch';
+
+    /**
+     * @see DataTableInterface::getItems()
+     */
+    public const POST_BATCH = 'kreyu_data_table.post_batch';
+
     private function __construct() {}
 }

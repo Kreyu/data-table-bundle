@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
@@ -46,6 +47,7 @@ use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
+use Kreyu\Bundle\DataTableBundle\Util\RewindableGeneratorIterator;
 use Symfony\Component\Form\FormBuilderInterface;
 
 class DataTable implements DataTableInterface
@@ -673,7 +675,9 @@ class DataTable implements DataTableInterface
 
     public function getItems(): iterable
     {
-        return $this->getResultSet()->getIterator();
+        $resultSet = $this->getResultSet();
+
+        return new RewindableGeneratorIterator(fn (): \Generator => $this->getBatchedItems($resultSet));
     }
 
     public function getPagination(): PaginationInterface
@@ -688,6 +692,17 @@ class DataTable implements DataTableInterface
     private function getResultSet(): ResultSetInterface
     {
         return $this->resultSet ??= $this->query->getResult();
+    }
+
+    private function getBatchedItems(ResultSetInterface $resultSet): \Generator
+    {
+        foreach ($resultSet->getBatches() as $items) {
+            $this->dispatch(DataTableEvents::PRE_BATCH, new DataTableBatchEvent($this, $this->query, $items));
+
+            yield from $items;
+
+            $this->dispatch(DataTableEvents::POST_BATCH, new DataTableBatchEvent($this, $this->query, $items));
+        }
     }
 
     private function createPagination(): PaginationInterface

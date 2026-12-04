@@ -146,7 +146,7 @@
   - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`
   - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`, `getKeyset(): bool|array`, `isKeysetWithoutCount(): bool`, `getCursorParameterName(): string`, `getLabelStrategy(): LabelStrategyInterface`
   - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`, `setKeyset(bool|array $keyset): static`, `setKeysetWithoutCount(bool $keysetWithoutCount): static`, `setLabelStrategy(?LabelStrategyInterface $labelStrategy): static`
-  - `ResultSetInterface`: `getNextCursor(): ?string`, `getPreviousCursor(): ?string`, `hasNextPage(): ?bool` (`null` = derive it from the total)
+  - `ResultSetInterface`: `getNextCursor(): ?string`, `getPreviousCursor(): ?string`, `hasNextPage(): ?bool` (`null` = derive it from the total), `getBatches(): iterable` (the items grouped by the query that fetched them; return `[$this->getIterator()]` for one page) #186
   - `PaginationInterface`: `getNextPageCursor(): ?string`, `getPreviousPageCursor(): ?string`
   - `PaginatorFactoryInterface`: `createCursorPaginator(QueryBuilder $queryBuilder, Query $query, int $limit, array $hints = []): CursorPaginator`
   - `DoctrineOrmResultSetFactoryInterface`: `createFromCursorPage(CursorPage $page, bool $withCount): ResultSet`, `createFromCursorBatches(CursorPaginator $paginator, Query $query, CursorPage $firstBatch): ResultSet`
@@ -389,6 +389,7 @@
 - **[Feature]** `base` splits its action bar into blocks that themes restyle with `{{ parent() }}` and `*_attr` variables: `action_bar_header`, `action_bar_title`, `action_bar_toolbar`, `action_bar_filters`, `action_bar_filters_icon`, `toolbar_dialog_content`, `export_form_fields`, `export_form_submit`, `personalization_form_column_list`, `personalization_form_column_list_items`
 - **[Feature]** Exporter types without their own `export()` use their parent type's export
 - **[Feature]** `DataTableEvents::POST_EXPORT` event to change or replace the exported file
+- **[Feature]** `DataTableEvents::PRE_BATCH` and `POST_BATCH` events around each page or batch of rows, in every data source. `DataTableBatchEvent::getItems()` returns the batch's items, so a listener can clear or detach Doctrine entities between export batches. `ResultSet` takes the batches in the new `batches` argument #186
 - **[Feature]** Data table type extensions can change the export view with `buildExportView()`
 - **[Feature]** `ChainPersistenceClearer`: `PersistenceClearerInterface` clears through every service tagged `kreyu_data_table.persistence.clearer`
 - **[Feature]** Service aliases for `RequestHandlerInterface` and `PersistenceSubjectProviderInterface`

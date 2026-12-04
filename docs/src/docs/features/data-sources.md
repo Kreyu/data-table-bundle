@@ -95,6 +95,7 @@ return new ResultSet(
 | `totalItemCount`               | Rows on all pages. Left out → equals `currentPageItemCount`, so the table shows one page.        |
 | `nextCursor`, `previousCursor` | Cursors for the next and previous links. See [Cursor pagination](#cursor-pagination).            |
 | `hasNextPage`                  | Whether another page follows. Required when you skip the count.                                  |
+| `batches`                      | Rows grouped by the request that loaded them, keyed like `iterator`. Left out → the page is one batch. The table fires [`PRE_BATCH` and `POST_BATCH`](exporting.md#clear-the-entitymanager-between-batches) around each. |
 
 ## Writing a proxy query for an HTTP API
 

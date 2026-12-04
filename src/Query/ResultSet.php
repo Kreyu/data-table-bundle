@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 
 class ResultSet implements ResultSetInterface
 {
+    /**
+     * @param \Iterator<mixed, iterable<mixed, mixed>>|null $batches
+     */
     public function __construct(
         protected readonly \Iterator $iterator,
         protected ?int $currentPageItemCount = null,
@@ -15,11 +18,17 @@ class ResultSet implements ResultSetInterface
         protected ?string $nextCursor = null,
         protected ?string $previousCursor = null,
         protected ?bool $hasNextPage = null,
+        protected readonly ?\Iterator $batches = null,
     ) {}
 
     public function getIterator(): \Traversable
     {
         return $this->iterator;
+    }
+
+    public function getBatches(): iterable
+    {
+        return $this->batches ?? [$this->iterator];
     }
 
     public function getCurrentPageItemCount(): ?int

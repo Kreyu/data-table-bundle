@@ -18,4 +18,9 @@ interface ResultSetInterface extends \IteratorAggregate, \Countable
     public function getPreviousCursor(): ?string;
 
     public function hasNextPage(): ?bool;
+
+    /**
+     * @return iterable<iterable<mixed, mixed>>
+     */
+    public function getBatches(): iterable;
 }

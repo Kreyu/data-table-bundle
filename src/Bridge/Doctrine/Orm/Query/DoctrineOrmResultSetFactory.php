@@ -8,6 +8,7 @@ use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\CursorPage;
 use Doctrine\ORM\Tools\Pagination\CursorPaginator;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Page;
 use Doctrine\ORM\Tools\Pagination\Window;
 use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSet;
@@ -45,11 +46,14 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
         }
 
         $firstBatch = $paginator->paginate($query, new Window($firstResult, $batchSize));
-        $totalItemCount = $firstBatch->getTotalCount();
 
-        $items = new RewindableGeneratorIterator(fn () => $this->getBatchedItems($paginator, $query, $firstBatch));
-
-        return new ResultSet($items, $totalItemCount, $totalItemCount);
+        return $this->createBatchedResultSet(
+            fn (): \Generator => $this->getBatches(
+                $firstBatch,
+                static fn (WindowPage $batch): WindowPage => $paginator->paginate($query, $batch->getNextWindow()),
+            ),
+            $firstBatch->getTotalCount(),
+        );
     }
 
     public function createFromCursorPage(CursorPage $page, bool $withCount): ResultSet
@@ -71,11 +75,10 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
 
     public function createFromCursorBatches(CursorPaginator $paginator, Query $query, CursorPage $firstBatch): ResultSet
     {
-        $items = new RewindableGeneratorIterator(
-            fn () => $this->getCursorBatchedItems($paginator, $query, $firstBatch),
-        );
-
-        return new ResultSet($items);
+        return $this->createBatchedResultSet(fn (): \Generator => $this->getBatches(
+            $firstBatch,
+            static fn (CursorPage $batch): CursorPage => $paginator->paginate($query, $batch->getNextCursor()),
+        ));
     }
 
     /**
@@ -110,17 +113,38 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
     }
 
     /**
-     * @param WindowPage<mixed> $firstBatch
+     * @param \Closure(): \Generator<int, array<int, mixed>> $createBatches
      */
-    private function getBatchedItems(OffsetPaginator $paginator, Query $query, WindowPage $firstBatch): \Generator
+    private function createBatchedResultSet(\Closure $createBatches, ?int $totalItemCount = null): ResultSet
+    {
+        $items = new RewindableGeneratorIterator(fn (): \Generator => $this->getBatchedItems($createBatches()));
+        $batches = new RewindableGeneratorIterator($createBatches);
+
+        return new ResultSet($items, $totalItemCount, $totalItemCount, batches: $batches);
+    }
+
+    /**
+     * @template TPage of Page<mixed>
+     *
+     * @param TPage                 $firstBatch
+     * @param \Closure(TPage): TPage $fetchNextBatch
+     *
+     * @return \Generator<int, array<int, mixed>>
+     */
+    private function getBatches(Page $firstBatch, \Closure $fetchNextBatch): \Generator
     {
         $batch = $firstBatch;
+        $position = 0;
 
         while (true) {
+            $items = [];
+
             /** @var mixed $item */
             foreach ($batch as $item) {
-                yield $item;
+                $items[$position++] = $item;
             }
+
+            yield $items;
 
             $hasNextPage = $batch->hasNextPage();
 
@@ -128,30 +152,17 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
                 return;
             }
 
-            $batch = $paginator->paginate($query, $batch->getNextWindow());
+            $batch = $fetchNextBatch($batch);
         }
     }
 
     /**
-     * @param CursorPage<mixed> $firstBatch
+     * @param \Generator<int, array<int, mixed>> $batches
      */
-    private function getCursorBatchedItems(CursorPaginator $paginator, Query $query, CursorPage $firstBatch): \Generator
+    private function getBatchedItems(\Generator $batches): \Generator
     {
-        $batch = $firstBatch;
-
-        while (true) {
-            /** @var mixed $item */
-            foreach ($batch as $item) {
-                yield $item;
-            }
-
-            $hasNextPage = $batch->hasNextPage();
-
-            if (!$hasNextPage) {
-                return;
-            }
-
-            $batch = $paginator->paginate($query, $batch->getNextCursor());
+        foreach ($batches as $items) {
+            yield from $items;
         }
     }
 }

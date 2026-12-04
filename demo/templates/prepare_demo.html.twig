@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'page.prepare_demo.title'|trans }}{% endblock %}
+
+{% block body %}
+    {{ include('_page_header.html.twig', {
+        title: 'page.prepare_demo.title'|trans,
+        description: 'page.prepare_demo.intro'|trans({ '%minutes%': idleMinutes }),
+        documentationUrl: null,
+    }) }}
+    {{ form_start(form, { attr: { 'data-testid': 'kreyu-demo-prepare-form' } }) }}
+        {{ form_widget(form) }}
+        <button type="submit" data-testid="kreyu-demo-prepare-submit">{{ 'page.prepare_demo.submit'|trans }}</button>
+    {{ form_end(form) }}
+{% endblock %}

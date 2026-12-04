@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../schema.json
+kreyu_data_table:
+    defaults:
+        sorting: &persistence
+            persistence_enabled: true
+            # One static subject is safe here: the persistence pool below lives in each visitor's own database.
+            persistence_subject_provider: kreyu_data_table.persistence.subject_provider.static
+        pagination: *persistence
+        filtration: *persistence
+        personalization: *persistence
+
+framework:
+    cache:
+        pools:
+            kreyu_data_table.persistence.cache.default:
+                adapter: cache.adapter.doctrine_dbal

@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../schema.json
 doctrine:
     dbal:
-        url: '%env(resolve:DATABASE_URL)%'
+        driver: pdo_sqlite
+        path: '%app.seeded_database_path%'
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true

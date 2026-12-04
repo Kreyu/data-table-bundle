@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ feature.title|trans }} · {{ theme.label }}{% endblock %}
+
+{% block body %}
+    {{ include('_page_header.html.twig', {
+        title: feature.title|trans,
+        description: feature.description|trans,
+        documentationUrl: feature.documentationUrl,
+    }) }}
+
+    <section class="{{ theme.dataTableSectionClass }}" data-testid="kreyu-feature-section">
+        {{ data_table(dataTable) }}
+    </section>
+{% endblock %}

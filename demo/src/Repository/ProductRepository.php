@@ -40,6 +40,32 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
+     * Totals per category of every row the table's query matches, ignoring its sorting and page.
+     *
+     * @return array<string, ProductGroupTotal> keyed by category name
+     */
+    public function sumByCategory(QueryBuilder $tableQueryBuilder): array
+    {
+        $rows = (clone $tableQueryBuilder)
+            ->select('category.name AS categoryName, COUNT(product.id) AS productCount, SUM(product.priceCents) AS priceCents')
+            ->resetDQLPart('orderBy')
+            ->groupBy('category.name')
+            ->setFirstResult(0)
+            ->setMaxResults(null)
+            ->getQuery()
+            ->getArrayResult()
+        ;
+
+        $totals = [];
+
+        foreach ($rows as $row) {
+            $totals[$row['categoryName']] = new ProductGroupTotal((int) $row['productCount'], (int) $row['priceCents']);
+        }
+
+        return $totals;
+    }
+
+    /**
      * @param list<int> $ids
      *
      * @return list<Product>

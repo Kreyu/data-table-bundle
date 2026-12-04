@@ -19,8 +19,6 @@ class ProductFixture
 {
     private const int SEED = 42;
 
-    private const int PRODUCTS_PER_CATEGORY = 25;
-
     private const int LONG_VALUE_EVERY = 6;
 
     private const string FIRST_DAY = '2025-01-06';
@@ -28,41 +26,48 @@ class ProductFixture
     private const int DAYS_SPAN = 690;
 
     /**
-     * Category name => [code prefix, product names, variants].
+     * Category name => [code prefix, product count, product names, variants].
      */
     private const array CATALOG = [
         'Fasteners' => [
             'FST',
+            12,
             ['Hex bolt', 'Wood screw', 'Wall anchor', 'Threaded rod', 'Lock nut', 'Flat washer'],
             ['M6 × 40 mm', 'M8 × 60 mm', 'M10 × 80 mm', 'M12 × 100 mm'],
         ],
         'Power tools' => [
             'PWR',
+            10,
             ['Cordless drill driver', 'Angle grinder', 'Circular saw', 'Impact wrench', 'Jigsaw', 'Rotary hammer'],
             ['18 V', '12 V', '1,200 W', '850 W'],
         ],
         'Hand tools' => [
             'HND',
+            9,
             ['Combination spanner set', 'Claw hammer', 'Screwdriver set', 'Spirit level', 'Utility knife', 'Hacksaw'],
             ['8 pieces', '600 mm', '450 g', 'compact'],
         ],
         'Electrical' => [
             'ELC',
+            8,
             ['Extension cable', 'Circuit breaker', 'Cable ties', 'Junction box', 'Wall socket', 'Cable reel'],
             ['10 m', '16 A', 'IP65', '3 outlets'],
         ],
         'Plumbing' => [
             'PLB',
+            7,
             ['Ball valve', 'Compression fitting', 'PTFE tape', 'Flexible hose', 'Pipe clamp', 'Siphon'],
             ['1/2"', '3/4"', '22 mm', '15 mm'],
         ],
         'Safety equipment' => [
             'SAF',
+            6,
             ['Safety goggles', 'Work gloves', 'Ear defenders', 'Hard hat', 'Respirator mask FFP3', 'Hi-vis vest'],
             ['size M', 'size L', 'size XL', 'one size'],
         ],
         'Adhesives & sealants' => [
             'ADH',
+            5,
             [
                 'Silicone sealant',
                 'Construction adhesive',
@@ -75,6 +80,7 @@ class ProductFixture
         ],
         'Lighting' => [
             'LGT',
+            3,
             ['LED floodlight', 'Work lamp', 'Headlamp', 'LED tube', 'Motion sensor light', 'Festoon string'],
             ['20 W', '50 W', '4000 K', 'rechargeable'],
         ],
@@ -91,16 +97,19 @@ class ProductFixture
     private const array TAGS = ['bestseller', 'eco', 'outdoor', 'professional', 'bulk', 'new', 'clearance', 'fragile'];
 
     /**
-     * Each status listed as often as it should appear.
+     * Repeats every 10 products, so each page of 10 shows every status.
      */
-    private const array STATUS_WEIGHTS = [
-        ProductStatus::Active,
-        ProductStatus::Active,
-        ProductStatus::Active,
+    private const array STATUS_CYCLE = [
         ProductStatus::Active,
         ProductStatus::Draft,
+        ProductStatus::Active,
         ProductStatus::Backordered,
+        ProductStatus::Active,
         ProductStatus::Discontinued,
+        ProductStatus::Active,
+        ProductStatus::Archived,
+        ProductStatus::Active,
+        ProductStatus::Draft,
     ];
 
     public function __construct(
@@ -118,11 +127,12 @@ class ProductFixture
         $firstDay = new \DateTimeImmutable(self::FIRST_DAY);
         $productCount = 0;
 
-        foreach (self::CATALOG as $categoryName => [$codePrefix, $names, $variants]) {
+        foreach (self::CATALOG as $categoryName => [$codePrefix, $categoryProductCount, $names, $variants]) {
             $category = new Category($categoryName);
             $this->entityManager->persist($category);
 
-            for ($index = 1; $index <= self::PRODUCTS_PER_CATEGORY; ++$index) {
+            for ($index = 1; $index <= $categoryProductCount; ++$index) {
+                $status = self::STATUS_CYCLE[$productCount % count(self::STATUS_CYCLE)];
                 ++$productCount;
                 $isLong = ($productCount % self::LONG_VALUE_EVERY) === 0;
                 $product = $this->createProduct(
@@ -133,6 +143,7 @@ class ProductFixture
                     $index,
                     $names,
                     $variants,
+                    $status,
                     $isLong,
                 );
                 $this->entityManager->persist($product);
@@ -166,16 +177,17 @@ class ProductFixture
         int $index,
         array $names,
         array $variants,
+        ProductStatus $status,
         bool $isLong,
     ): Product {
-        $baseName = $names[$randomizer->getInt(0, count($names) - 1)];
-        $variant = $variants[$randomizer->getInt(0, count($variants) - 1)];
+        $combination = $index - 1;
+        $baseName = $names[$combination % count($names)];
+        $variant = $variants[intdiv($combination, count($names)) % count($variants)];
         $name = sprintf('%s, %s', $baseName, $variant);
         $code = sprintf('%s-%04d', $codePrefix, $index * 37);
         $createdOn = $firstDay->modify(sprintf('+%d days', $randomizer->getInt(0, self::DAYS_SPAN)));
         $updatedAt = $createdOn->modify(sprintf('+%d minutes', $randomizer->getInt(60, 60 * 24 * 120)));
         $availableFrom = $createdOn->modify('+7 days');
-        $status = self::STATUS_WEIGHTS[$randomizer->getInt(0, count(self::STATUS_WEIGHTS) - 1)];
         $stock = $status === ProductStatus::Backordered ? 0 : $randomizer->getInt(0, 1200);
 
         return new Product(

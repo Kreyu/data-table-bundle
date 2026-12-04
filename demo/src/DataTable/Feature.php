@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DataTable;
+
+use App\DataTable\Type\ActionsDataTableType;
+use App\DataTable\Type\AsyncLoadingDataTableType;
+use App\DataTable\Type\ColumnTypesDataTableType;
+use App\DataTable\Type\ColumnVisibilityGroupsDataTableType;
+use App\DataTable\Type\ExportingDataTableType;
+use App\DataTable\Type\FilteringDataTableType;
+use App\DataTable\Type\GroupingDataTableType;
+use App\DataTable\Type\KeysetPaginationDataTableType;
+use App\DataTable\Type\KeysetWithoutCountDataTableType;
+use App\DataTable\Type\LabelsDataTableType;
+use App\DataTable\Type\PaginationDataTableType;
+use App\DataTable\Type\PersonalizationDataTableType;
+use App\DataTable\Type\RowDetailsDataTableType;
+use App\DataTable\Type\SortingDataTableType;
+use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
+use Symfony\Component\Translation\TranslatableMessage;
+
+/**
+ * One demo page per feature, each with its own data table type.
+ */
+enum Feature: string
+{
+    case ColumnTypes = 'column-types';
+    case Sorting = 'sorting';
+    case Filtering = 'filtering';
+    case Pagination = 'pagination';
+    case KeysetPagination = 'keyset-pagination';
+    case KeysetWithoutCount = 'keyset-without-count';
+    case Exporting = 'exporting';
+    case Grouping = 'grouping';
+    case RowDetails = 'row-details';
+    case Actions = 'actions';
+    case Personalization = 'personalization';
+    case ColumnVisibilityGroups = 'column-visibility-groups';
+    case AsyncLoading = 'async-loading';
+    case Labels = 'labels';
+
+    private const string DOCUMENTATION_URL = 'https://data-table-bundle.swroblewski.pl';
+
+    public function getTitle(): TranslatableMessage
+    {
+        return new TranslatableMessage($this->getTranslationPrefix().'.title');
+    }
+
+    public function getDescription(): TranslatableMessage
+    {
+        return new TranslatableMessage($this->getTranslationPrefix().'.description');
+    }
+
+    /**
+     * @return class-string<DataTableTypeInterface>
+     */
+    public function getDataTableType(): string
+    {
+        return match ($this) {
+            self::ColumnTypes => ColumnTypesDataTableType::class,
+            self::Sorting => SortingDataTableType::class,
+            self::Filtering => FilteringDataTableType::class,
+            self::Pagination => PaginationDataTableType::class,
+            self::KeysetPagination => KeysetPaginationDataTableType::class,
+            self::KeysetWithoutCount => KeysetWithoutCountDataTableType::class,
+            self::Exporting => ExportingDataTableType::class,
+            self::Grouping => GroupingDataTableType::class,
+            self::RowDetails => RowDetailsDataTableType::class,
+            self::Actions => ActionsDataTableType::class,
+            self::Personalization => PersonalizationDataTableType::class,
+            self::ColumnVisibilityGroups => ColumnVisibilityGroupsDataTableType::class,
+            self::AsyncLoading => AsyncLoadingDataTableType::class,
+            self::Labels => LabelsDataTableType::class,
+        };
+    }
+
+    public function getDocumentationUrl(): string
+    {
+        $path = match ($this) {
+            self::ColumnTypes => '/reference/types/column',
+            self::Sorting => '/docs/features/sorting',
+            self::Filtering => '/docs/features/filtering',
+            self::Pagination => '/docs/features/pagination',
+            self::KeysetPagination => '/docs/features/pagination#keyset-pagination',
+            self::KeysetWithoutCount => '/docs/features/pagination#skipping-the-count',
+            self::Exporting => '/docs/features/exporting',
+            self::Grouping => '/docs/features/grouping',
+            self::RowDetails => '/docs/features/row-details',
+            self::Actions => '/docs/components/actions',
+            self::Personalization => '/docs/features/personalization',
+            self::ColumnVisibilityGroups => '/docs/features/column-visibility-groups',
+            self::AsyncLoading => '/docs/features/asynchronicity#deferred-lazy-loading',
+            self::Labels => '/docs/features/extensibility#labels',
+        };
+
+        return self::DOCUMENTATION_URL.$path;
+    }
+
+    private function getTranslationPrefix(): string
+    {
+        return 'feature.'.str_replace('-', '_', $this->value);
+    }
+}

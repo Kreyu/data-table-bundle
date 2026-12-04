@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\DTO\ArchivePayload;
+use App\DataTable\Feature;
 use App\DataTable\Theme;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,9 +17,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
 
 #[Route(
-    '/theme/{theme}/products/archive',
+    '/theme/{theme}/{feature}/products/archive',
     name: 'products_archive',
-    requirements: ['theme' => new EnumRequirement(Theme::class)],
+    requirements: ['theme' => new EnumRequirement(Theme::class), 'feature' => new EnumRequirement(Feature::class)],
     methods: [Request::METHOD_POST],
 )]
 class ArchiveProductsController extends AbstractController
@@ -30,7 +31,7 @@ class ArchiveProductsController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
     ) {}
 
-    public function __invoke(Theme $theme, #[MapRequestPayload] ArchivePayload $payload): Response
+    public function __invoke(Theme $theme, Feature $feature, #[MapRequestPayload] ArchivePayload $payload): Response
     {
         $isTokenValid = $this->isCsrfTokenValid(self::TOKEN_ID, $payload->token);
 
@@ -46,6 +47,10 @@ class ArchiveProductsController extends AbstractController
 
         $this->entityManager->flush();
 
-        return $this->redirectToRoute('theme', ['theme' => $theme->value], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(
+            'feature',
+            ['theme' => $theme->value, 'feature' => $feature->value],
+            Response::HTTP_SEE_OTHER,
+        );
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\DataTable;
 
 /**
- * One demo page per built-in theme.
+ * Built-in themes; every feature page renders in each of them.
  */
 enum Theme: string
 {

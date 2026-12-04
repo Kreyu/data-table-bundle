@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\DTO\ArchivePayload;
+use App\DataTable\Feature;
 use App\DataTable\Theme;
 use App\Entity\Product;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,9 +18,13 @@ use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 #[Route(
-    '/theme/{theme}/products/{id}/archive',
+    '/theme/{theme}/{feature}/products/{id}/archive',
     name: 'product_archive',
-    requirements: ['theme' => new EnumRequirement(Theme::class), 'id' => Requirement::DIGITS],
+    requirements: [
+        'theme' => new EnumRequirement(Theme::class),
+        'feature' => new EnumRequirement(Feature::class),
+        'id' => Requirement::DIGITS,
+    ],
     methods: [Request::METHOD_POST],
 )]
 class ArchiveProductController extends AbstractController
@@ -28,7 +33,12 @@ class ArchiveProductController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
     ) {}
 
-    public function __invoke(Theme $theme, Product $product, #[MapRequestPayload] ArchivePayload $payload): Response
+    public function __invoke(
+        Theme $theme,
+        Feature $feature,
+        Product $product,
+        #[MapRequestPayload] ArchivePayload $payload,
+    ): Response
     {
         $tokenId = 'archive-product-'.$product->getId();
         $isTokenValid = $this->isCsrfTokenValid($tokenId, $payload->token);
@@ -40,6 +50,10 @@ class ArchiveProductController extends AbstractController
         $product->archive(new \DateTimeImmutable());
         $this->entityManager->flush();
 
-        return $this->redirectToRoute('theme', ['theme' => $theme->value], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute(
+            'feature',
+            ['theme' => $theme->value, 'feature' => $feature->value],
+            Response::HTTP_SEE_OTHER,
+        );
     }
 }

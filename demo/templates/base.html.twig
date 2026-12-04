@@ -9,16 +9,29 @@
     </head>
     <body>
         <header class="demo-header" data-testid="kreyu-page-header">
-            <nav class="demo-nav" aria-label="{{ 'site.nav_label'|trans }}" data-testid="kreyu-theme-nav">
-                <a href="{{ path('index') }}" data-testid="kreyu-theme-nav-index"{% if theme is null %} aria-current="page"{% endif %}>{{ 'site.nav_home'|trans }}</a>
-                {% for navTheme in themes %}
-                    <a
-                        href="{{ path('theme', { theme: navTheme.value }) }}"
-                        data-testid="kreyu-theme-nav-{{ navTheme.value }}"
-                        {%- if navTheme === theme %} aria-current="page"{% endif %}
-                    >{{ navTheme.label }}</a>
-                {% endfor %}
-            </nav>
+            <a class="demo-home" href="{{ path('index') }}" data-testid="kreyu-home-link"{% if theme is null %} aria-current="page"{% endif %}>{{ 'site.title'|trans }}</a>
+            {{ include('_nav.html.twig', {
+                label: 'site.theme_nav_label'|trans,
+                testid: 'kreyu-theme-nav',
+                links: themes|map(navTheme => {
+                    key: navTheme.value,
+                    label: navTheme.label,
+                    href: path('feature', { theme: navTheme.value }|merge(feature ? { feature: feature.value } : {})),
+                    current: navTheme === theme,
+                }),
+            }) }}
+            {% if theme %}
+                {{ include('_nav.html.twig', {
+                    label: 'site.feature_nav_label'|trans,
+                    testid: 'kreyu-feature-nav',
+                    links: features|map(navFeature => {
+                        key: navFeature.value,
+                        label: navFeature.title|trans,
+                        href: path('feature', { theme: theme.value, feature: navFeature.value }),
+                        current: navFeature === feature,
+                    }),
+                }) }}
+            {% endif %}
         </header>
         <main class="demo-main" data-testid="kreyu-page-content">
             {% block body %}{% endblock %}

@@ -1,0 +1,9 @@
+{% block table_body_row_group_footer %}
+    {% set groupTotal = groupTotals[value_row.vars.group_value] %}
+
+    <tr data-testid="kreyu-group-total-{{ value_row.index }}">
+        <th colspan="{{ column_count }}" scope="row">
+            {{- 'grouping.total'|trans({ '%count%': groupTotal.productCount, '%total%': (groupTotal.priceCents / 100)|format_currency('EUR') }) -}}
+        </th>
+    </tr>
+{% endblock %}

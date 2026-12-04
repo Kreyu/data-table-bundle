@@ -1,0 +1,12 @@
+<nav class="demo-nav" aria-labelledby="{{ testid }}-label" data-testid="{{ testid }}">
+    <span class="demo-nav-label" id="{{ testid }}-label">{{ label }}</span>
+    <span class="demo-nav-links">
+        {% for link in links %}
+            <a
+                href="{{ link.href }}"
+                data-testid="{{ testid }}-{{ link.key }}"
+                {%- if link.current %} aria-current="page"{% endif %}
+            >{{ link.label }}</a>
+        {% endfor %}
+    </span>
+</nav>

@@ -1,26 +1,85 @@
 site:
     title: kreyu/data-table-bundle demo
-    nav_label: Themes
-    nav_home: Demo
+    theme_nav_label: Theme
+    feature_nav_label: Feature
 
 page:
+    documentation_link: Read the docs
     index:
-        title: Themes
-        intro: 'Pick a theme. Every page renders the same three tables from a SQLite database through Doctrine ORM:'
-        products_description: every built-in column type, header filters, the filter panel, global search, sorting, keyset pagination, row, batch and global actions, row details loaded on first open, CSV and XLSX export, personalization and column visibility groups.
-        products_by_category_description: rows grouped by category, with a header row above each group.
-        recent_products_description: keyset pagination without counting the rows, newest update first. Previous and next only.
+        title: Home
+        intro: Pick a theme above. Each page then shows one feature of the bundle, on products read from SQLite through Doctrine ORM.
+    prepare_demo:
+        title: Prepare your demo
+        intro: You get your own copy of the demo data, so nobody else sees what you change. It's deleted after %minutes% minutes without activity.
+        submit: Prepare my demo
+
+feature:
+    column_types:
+        title: Column types
+        description: Each column uses another built-in column type and is headed by the type's name.
+    sorting:
+        title: Sorting
+        description: Click a column header to sort by it. The table starts sorted by name.
+    filtering:
+        title: Filtering
+        description: Open the filters dialog from the toolbar, or filter in the Name and Status headers or with the search box. The toolbar button counts the filters you set in the dialog. A negative stock reopens the dialog with an error.
+    pagination:
+        title: Pagination
+        description: Pages load by offset, with page numbers and a per-page select.
+    keyset_pagination:
+        title: Keyset pagination
+        description: Previous and next links carry a cursor, so deep pages load as fast as the first one.
+    keyset_without_count:
+        title: Keyset without count
+        description: Keyset pagination that skips the count query, so the footer shows no total and no page numbers.
+    exporting:
+        title: Exporting
+        description: Export the current page or every page to CSV or Excel.
+    grouping:
+        title: Grouping
+        description: Products are grouped by category. Each group's footer shows the category's product count and price total.
+    row_details:
+        title: Row details
+        description: Open a row to show its details below it. They load from the server on the first open.
+    actions:
+        title: Actions
+        description: Select rows for the batch actions, use the buttons on each row, or open the documentation from the toolbar. "More" filters this table by the row's category or status.
+    personalization:
+        title: Personalization
+        description: Open the personalization dialog to reorder, show or hide columns. Weight and Created on start hidden.
+    column_visibility_groups:
+        title: Column visibility groups
+        description: Switch between the Overview and Details sets of columns.
+    async_loading:
+        title: Async loading
+        description: The page renders first. The table loads into it once it scrolls into view.
+    labels:
+        title: Labels
+        description: No column sets a label. A label strategy looks each one up in the translation catalog, which turns "sku" into "SKU".
+
+column_type:
+    text: Text
+    number: Number
+    money: Money
+    boolean: Boolean
+    link: Link
+    date: Date
+    date_time: DateTime
+    date_period: DatePeriod
+    collection: Collection
+    enum: Enum
+    template: Template
+    html: Html
+    icon: Icon
+    column: Column
+
+grouping:
+    total: '{1} Total: %count% product, %total%|]1,Inf[ Total: %count% products, %total%'
 
 modal:
     close: Close
 
 product:
-    table:
-        title: Products
-    by_category_table:
-        title: Products by category
-    recent_table:
-        title: Recently updated products
     column_group:
         overview: Overview
         details: Details

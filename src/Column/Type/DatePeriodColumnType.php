@@ -20,9 +20,12 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
     {
         parent::buildValueView($view, $column, $options);
 
+        $period = $view->value instanceof \DatePeriod ? $view->value : null;
+
         $view->vars = array_replace($view->vars, [
             'separator' => $options['separator'],
-            'end_date' => $view->value instanceof \DatePeriod ? self::resolveEndDate($view->value) : null,
+            'start_date' => $period?->getStartDate(),
+            'end_date' => $period === null ? null : self::resolveEndDate($period),
         ]);
     }
 

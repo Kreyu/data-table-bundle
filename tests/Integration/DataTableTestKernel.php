@@ -15,6 +15,7 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel;
+use Twig\Extra\TwigExtraBundle\TwigExtraBundle;
 
 /**
  * Minimal kernel that boots FrameworkBundle, TwigBundle and KreyuDataTableBundle
@@ -29,6 +30,7 @@ final class DataTableTestKernel extends Kernel
         return [
             new FrameworkBundle(),
             new TwigBundle(),
+            new TwigExtraBundle(),
             new DoctrineBundle(),
             new KreyuDataTableBundle(),
         ];
@@ -70,7 +72,7 @@ final class DataTableTestKernel extends Kernel
         ]);
 
         $container->loadFromExtension('twig', [
-            'default_path' => $this->getProjectDir().'/templates',
+            'default_path' => $this->getProjectDir().'/tests/Fixtures/templates',
         ]);
 
         $container->loadFromExtension('doctrine', [

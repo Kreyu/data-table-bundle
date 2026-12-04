@@ -188,7 +188,7 @@
 
 - **Every theme shows a search button after the search input.** It submits the filter form, like Enter. Themes that override `action_search` and call `parent()` get the button too. To keep search without the button, override `action_search_submit` with an empty block.
 - **Bootstrap 5 and Tabler wrap the search input in an `input-group`** instead of a `d-inline-block` `<div>`. They also apply `action_search_attr` to the input now.
-- **The Tailwind root no longer has `overflow-hidden`**, so popups in the filter panel aren't cut off. Its first and last children take the rounded corners instead. Content you put in the root that relied on the clipping needs its own rounding.
+- **The Tailwind root no longer has `overflow-hidden`**, so popups aren't cut off. Its first and last children take the rounded corners instead. Content you put in the root that relied on the clipping needs its own rounding.
 - **daisyUI and Tailwind roots have the `not-prose` class; daisyUI's also sets `text-base-content` and `leading-normal`.** A `root_attr` class that sets the text color or line height in daisyUI now competes with these.
 - **Every theme uses small controls.** Buttons, inputs, selects and pagination are the framework's small size (`btn-sm`, `form-control-sm`, `input-sm`, `pagination-sm`, 32 px in Tailwind). Action buttons don't wrap their label. To get the old size back for one action, set its `attr` class.
 - **Actions columns are right-aligned in every theme**, header included. Apps that right-aligned them with their own `actions.html.twig` column template can delete it:
@@ -385,6 +385,51 @@
    ]);
   ```
 
+- **The filter form moved from an inline panel into a modal `<dialog>`** opened by a **Filters** toolbar button. It no longer opens because a filter is active; the button shows the count instead. It still opens on invalid input, but only for errors inside the dialog. The `dialog` Stimulus controller must be enabled, as for export.
+  - Removed blocks: `action_bar_filters` and `action_bar_filters_icon`, with the `action_bar_filters_attr`, `action_bar_filters_summary_attr` and `action_bar_filters_content_attr` variables. The `<details data-testid="kreyu-filters">` is gone. The new `action_filter` block renders the button and the dialog through `toolbar_dialog`; style them with the `dialog_*` variables:
+
+    ```diff
+    -{% block action_bar_filters %}
+    -    {% with { action_bar_filters_attr: { class: 'filters' }, action_bar_filters_summary_attr: { class: 'filters-toggle' } } %}
+    +{% block action_filter %}
+    +    {% with { dialog_attr: { class: 'filters' }, dialog_button_attr: { class: 'filters-toggle' } } %}
+             {{ parent() }}
+         {% endwith %}
+     {% endblock %}
+    ```
+
+  - Bootstrap 5 and Tabler: the `#<form id>__collapse` element and the collapse toggle are gone. `action_filter` reads `dialog_button_attr` instead of `attr`:
+
+    ```diff
+     {% block action_filter %}
+    -    {% with { attr: { class: 'btn btn-sm btn-outline-primary' } } %}
+    +    {% with { dialog_button_attr: { class: 'btn btn-sm btn-outline-primary' } } %}
+             {{ parent() }}
+         {% endwith %}
+     {% endblock %}
+    ```
+
+  - `filtration_form_content` renders `filtration_form_submit` after the fields `<div>`, inside the new `filtration_form_footer` block, next to the new `filtration_form_clear` link. Themes that wrapped the submit button to fit it into the fields row can drop the wrapper:
+
+    ```diff
+     {% block filtration_form_submit %}
+    -    <div class="col-12">
+             {% with { attr: { class: 'btn btn-primary' } } %}
+                 {{ parent() }}
+             {% endwith %}
+    -    </div>
+     {% endblock %}
+    ```
+
+  - Bootstrap 5 and Tabler filter rows are `col-12 col-md-6` in a `row g-3` and have no `mb-3`; daisyUI and Tailwind lay the filters out in a two-column grid. Nothing to edit unless your CSS targets the old classes.
+  - Tests that opened the panel through `kreyu-filters` click `kreyu-filters-button` and wait for `kreyu-filters-dialog`:
+
+    ```diff
+    -await page.getByTestId('kreyu-filters').locator('summary').click();
+    +await page.getByTestId('kreyu-filters-button').click();
+    +await expect(page.getByTestId('kreyu-filters-dialog')).toBeVisible();
+    ```
+
 ## Features
 
 - **[Feature]** Keyset pagination for Doctrine ORM tables with the `keyset` option: previous and next links carry a signed cursor (`cursor_<name>`, renamed with `parameter_names.cursor`) and seek with `WHERE` instead of `OFFSET`. `keyset_without_count` also skips the `COUNT` query and shows "Showing 26 - 50" with first, previous and next links. New translation key `Showing %current_page_first_item_index% - %current_page_last_item_index%`; new view variables `cursor_parameter_name`, `next_page_cursor` and `previous_page_cursor` #175
@@ -392,6 +437,7 @@
 - **[Feature]** Column header filters: set a column's `filter` and `filter_options` options to render a filter in its header (https://github.com/Kreyu/data-table-bundle/pull/239)
 - **[Feature]** Column visibility groups: the `column_visibility_groups` option on data tables and columns (https://github.com/Kreyu/data-table-bundle/pull/241)
 - **[Feature]** Header filters apply without a submit button: selects, checkboxes and radios on change, text and date fields on Enter. Choosing an operator doesn't submit
+- **[Feature]** Filters dialog: every theme shows the filter form in a native modal `<dialog>`, opened by a **Filters** toolbar button with the count of active dialog filters. Two columns of filters, **Clear all filters** and **Filter** in a footer; Esc and a backdrop click close it. Each theme uses its framework's modal styling. New view variables `active_non_search_filter_count` and `has_invalid_non_search_filters`, `toolbar_dialog` variables `dialog_badge`, `dialog_open` and `dialog_size`, an `open` value on the `dialog` Stimulus controller and the `Filters` translation key
 - **[Feature]** Row grouping with the data table `group_by` option (https://github.com/Kreyu/data-table-bundle/pull/257). Values are compared with `===`: `DateTime` values with the same date and time form one group, other objects only when they're the same instance, so value objects hydrated per row (UUIDs, money) need a `group_by` callable that returns a scalar. Group headers show enums and translatable values through the `group_label` variable, and dates in the locale's format (`group_label_has_time` adds the time). Locales other than English need the PHP `intl` extension
 - **[Feature]** Group footers and group totals: each group ends with a `group_footer` row, rendered by the new `table_body_row_group_footer` block (empty in built-in themes). Group header and footer rows get the group's rows on the current page in the `group_rows` variable, for page totals in Twig. Totals over the whole result come from the table's query in your type's `buildView()`; see the grouping docs #256
 - **[Feature]** Data table types can provide their own query with `createDefaultQuery()` (https://github.com/Kreyu/data-table-bundle/pull/252)
@@ -439,9 +485,8 @@
 
 ## Bugfixes
 
-- **[Bugfix]** Invalid filter values show their validation errors in the filter form, which keeps the typed values and opens the filter panel. Before, the errors were dropped and the form showed the last applied values #92
+- **[Bugfix]** Invalid filter values show their validation errors in the filter form, which keeps the typed values and opens the filters dialog. Before, the errors were dropped and the form showed the last applied values #92
 - **[Bugfix]** Sort and pagination links keep the search term and dotted filter names
-- **[Bugfix]** daisyUI and Tailwind filter panels no longer cut off date pickers, autocomplete lists and other popups of their filters
 - **[Bugfix]** Clear filter links work for dotted filter names
 - **[Bugfix]** Dotted filter names no longer throw in the filtration view
 - **[Bugfix]** Array data keeps its pagination when sorted after paginating

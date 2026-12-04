@@ -35,8 +35,8 @@
     </tr>
 {% endblock %}
 
-{% block action_filter %}
-    {% with { attr: { class: 'btn btn-sm btn-primary btn-icon', title: 'Filter'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
+{% block toolbar_dialog %}
+    {% with { dialog_attr: { class: 'w-100 p-0 border-0 bg-transparent pe-none modal-blur' }|merge(dialog_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

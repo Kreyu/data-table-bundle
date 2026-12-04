@@ -180,6 +180,7 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $view = $dataTable->createView();
         $headerRow = $view->headerRow;
         $this->assertNotNull($headerRow);
+        $this->assertSame(1, $view->vars['active_non_search_filter_count']);
 
         /** @var FormView $filtrationForm */
         $filtrationForm = $view->vars['filtration_form'];
@@ -266,6 +267,7 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $stockErrors = $stockForm->vars['errors'];
 
         $this->assertFalse($filtrationForm->vars['valid']);
+        $this->assertTrue($view->vars['has_invalid_non_search_filters']);
         $this->assertSame('abc', $stockForm['value']->vars['value']);
         $this->assertSame(['value'], array_map(
             static fn (FormError $error): ?string => $error->getOrigin()?->getName(),

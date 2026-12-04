@@ -75,7 +75,7 @@
 {% endblock %}
 
 {% block action_bar %}
-    {% set display_filter_action = filtration_enabled and filters|length > 0 and filtration_form.children|length > 0 %}
+    {% set display_filter_action = filtration_enabled and filtration_form and filters|length > 0 %}
     {% set display_export_action = exporting_enabled and exporters|length > 0 %}
     {% set display_column_visibility_group_selector = column_visibility_groups|length > 1 %}
 
@@ -129,14 +129,6 @@
                         {{ data_table_theme_block(data_table, 'personalization_modal') }}
                     </div>
                 {% endif %}
-            </div>
-        </div>
-    {% endif %}
-
-    {% if filtration_enabled and filtration_form and filters|length > 0 %}
-        <div class="border-bottom collapse{{ filtration_form.vars.valid ? '' : ' show' }}" id="{{ filtration_form.vars.id }}__collapse">
-            <div class="card-body">
-                {{ data_table_filters_form(filtration_form) }}
             </div>
         </div>
     {% endif %}
@@ -213,18 +205,27 @@
     </svg>
 {% endblock %}
 
-{% block action_filter %}
-    {% set attr = {
-        'class': 'btn btn-sm btn-primary',
-        'type': 'button',
-        'data-bs-toggle': 'collapse',
-        'data-bs-target': '#' ~ filtration_form.vars.id ~ '__collapse',
-        'aria-expanded': filtration_form.vars.valid ? 'false' : 'true',
-        'aria-controls': filtration_form.vars.id ~ '__collapse',
-        'title': 'Filter'|trans({}, 'KreyuDataTable'),
-    }|merge(attr|default({})) %}
+{% block toolbar_dialog %}
+    {% with {
+        dialog_button_attr: { class: 'btn btn-sm btn-primary', title: dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_badge_attr: { class: 'badge text-bg-light ms-1' }|merge(dialog_badge_attr|default({})),
+        dialog_attr: { class: 'w-100 p-0 border-0 bg-transparent pe-none' }|merge(dialog_attr|default({})),
+        dialog_icon_only: true,
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
 
-    <button{{ _self.attributes(attr) }}>{{ data_table_theme_block(data_table, 'action_filter_icon') }}</button>
+{% block toolbar_dialog_content %}
+    <div class="{{ ['modal modal-dialog position-static d-block h-auto my-0 mx-auto overflow-visible',_self.modal_size_class(dialog_size|default(null))]|filter(c => c is not empty)|join(' ') }}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="{{ dialog_title_id }}">{{ dialog_title }}</h5>
+                <button type="button" class="btn-close" aria-label="{{ 'Close'|trans({}, 'KreyuDataTable') }}" data-action="kreyu--data-table-bundle--dialog#close"></button>
+            </div>
+            {{ dialog_body }}
+        </div>
+    </div>
 {% endblock %}
 
 {% block action_filter_icon %}
@@ -328,23 +329,31 @@
 {% endblock %}
 
 {% block filtration_form_content %}
-    {% with { attr: { class: 'row' } } %}
+    {% with {
+        attr: { class: 'row g-3' },
+        filtration_form_body_attr: { class: 'modal-body' },
+        filtration_form_footer_attr: { class: 'modal-footer' },
+    } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_row %}
-    {% with { attr: { class: 'col-12 col-md-6 col-lg-3' }, form_themes: [_self, 'bootstrap_5_layout.html.twig'] } %}
+    {% with { attr: { class: 'col-12 col-md-6' }, form_themes: [_self, 'bootstrap_5_layout.html.twig'] } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_clear %}
+    {% with { filtration_form_clear_attr: { class: 'btn btn-sm btn-outline-secondary' } } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <div class="col-12">
-        {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
-            {{ parent() }}
-        {% endwith %}
-    </div>
+    {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
+        {{ parent() }}
+    {% endwith %}
 {% endblock %}
 
 {# Personalization #}
@@ -628,7 +637,7 @@
         {{ form_label(form) }}
 
         <div class="col-12">
-            <div class="{{ row_class|default(row_attr.class|default('mb-3')|trim) }} input-group input-group-sm has-validation">
+            <div class="{{ row_class|default(row_attr.class|default('')|trim) }} input-group input-group-sm has-validation">
                 {% if form.operator is defined %}
                     {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: ('w-auto flex-grow-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
                 {% endif %}
@@ -905,7 +914,7 @@
         {% set attr = { 'data-kreyu--data-table-bundle--batch-target': 'identifierHolder' }|merge(attr) %}
     {% endif %}
 
-    {% set size_class = { sm: 'modal-sm', lg: 'modal-lg', xl: 'modal-xl', full: 'modal-fullscreen' }[size|default('')] ?? null %}
+    {% set size_class = _self.modal_size_class(size|default(null)) %}
 
     {% if disabled %}
         {{ block('action_disabled_control') }}
@@ -916,7 +925,7 @@
             </a>
 
             <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-hidden="true">
-                <div class="{{ ['modal-dialog modal-dialog-scrollable', size_class]|filter(c => c)|join(' ') }}">
+                <div class="{{ ['modal-dialog modal-dialog-scrollable', size_class]|filter(c => c is not empty)|join(' ') }}">
                     <div class="modal-content" data-kreyu--data-table-bundle--dialog-target="content">
                         <div class="modal-body">
                             {{ 'Loading'|trans({}, 'KreyuDataTable') }}
@@ -1066,3 +1075,7 @@
         {{ form_widget(form.to, { attr: form.to.vars.attr|merge(child_attr) }) }}
     </div>
 {% endblock %}
+
+{% macro modal_size_class(size) -%}
+    {{- { sm: 'modal-sm', lg: 'modal-lg', xl: 'modal-xl', full: 'modal-fullscreen' }[size|default('')] ?? '' -}}
+{%- endmacro %}

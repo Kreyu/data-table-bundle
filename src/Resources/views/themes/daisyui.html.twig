@@ -45,16 +45,6 @@
     {% endwith %}
 {% endblock %}
 
-{% block action_bar_filters %}
-    {% with {
-        action_bar_filters_attr: { class: 'collapse collapse-arrow rounded-none open:z-10 open:overflow-visible' }|merge(action_bar_filters_attr|default({})),
-        action_bar_filters_summary_attr: { class: 'collapse-title text-sm font-semibold' }|merge(action_bar_filters_summary_attr|default({})),
-        action_bar_filters_content_attr: { class: 'collapse-content' }|merge(action_bar_filters_content_attr|default({})),
-    } %}
-        {{ parent() }}
-    {% endwith %}
-{% endblock %}
-
 {% block column_visibility_group_selector %}
     {% with { select_attr: select_attr|default({})|merge({ class: ('select select-sm w-auto ' ~ select_attr.class|default(''))|trim }) } %}
         {{ parent() }}
@@ -92,7 +82,8 @@
 
 {% block toolbar_dialog %}
     {% with {
-        dialog_button_attr: { class: 'btn btn-sm btn-square btn-ghost', title: dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_button_attr: { class: 'btn btn-sm btn-ghost ' ~ (dialog_badge|default(0) > 0 ? 'gap-1' : 'btn-square'), title: dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_badge_attr: { class: 'badge badge-sm badge-primary' }|merge(dialog_badge_attr|default({})),
         dialog_attr: { class: 'modal' }|merge(dialog_attr|default({})),
         dialog_icon_only: true,
     } %}
@@ -101,11 +92,14 @@
 {% endblock %}
 
 {% block toolbar_dialog_content %}
-    <div class="modal-box">
+    <div class="modal-box {{ _self.modal_box_size_class(dialog_size|default(null)) }}">
         <h3 id="{{ dialog_title_id }}" class="mb-4 pe-10 text-lg leading-8 font-bold">{{ dialog_title }}</h3>
         {{ dialog_body }}
         {{ block('action_modal_close_button') }}
     </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>{{ 'Close'|trans }}</button>
+    </form>
 {% endblock %}
 
 {% block active_filters %}
@@ -137,31 +131,48 @@
 {% endblock %}
 
 {% block filtration_form_content %}
-    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-start gap-4 ' ~ attr.class|default(''))|trim }) } %}
+    {% with {
+        attr: attr|default({})|merge({ class: ('grid grid-cols-1 items-start gap-4 sm:grid-cols-2 ' ~ attr.class|default(''))|trim }),
+        filtration_form_footer_attr: { class: 'modal-action' }|merge(filtration_form_footer_attr|default({})),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_row %}
+    {% with { attr: { class: 'min-w-0' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_clear %}
+    {% with { filtration_form_clear_attr: { class: 'btn btn-sm btn-ghost' }|merge(filtration_form_clear_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <div class="flex flex-col gap-1.5">
-        <span class="label text-sm font-medium" aria-hidden="true">&nbsp;</span>
-
-        {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
-            {{ parent() }}
-        {% endwith %}
-    </div>
+    {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
+        {{ parent() }}
+    {% endwith %}
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
+    {% set value_class = _self.field_class_for(form.value) %}
+
+    {% if 'checkbox' not in form.value.vars.block_prefixes and not form.value.vars.expanded|default(false) %}
+        {% set value_class = value_class ~ ' w-auto min-w-0 flex-1' %}
+    {% endif %}
+
     <div class="flex flex-col gap-1.5">
         {{ form_label(form, null, { label_attr: { class: 'label text-sm font-medium' } }) }}
 
         <div class="flex items-center gap-2 *:mt-0">
             {% if form.operator is defined %}
-                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class_for(form.operator) ~ ' ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
+                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class_for(form.operator) ~ ' w-auto shrink-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
             {% endif %}
 
-            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (_self.field_class_for(form.value) ~ ' min-w-28 ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
+            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (value_class ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
         </div>
 
         {{ form_errors(form) }}
@@ -361,12 +372,7 @@
 
 {% block action_modal_control %}
     {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only) ~ ' ' ~ attr.class|default(''))|trim }) %}
-    {% set size_class = {
-        sm: 'max-h-[calc(100dvh-2rem)] max-w-sm',
-        lg: 'max-h-[calc(100dvh-2rem)] max-w-3xl',
-        xl: 'max-h-[calc(100dvh-2rem)] w-11/12 max-w-6xl',
-        full: 'h-full max-h-none w-full max-w-none rounded-none',
-    }[size|default('')] ?? 'max-h-[calc(100dvh-2rem)]' %}
+    {% set size_class = _self.modal_box_size_class(size|default(null)) %}
 
     {% with {
         modal_attr: modal_attr|default({})|merge({ class: ('modal ' ~ modal_attr.class|default(''))|trim }),
@@ -460,6 +466,15 @@
 
 {% macro box_class() -%}
     rounded-box border border-base-300 bg-base-100
+{%- endmacro %}
+
+{% macro modal_box_size_class(size) -%}
+    {{- {
+        sm: 'max-h-[calc(100dvh-2rem)] max-w-sm',
+        lg: 'max-h-[calc(100dvh-2rem)] max-w-3xl',
+        xl: 'max-h-[calc(100dvh-2rem)] w-11/12 max-w-6xl',
+        full: 'h-full max-h-none w-full max-w-none rounded-none',
+    }[size|default('')] ?? 'max-h-[calc(100dvh-2rem)]' -}}
 {%- endmacro %}
 
 {% macro dialog_submit(label) -%}

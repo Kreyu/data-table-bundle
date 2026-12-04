@@ -45,20 +45,6 @@
     {% endwith %}
 {% endblock %}
 
-{% block action_bar_filters %}
-    {% with {
-        action_bar_filters_attr: { class: 'group' }|merge(action_bar_filters_attr|default({})),
-        action_bar_filters_summary_attr: { class: 'flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-[inherit] px-4 py-3 text-sm font-medium select-none hover:bg-neutral-50 dark:hover:bg-neutral-800/50 [&::-webkit-details-marker]:hidden ' ~ _self.focus_class('inside') }|merge(action_bar_filters_summary_attr|default({})),
-        action_bar_filters_content_attr: { class: 'px-4 pb-4' }|merge(action_bar_filters_content_attr|default({})),
-    } %}
-        {{ parent() }}
-    {% endwith %}
-{% endblock %}
-
-{% block action_bar_filters_icon %}
-    {% with { svg_icon_name: 'chevron-down', svg_icon_class: 'size-4 transition-transform group-open:rotate-180' } %}{{ block('svg_icon') }}{% endwith %}
-{% endblock %}
-
 {% block column_visibility_group_selector %}
     {% with { select_attr: select_attr|default({})|merge({ class: (_self.field_class() ~ ' w-auto ' ~ select_attr.class|default(''))|trim }) } %}
         {{ parent() }}
@@ -100,8 +86,9 @@
 
 {% block toolbar_dialog %}
     {% with {
-        dialog_button_attr: { class: _self.button_class('secondary', null, {}, 'icon'), title: dialog_title, 'aria-label': dialog_title }|merge(dialog_button_attr|default({})),
-        dialog_attr: { class: _self.dialog_class() }|merge(dialog_attr|default({})),
+        dialog_button_attr: { class: _self.button_class('secondary', null, {}, dialog_badge|default(0) > 0 ? null : 'icon'), title: dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_badge_attr: { class: 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-medium text-white' }|merge(dialog_badge_attr|default({})),
+        dialog_attr: { class: _self.dialog_class(dialog_size|default(null)) }|merge(dialog_attr|default({})),
         dialog_icon_only: true,
     } %}
         {{ parent() }}
@@ -143,37 +130,48 @@
 {% endblock %}
 
 {% block filtration_form_content %}
-    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-start gap-4 ' ~ attr.class|default(''))|trim }) } %}
+    {% with {
+        attr: attr|default({})|merge({ class: ('grid grid-cols-1 items-start gap-4 sm:grid-cols-2 ' ~ attr.class|default(''))|trim }),
+        filtration_form_footer_attr: { class: 'mt-6 flex justify-end gap-2' }|merge(filtration_form_footer_attr|default({})),
+    } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_row %}
-    {% with { attr: { class: 'w-full sm:w-auto' } } %}
+    {% with { attr: { class: 'min-w-0' } } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block filtration_form_clear %}
+    {% with { filtration_form_clear_attr: { class: _self.button_class('secondary', null, {}) }|merge(filtration_form_clear_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <div class="flex flex-col gap-1.5">
-        <span class="text-sm font-medium" aria-hidden="true">&nbsp;</span>
-
-        {% with { attr: { class: _self.button_class('primary', null, {}) } } %}
-            {{ parent() }}
-        {% endwith %}
-    </div>
+    {% with { attr: { class: _self.button_class('primary', null, {}) } } %}
+        {{ parent() }}
+    {% endwith %}
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
+    {% set value_class = _self.field_class_for(form.value) %}
+
+    {% if 'checkbox' not in form.value.vars.block_prefixes and not form.value.vars.expanded|default(false) %}
+        {% set value_class = value_class ~ ' min-w-0 flex-1' %}
+    {% endif %}
+
     <div class="flex flex-col gap-1.5">
         {{ form_label(form, null, { label_attr: { class: 'text-sm font-medium text-neutral-700 dark:text-neutral-300' } }) }}
 
         <div class="flex gap-2">
             {% if form.operator is defined %}
-                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class() ~ ' w-auto ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
+                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class() ~ ' w-auto shrink-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
             {% endif %}
 
-            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (_self.field_class_for(form.value) ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
+            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (value_class ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
         </div>
 
         {{ form_errors(form) }}

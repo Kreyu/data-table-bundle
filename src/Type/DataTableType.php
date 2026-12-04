@@ -476,6 +476,8 @@ final class DataTableType implements DataTableTypeInterface
      */
     private function getStateViewVars(DataTableView $view, DataTableInterface $dataTable): array
     {
+        $activeNonSearchFilterCount = $this->countActiveNonSearchFilters($dataTable);
+
         return [
             'data_table' => $view,
             'turbo_frame_id' => $dataTable->getTurboFrameId(),
@@ -483,7 +485,8 @@ final class DataTableType implements DataTableTypeInterface
             'exporters' => $dataTable->getExporters(),
             'column_visibility_group' => $dataTable->getColumnVisibilityGroup(),
             'has_active_filters' => $dataTable->hasActiveFilters(),
-            'has_active_non_search_filters' => $this->hasActiveNonSearchFilters($dataTable),
+            'has_active_non_search_filters' => $activeNonSearchFilterCount > 0,
+            'active_non_search_filter_count' => $activeNonSearchFilterCount,
             'filtration_data' => $dataTable->getFiltrationData(),
             'sorting_data' => $dataTable->getSortingData(),
             'has_batch_actions' => $dataTable->getBatchActions() !== [],
@@ -521,12 +524,12 @@ final class DataTableType implements DataTableTypeInterface
         );
     }
 
-    private function hasActiveNonSearchFilters(DataTableInterface $dataTable): bool
+    private function countActiveNonSearchFilters(DataTableInterface $dataTable): int
     {
         $filtrationData = $dataTable->getFiltrationData();
 
         if ($filtrationData === null) {
-            return false;
+            return 0;
         }
 
         $nonPanelFilterNames = [];
@@ -547,7 +550,10 @@ final class DataTableType implements DataTableTypeInterface
             }
         }
 
-        return $filtrationData->hasActiveFiltersExcept($nonPanelFilterNames);
+        $panelFilters = array_diff_key($filtrationData->getFilters(), array_flip($nonPanelFilterNames));
+        $activePanelFilters = array_filter($panelFilters, static fn (FilterData $filter): bool => $filter->hasValue());
+
+        return count($activePanelFilters);
     }
 
     /**
@@ -888,6 +894,7 @@ final class DataTableType implements DataTableTypeInterface
 
         $formView->vars['header_fields'] = $headerFields;
         $view->vars['has_header_filters'] = $headerFields !== [];
+        $view->vars['has_invalid_non_search_filters'] = $this->hasInvalidField($formView);
 
         return $formView;
     }
@@ -962,6 +969,19 @@ final class DataTableType implements DataTableTypeInterface
         }
 
         return $headerFields;
+    }
+
+    private function hasInvalidField(FormView $formView): bool
+    {
+        foreach ($formView->children as $fieldView) {
+            $isInvalid = $fieldView->vars['valid'] === false;
+
+            if ($isInvalid) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function createPersonalizationFormView(DataTableView $view, DataTableInterface $dataTable): FormView

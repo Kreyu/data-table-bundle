@@ -4,10 +4,22 @@ import { Controller } from '@hotwired/stimulus'
 export default class extends Controller {
     static targets = ['dialog', 'content'];
 
-    #closeBeforeCache = () => this.close();
+    static values = {
+        open: Boolean,
+    };
+
+    #closeBeforeCache = () => {
+        if (!this.openValue) {
+            this.close();
+        }
+    };
 
     connect() {
         document.addEventListener('turbo:before-cache', this.#closeBeforeCache);
+
+        if (this.openValue && this.hasDialogTarget) {
+            this.#reopenAsModal();
+        }
     }
 
     disconnect() {
@@ -32,6 +44,17 @@ export default class extends Controller {
         if (this.hasDialogTarget) {
             this.dialogTarget.close();
         }
+    }
+
+    #reopenAsModal() {
+        const dialog = this.dialogTarget;
+        const isOpenFromSnapshot = dialog.open;
+
+        if (isOpenFromSnapshot) {
+            dialog.close();
+        }
+
+        dialog.showModal();
     }
 
     #loadContent(url) {

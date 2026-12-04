@@ -89,6 +89,32 @@ class ProductController
 Bookmarked URLs with the old key no longer apply that filter.
 :::
 
+## The filters dialog
+
+**Every theme shows the filters in a dialog** that opens from the **Filters** button in the toolbar. The button is a funnel icon in every theme but `base`.
+
+- The button shows how many dialog filters are active. Search and header filters don't count; their value shows where you typed it.
+- The dialog lists the filters in two columns, one on phones. Its footer has **Clear all filters**, while a filter is active, and **Filter**.
+- **Filter** applies the filters in the table's Turbo frame. The frame update closes the dialog.
+- Esc, the close button and a click on the backdrop close the dialog. Focus moves into the dialog and back to the button.
+- An invalid value reopens the dialog with its error; see [Validating filter values](#validating-filter-values).
+
+The dialog needs the `dialog` Stimulus controller, the same as export and personalization. Enable it in `assets/controllers.json`:
+
+```json
+"@kreyu/data-table-bundle": {
+    "dialog": {
+        "enabled": true
+    }
+}
+```
+
+> Safari ignores `closedby="any"`, so a click on the backdrop doesn't close the dialog there. daisyUI closes it everywhere through its `modal-backdrop` form.
+
+In browser tests, find the parts by their `data-testid`: `kreyu-filters-button`, `kreyu-filters-count`, `kreyu-filters-dialog`, `kreyu-filters-submit` and `kreyu-filters-clear`.
+
+To restyle the button, the dialog or its footer, override the blocks in [Action bar blocks](../../reference/twig.md#action-bar-blocks).
+
 ## Column header filters
 
 **Set `filter` on a column to render a filter in its header.**
@@ -107,13 +133,13 @@ $builder
             'operator_selectable' => true,
         ],
     ])
-    ->addFilter('category', EntityFilterType::class) // stays in the filter panel
+    ->addFilter('category', EntityFilterType::class) // stays in the filters dialog
 ;
 ```
 
 - Selects, checkboxes and radio buttons in a header apply as soon as you change them.
-- Text, number and date fields apply when you press Enter. The panel's **Filter** button applies header filters too.
-- Header filters don't show in the filter panel. If [personalization](personalization.md) hides the column, its filter moves back to the panel.
+- Text, number and date fields apply when you press Enter. The dialog's **Filter** button applies header filters too.
+- Header filters don't show in the [filters dialog](#the-filters-dialog). If [personalization](personalization.md) hides the column, its filter moves back to the dialog.
 - Sorting and pagination links keep header filter values.
 - The filter queries the column's `property_path` when it's a string: `category?.name` → `category.name`. Index paths (`tags[0]`) fall back to the column name. Set `query_path` in `filter_options` to query something else.
 
@@ -170,7 +196,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 ### The search filter
 
-`setSearchHandler()` adds a [`SearchFilterType`](../../reference/types/filter/search.md) filter named `__search`, the `DataTableBuilderInterface::SEARCH_FILTER_NAME` constant. It submits and [persists](#saving-applied-filters) with the other filters, but renders in the action bar instead of the filter panel.
+`setSearchHandler()` adds a [`SearchFilterType`](../../reference/types/filter/search.md) filter named `__search`, the `DataTableBuilderInterface::SEARCH_FILTER_NAME` constant. It submits and [persists](#saving-applied-filters) with the other filters, but renders in the action bar instead of the [filters dialog](#the-filters-dialog).
 
 **Add the filter yourself to change its options.** The bundle then skips its own. Pass the handler too, since the filter requires it:
 
@@ -210,7 +236,7 @@ Set classes and other attributes with `action_search_attr` (each input) and `act
 
 In browser tests, find the input by `data-testid="kreyu-search-input"` and the button by `data-testid="kreyu-search-submit"`.
 
-Searching doesn't open the filter panel. `has_active_non_search_filters` ignores search filters; see [Active filters](#active-filters).
+A search doesn't count on the **Filters** button; see [Active filters](#active-filters).
 
 ## Validating filter values
 
@@ -230,8 +256,8 @@ $builder->addFilter('stock', NumericFilterType::class, [
 When a user submits an invalid value, like `-5` here or `abc` in a number field:
 
 - No submitted filter applies. The table shows the [saved](#saving-applied-filters) or [default](#default-filtration) filters, or none.
-- The form keeps what the user typed and shows each error under its filter: in the filter panel, in the column header or under the search box.
-- The filter panel opens.
+- The form keeps what the user typed and shows each error under its filter: in the filters dialog, in the column header or under the search box.
+- The filters dialog opens when one of its filters is invalid. Errors in a column header or the search box show there, without the dialog.
 
 Errors of a filter's fields show once, under the whole filter. Every built-in theme renders them with `form_errors()`, so your [form themes](theming.md#your-form-themes) style them.
 
@@ -264,15 +290,18 @@ $filtrationData?->hasActiveFilters();                 // any filter
 $filtrationData?->hasActiveFiltersExcept(['search']); // any filter but "search"
 ```
 
-**Open the filter panel only for real filters** with `has_active_non_search_filters`.
-It ignores [search filters](../../reference/types/filter/search.md) and filters in visible column headers, so typing in the search box or a header doesn't pop the panel open:
+**Count only the filters in the dialog** with `active_non_search_filter_count`, the number on the **Filters** button.
+It ignores [search filters](../../reference/types/filter/search.md) and filters in visible column headers, since their values show where the user typed them.
+`has_active_non_search_filters` is `true` while that count is above 0:
 
 ```twig
 {# templates/data_table/theme.html.twig #}
-{% block action_bar_filters %}
-    <details{{ has_active_non_search_filters ? ' open' }}>
-        {{ data_table_filters_form(filtration_form) }}
-    </details>
+{% block action_bar_title %}
+    {{ parent() }}
+
+    {% if has_active_non_search_filters %}
+        <p>{{ active_non_search_filter_count }} filters applied</p>
+    {% endif %}
 {% endblock %}
 ```
 

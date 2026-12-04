@@ -94,14 +94,10 @@
     {% set display_filters = filtration_enabled and filtration_form and filters|length > 0 %}
     {% set display_export_action = exporting_enabled and exporters|length > 0 %}
     {% set display_column_visibility_group_selector = column_visibility_groups|length > 1 %}
-    {% set display_toolbar = actions is not empty or display_search or display_export_action or personalization_enabled or display_column_visibility_group_selector %}
+    {% set display_toolbar = actions is not empty or display_search or display_filters or display_export_action or personalization_enabled or display_column_visibility_group_selector %}
 
     {% if title or display_toolbar %}
         {{ data_table_theme_block(data_table, 'action_bar_header') }}
-    {% endif %}
-
-    {% if display_filters %}
-        {{ data_table_theme_block(data_table, 'action_bar_filters') }}
     {% endif %}
 
     {% if has_active_filters %}
@@ -154,6 +150,10 @@
             {% if toolbar_search_attr is not same as false %}</div>{% endif %}
         {% endif %}
 
+        {% if display_filters %}
+            {{ data_table_theme_block(data_table, 'action_filter') }}
+        {% endif %}
+
         {% if actions is not empty %}
             {% if toolbar_global_actions_attr is not same as false %}<div{{ _self.attributes(toolbar_global_actions_attr, { 'data-testid': 'kreyu-global-actions' }) }}>{% endif %}
             {% for action in actions %}
@@ -172,25 +172,26 @@
     </div>
 {% endblock %}
 
-{% block action_bar_filters %}
-    {% set action_bar_filters_content_attr = action_bar_filters_content_attr|default({}) %}
-
+{% block action_filter %}
     {% if filtration_form.children|length > 0 %}
-        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'kreyu-filters', open: has_active_non_search_filters or not filtration_form.vars.valid }) }}>
-            <summary{{ _self.attributes(action_bar_filters_summary_attr|default({})) }}>
-                {{- 'Filter'|trans -}}
-                {{- data_table_theme_block(data_table, 'action_bar_filters_icon') -}}
-            </summary>
-            {% if action_bar_filters_content_attr is not empty %}<div{{ _self.attributes(action_bar_filters_content_attr) }}>{% endif %}
-            {{- data_table_filters_form(filtration_form) -}}
-            {% if action_bar_filters_content_attr is not empty %}</div>{% endif %}
-        </details>
+        {% set dialog_body %}{{ data_table_filters_form(filtration_form) }}{% endset %}
+
+        {% with {
+            dialog_name: 'filters',
+            dialog_title: 'Filters'|trans,
+            dialog_icon: 'action_filter_icon',
+            dialog_badge: active_non_search_filter_count,
+            dialog_open: has_invalid_non_search_filters,
+            dialog_size: 'lg',
+        } %}
+            {{ block('toolbar_dialog') }}
+        {% endwith %}
     {% else %}
         {{ data_table_filters_form(filtration_form) }}
     {% endif %}
 {% endblock %}
 
-{% block action_bar_filters_icon %}{% endblock %}
+{% block action_filter_icon %}{% endblock %}
 
 {% block action_search %}
     {% form_theme filtration_form with [theme]|merge(data_table.vars.form_themes|default([])) %}
@@ -242,17 +243,33 @@
 
 {% block toolbar_dialog %}
     {% set dialog_title_id = name ~ '--' ~ dialog_name ~ '--title' %}
+    {% set dialog_badge = dialog_badge|default(0) %}
+    {% set dialog_icon_only = dialog_icon_only|default(false) %}
 
-    <div{{ _self.attributes(dialog_wrapper_attr|default({}), { 'data-controller': 'kreyu--data-table-bundle--dialog', 'data-testid': 'kreyu-' ~ dialog_name ~ '-action' }) }}>
-        <button{{ _self.attributes({ type: 'button' }|merge(dialog_button_attr|default({})), { 'data-action': 'kreyu--data-table-bundle--dialog#open' }) }}>
-            {%- if dialog_icon_only|default(false) -%}
+    {% set dialog_wrapper_default_attr = {
+        'data-controller': 'kreyu--data-table-bundle--dialog',
+        'data-kreyu--data-table-bundle--dialog-open-value': dialog_open|default(false) ? 'true' : false,
+        'data-testid': 'kreyu-' ~ dialog_name ~ '-action',
+    } %}
+
+    {% set dialog_button_default_attr = {
+        'aria-label': dialog_icon_only ? dialog_title ~ (dialog_badge > 0 ? ' (' ~ dialog_badge ~ ')') : false,
+        'data-action': 'kreyu--data-table-bundle--dialog#open',
+        'data-testid': 'kreyu-' ~ dialog_name ~ '-button',
+    } %}
+
+    <div{{ _self.attributes(dialog_wrapper_attr|default({}), dialog_wrapper_default_attr) }}>
+        <button{{ _self.attributes({ type: 'button' }|merge(dialog_button_attr|default({})), dialog_button_default_attr) }}>
+            {%- if dialog_icon_only -%}
                 {{- data_table_theme_block(data_table, dialog_icon) -}}
             {%- else -%}
                 {{- dialog_title -}}
             {%- endif -%}
+
+            {%- if dialog_badge > 0 %} <span{{ _self.attributes(dialog_badge_attr|default({}), { 'data-testid': 'kreyu-' ~ dialog_name ~ '-count' }) }}>{{ dialog_badge }}</span>{% endif -%}
         </button>
 
-        <dialog{{ _self.attributes(dialog_attr|default({}), { 'aria-labelledby': dialog_title_id, 'data-kreyu--data-table-bundle--dialog-target': 'dialog', 'data-testid': 'kreyu-' ~ dialog_name ~ '-dialog' }) }}>
+        <dialog{{ _self.attributes(dialog_attr|default({}), { closedby: 'any', 'aria-labelledby': dialog_title_id, 'data-kreyu--data-table-bundle--dialog-target': 'dialog', 'data-testid': 'kreyu-' ~ dialog_name ~ '-dialog' }) }}>
             {{ block('toolbar_dialog_content') }}
         </dialog>
     </div>
@@ -690,13 +707,38 @@
 {% endblock %}
 
 {% block filtration_form_content %}
+    {% set filtration_form_body_attr = filtration_form_body_attr|default({}) %}
+
+    {% if filtration_form_body_attr is not empty %}<div{{ _self.attributes(filtration_form_body_attr) }}>{% endif %}
     <div {{ block('attributes') }}>
         {% for child in form %}
             {{ block('filtration_form_row', theme) }}
         {% endfor %}
+    </div>
+    {% if filtration_form_body_attr is not empty %}</div>{% endif %}
+
+    {{ block('filtration_form_footer', theme) }}
+{% endblock %}
+
+{% block filtration_form_footer %}
+    <div{{ _self.attributes(filtration_form_footer_attr|default({}), { 'data-testid': 'kreyu-filters-footer' }) }}>
+        {% if data_table.vars.has_active_filters %}
+            {{ block('filtration_form_clear', theme) }}
+        {% endif %}
 
         {{ block('filtration_form_submit', theme) }}
     </div>
+{% endblock %}
+
+{% block filtration_form_clear %}
+    {% set filtration_form_clear_attr = {
+        href: data_table_filter_clear_url(data_table, data_table.vars.filters),
+        'data-turbo-action': 'advance',
+        'data-turbo-frame': data_table.vars.turbo_frame_id,
+        'data-testid': 'kreyu-filters-clear',
+    }|merge(filtration_form_clear_attr|default({})) %}
+
+    <a{{ _self.attributes(filtration_form_clear_attr) }}>{{ 'Clear all filters'|trans({}, 'KreyuDataTable') }}</a>
 {% endblock %}
 
 {% block filtration_form_row %}
@@ -719,7 +761,7 @@
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <button {% with { attr: attr|default({})|merge({ form: form.vars.id, 'data-turbo-action': 'advance', 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <button {% with { attr: attr|default({})|merge({ form: form.vars.id, 'data-turbo-action': 'advance', 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id, 'data-testid': 'kreyu-filters-submit' }) } %}{{ block('attributes') }}{% endwith %}>
         {{ 'Filter'|trans({}, 'KreyuDataTable') }}
     </button>
 {% endblock %}

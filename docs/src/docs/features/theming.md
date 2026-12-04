@@ -63,7 +63,7 @@ kreyu_data_table:
 | `tailwind`    | `@KreyuDataTable/themes/tailwind.html.twig`    | [Tailwind CSS 4](https://tailwindcss.com/), see [Tailwind theme](#tailwind-theme) |
 
 `base` renders every feature as plain HTML, with no CSS. That covers global and batch actions, row dropdowns, filters, export, personalization and column groups.
-Dialogs are native `<dialog>` elements, and dropdowns and the filter panel are `<details>` elements.
+Dialogs, the filters dialog included, are native `<dialog>` elements, and dropdowns are `<details>` elements.
 The other themes extend it, so it's also the place to start a theme for another CSS framework. Extend it and override only the blocks you style:
 
 ```twig
@@ -198,7 +198,7 @@ Bootstrap has no `prose` class. Tabler's `.prose` and `.markdown` don't restyle 
 
 ## Popovers and tooltips
 
-The bundle's own popups stay whole in every theme: dropdown menus, the tooltip of a [disabled action](../../reference/types/action/action.md#disabled-reason) and modals. The filter panel doesn't cut off a date picker or an autocomplete list either.
+The bundle's own popups stay whole in every theme: dropdown menus, the tooltip of a [disabled action](../../reference/types/action/action.md#disabled-reason) and modals. Native select lists and date pickers open over the filters dialog.
 
 **The table itself scrolls sideways when it's wider than its box**, in every theme but base. CSS can't scroll one direction and let content overflow in the other, so the scrolling box also cuts off anything that sticks out above or below the table:
 
@@ -213,7 +213,7 @@ A CSS tooltip that opens upward (`tooltip-top`, daisyUI's default) stays whole w
 
 ## Your form themes
 
-The table's forms render with the data table theme as their form theme: filter panel, header filters, search, export and personalization. Form themes from `twig.form_themes` lose to it there.
+The table's forms render with the data table theme as their form theme: filters dialog, header filters, search, export and personalization. Form themes from `twig.form_themes` lose to it there.
 
 **List the form themes that must win in `form_themes`.** They're applied after the data table theme:
 

@@ -212,7 +212,7 @@ With the [`icon_only`](types/action/button.md#icon-only) option, the label goes 
 
 ## Action bar blocks
 
-**`action_bar` renders everything above the table.** It decides which parts show: title and toolbar, filter panel, active filter chips and batch action bar, in this order.
+**`action_bar` renders everything above the table.** It decides which parts show: title and toolbar, active filter chips and batch action bar, in this order.
 Override one block to change one part:
 
 | Block                                              | Renders                                                                                                   |
@@ -220,25 +220,28 @@ Override one block to change one part:
 | `action_bar`                                       | The blocks below. Sets `display_toolbar`, `display_search`, `display_filters`, `display_export_action` and `display_column_visibility_group_selector` for them. |
 | `action_bar_header`                                | Title and toolbar. Only with a title or at least one toolbar item.                                        |
 | `action_bar_title`                                 | Title `<h2>`.                                                                                             |
-| `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
+| `action_bar_toolbar`                               | Toolbar: column group select, search, filters, global actions, export and personalization.                |
 | `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
 | `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. Keeps the [`data_table_url_query_parameters`](#data-table-url-query-parameters) as hidden inputs. |
 | `action_search`                                    | Inputs of the search filters, then `action_search_submit`, then their validation errors. Each input has `data-testid="kreyu-search-input"`. |
 | `action_search_submit`                             | Search button (`data-testid="kreyu-search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
 | `action_export`                                    | Export button and its dialog with the export form.                                                        |
 | `action_personalize`                               | Personalization button and its dialog with the personalization form.                                      |
-| `toolbar_dialog`                                   | Button and `<dialog>` of `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body` and `dialog_icon`. |
+| `action_filter`                                    | **Filters** button and the filters dialog with the filter form, through `toolbar_dialog`. The button shows `active_non_search_filter_count`; the dialog opens on page load when `has_invalid_non_search_filters` is `true`. Without dialog filters it renders only the hidden filter form that search and header filters submit. |
+| `action_filter_icon`                               | Icon of the **Filters** button. Empty in `base`, which shows the "Filters" label instead.                 |
+| `toolbar_dialog`                                   | Button and `<dialog>` of `action_filter`, `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body`, `dialog_icon`, `dialog_badge`, `dialog_open` and `dialog_size`. The `<dialog>` has `closedby="any"`, so Esc and a click on the backdrop close it. |
 | `toolbar_dialog_content`                           | Inside that `<dialog>`: heading, form and close button.                                                   |
-| `action_bar_filters`                               | Filter panel: a `<details>` with the filter form. Open when a panel filter is active or the submitted filters are invalid. |
-| `action_bar_filters_icon`                          | Icon after "Filter" in the panel's `<summary>`. Empty in `base`.                                          |
 | `active_filters`                                   | Chips of the active filters.                                                                              |
 | `filter_clear_all_button`                          | Chip that clears all filters. Its icon is `filter_clear_all_button_icon`.                                 |
 | `filter_clear_button`                              | Chip of one active filter. Its value is `filter_clear_button_value`, its icon `filter_clear_button_icon`. |
 | `batch_action_bar`                                 | Selected count and batch actions. Hidden until a row is selected.                                         |
 | `batch_action_bar_title`                           | Selected count.                                                                                           |
 | `batch_action_bar_actions`                         | Batch actions.                                                                                            |
-| `kreyu_data_table_filters_form`                    | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: `filtration_form_row` for each filter, then `filtration_form_submit`. |
-| `kreyu_data_table_filter_data_row`                 | Form theme block for one filter of the filter panel: label, fields and the filter's errors (`form_errors(form)`). |
+| `kreyu_data_table_filters_form`                    | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: a `<div>` with `filtration_form_row` for each filter, then `filtration_form_footer`. |
+| `filtration_form_footer`                           | Footer of the filter form (`data-testid="kreyu-filters-footer"`): `filtration_form_clear`, while a filter is active, then `filtration_form_submit`. |
+| `filtration_form_clear`                            | **Clear all filters** link (`data-testid="kreyu-filters-clear"`).                                         |
+| `filtration_form_submit`                           | **Filter** button (`data-testid="kreyu-filters-submit"`). Submits the filter form into the table's Turbo frame. |
+| `kreyu_data_table_filter_data_row`                 | Form theme block for one filter of the filters dialog: label, fields and the filter's errors (`form_errors(form)`). |
 | `kreyu_data_table_export_form`                     | Export form, rendered by `data_table_export_form()`. It renders `export_form_fields` and `export_form_submit`. |
 | `export_form_fields`                               | Fields of the export form.                                                                                |
 | `export_form_submit`                               | Submit button of the export form.                                                                         |
@@ -265,13 +268,16 @@ Your attributes come first. The bundle adds its own (`data-testid`, Stimulus att
 | `action_search_group_attr`                    | `action_search`                                    | `<div>` around the search inputs and button, above their errors. Not rendered unless set. |
 | `action_search_attr`                          | `action_search`                                    | Each search input                                                        |
 | `action_search_submit_attr`                   | `action_search_submit`                             | Search button                                                            |
-| `action_bar_filters_attr`                     | `action_bar_filters`                               | `<details>`                                                              |
-| `action_bar_filters_summary_attr`             | `action_bar_filters`                               | `<summary>`                                                              |
-| `action_bar_filters_content_attr`             | `action_bar_filters`                               | `<div>` around the filter form. Not rendered unless set.                 |
 | `dialog_wrapper_attr`                         | `toolbar_dialog`                                   | `<div>` around the button and the dialog                                 |
-| `dialog_button_attr`                          | `toolbar_dialog`                                   | Button that opens the dialog                                             |
+| `dialog_button_attr`                          | `toolbar_dialog`                                   | Button that opens the dialog (`data-testid="kreyu-<dialog_name>-button"`) |
+| `dialog_badge_attr`                           | `toolbar_dialog`                                   | `<span>` with `dialog_badge` in the button (`data-testid="kreyu-<dialog_name>-count"`). Not rendered while `dialog_badge` is 0. |
 | `dialog_attr`                                 | `toolbar_dialog`                                   | `<dialog>`                                                               |
-| `dialog_icon_only`                            | `toolbar_dialog`                                   | `true` → the button shows the `dialog_icon` block instead of the title. Give it a `title` or `aria-label` in `dialog_button_attr`. |
+| `dialog_icon_only`                            | `toolbar_dialog`                                   | `true` → the button shows the `dialog_icon` block instead of the title, and its `aria-label` is the title with the badge count: `Filters (2)`. |
+| `dialog_open`                                 | `toolbar_dialog`                                   | `true` → the dialog opens as a modal when the page loads, through the `dialog` controller's `open` value. |
+| `dialog_size`                                 | `toolbar_dialog`                                   | `sm`, `lg`, `xl` or `full`, as the modal action `size` option. `action_filter` sets `lg`. `base` ignores it. |
+| `filtration_form_body_attr`                   | `filtration_form_content`                          | `<div>` around the fields `<div>`. Not rendered unless set; `bootstrap_5` and `tabler` set `modal-body`. |
+| `filtration_form_footer_attr`                 | `filtration_form_footer`                           | Footer `<div>`                                                           |
+| `filtration_form_clear_attr`                  | `filtration_form_clear`                            | **Clear all filters** link                                               |
 | `batch_action_bar_attr`                       | `batch_action_bar`                                 | Bar `<div>`                                                              |
 | `wrapper_tag`, `wrapper_attr`                 | `batch_action_bar_title`                           | Element around the count. `p` by default.                                |
 | `counter_attr`                                | `batch_action_bar_title`                           | `<span>` with the count                                                  |
@@ -291,7 +297,7 @@ Your attributes come first. The bundle adds its own (`data-testid`, Stimulus att
 {% endblock %}
 ```
 
-> `bootstrap_5` and `tabler` render their own action bar. Of these variables, only `select_attr`, `action_search_attr` and `action_search_submit_attr` apply to them.
+> `bootstrap_5` and `tabler` render their own action bar. Of these variables, only `select_attr`, `action_search_attr`, `action_search_submit_attr`, the `dialog_*` variables of the filters dialog and the `filtration_form_*` variables apply to them. Their export and personalization dialogs are Bootstrap modals.
 
 ::: warning
 Keep the `data-kreyu--data-table-bundle--*` attributes when you override these blocks. The `batch`, `dialog` and `personalization` controllers find their elements through them.
@@ -376,7 +382,9 @@ The following variables are common to every data table type:
 | `column_visibility_groups`       | Column visibility groups, name → label. Rendered by the `column_visibility_group_selector` block when there are two or more.          |
 | `column_visibility_group`        | Name of the selected column visibility group; `null` if the table defines none.                                                        |
 | `has_active_filters`             | If at least one filter is active, this value will equal `true`.                                                                        |
-| `has_active_non_search_filters`  | `true` if a panel filter is active (not a search or header filter). Use it to open the filter panel when the page loads.               |
+| `has_active_non_search_filters`  | `true` if a filter of the filters dialog is active (not a search or header filter).                                                     |
+| `active_non_search_filter_count` | Number of active filters in the filters dialog. The **Filters** button shows it.                                                       |
+| `has_invalid_non_search_filters` | `true` if a submitted filter of the filters dialog is invalid. The dialog then opens when the page loads. Set only when filtration is enabled. |
 | `has_header_filters`             | `true` if a visible column renders a filter in its header. Set only when filtration is enabled.                                        |
 | `filtration_data`                | Filtration data with the applied filter values.                                                                                        |
 | `sorting_data`                   | Sorting data with the applied sorting values.                                                                                          |

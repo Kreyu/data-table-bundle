@@ -29,7 +29,7 @@
 - **type**: `string[]`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults), `[]` unless set
 
-Your form themes for the table's forms: filter panel, header filters, search, export and personalization. They're applied after the data table theme, so their blocks win.
+Your form themes for the table's forms: filters dialog, header filters, search, export and personalization. They're applied after the data table theme, so their blocks win.
 
 ```php
 $builder = $this->createDataTableBuilder($query, [

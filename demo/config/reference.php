@@ -991,6 +991,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         column_factory?: scalar|Param|null, // Default: "kreyu_data_table.column.factory"
  *         action_factory?: scalar|Param|null, // Default: "kreyu_data_table.action.factory"
  *         request_handler?: scalar|Param|null, // Default: "Kreyu\\Bundle\\DataTableBundle\\Request\\RequestHandlerInterface"
+ *         label_strategy?: scalar|Param|null, // Default: "kreyu_data_table.label_strategy.sentence"
  *         async?: bool|Param, // Default: false
  *         async_loading?: "lazy"|"eager"|Param, // Default: "lazy"
  *         parameter_names?: array{

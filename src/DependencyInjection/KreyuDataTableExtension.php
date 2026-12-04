@@ -132,6 +132,7 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
             'exporter_factory',
             'request_handler',
             'pagination_factory',
+            'label_strategy',
         ];
 
         array_walk_recursive($config, static function (mixed &$item, int|string $key) use (

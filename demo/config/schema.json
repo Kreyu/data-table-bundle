@@ -3915,6 +3915,10 @@
                                 "$ref": "#/$defs/types/scalar",
                                 "default": "Kreyu\\Bundle\\DataTableBundle\\Request\\RequestHandlerInterface"
                             },
+                            "label_strategy": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "kreyu_data_table.label_strategy.sentence"
+                            },
                             "async": {
                                 "$ref": "#/$defs/types/boolean",
                                 "default": false
@@ -4157,6 +4161,7 @@
                             "column_factory": "kreyu_data_table.column.factory",
                             "action_factory": "kreyu_data_table.action.factory",
                             "request_handler": "Kreyu\\Bundle\\DataTableBundle\\Request\\RequestHandlerInterface",
+                            "label_strategy": "kreyu_data_table.label_strategy.sentence",
                             "async": false,
                             "async_loading": "lazy",
                             "parameter_names": [],

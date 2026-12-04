@@ -10,6 +10,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
@@ -132,6 +133,8 @@ interface DataTableConfigInterface
     public function getGroupBy(): string|callable|null;
 
     public function getRequestHandler(): ?RequestHandlerInterface;
+
+    public function getLabelStrategy(): LabelStrategyInterface;
 
     public function isAsync(): bool;
 

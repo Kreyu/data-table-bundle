@@ -10,7 +10,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\Form\Type\OperatorType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
-use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
+use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -57,11 +57,13 @@ final class FilterType implements FilterTypeInterface
         $view->data = $data;
         $view->value = $this->getActiveFilterValue($data, $filter, $options);
 
+        $labelStrategy = $filter->getDataTable()->getConfig()->getLabelStrategy();
+
         $view->vars = array_replace($view->vars, [
             'name' => $filter->getName(),
             'form_name' => $filter->getFormName(),
             'query_path' => $filter->getQueryPath(),
-            'label' => $options['label'] ?? StringUtil::camelToSentence($filter->getName()),
+            'label' => $options['label'] ?? $labelStrategy->getLabel($filter->getName(), LabelContext::Filter),
             'label_translation_parameters' => $options['label_translation_parameters'],
             'translation_domain' => $options['translation_domain'] ?? $view->parent->vars['translation_domain'] ?? null,
             'form_type' => $filter->getConfig()->getFormType(),

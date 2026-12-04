@@ -8,7 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
-use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
+use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -68,7 +68,7 @@ final class ColumnType implements ColumnTypeInterface
             'data_table' => $dataTableView,
             'block_prefixes' => $this->getColumnBlockPrefixes($column),
             'template' => $options['template'],
-            'label' => $options['label'] ?? StringUtil::camelToSentence($column->getName()),
+            'label' => $options['label'] ?? $this->getDefaultLabel($column),
             'translation_domain' =>
                 $options['header_translation_domain'] ?? $dataTableView->vars['translation_domain'] ?? null,
             'translation_parameters' => $options['header_translation_parameters'],
@@ -149,7 +149,7 @@ final class ColumnType implements ColumnTypeInterface
         }
 
         /** @var string|TranslatableInterface $label */
-        $label = $exportOptions['label'] ?? $options['label'] ?? StringUtil::camelToSentence($column->getName());
+        $label = $exportOptions['label'] ?? $options['label'] ?? $this->getDefaultLabel($column);
 
         /** @var bool|string|null $translationDomain */
         $translationDomain =
@@ -415,6 +415,13 @@ final class ColumnType implements ColumnTypeInterface
         }
 
         return null;
+    }
+
+    private function getDefaultLabel(ColumnInterface $column): string
+    {
+        $labelStrategy = $column->getDataTable()->getConfig()->getLabelStrategy();
+
+        return $labelStrategy->getLabel($column->getName(), LabelContext::Column);
     }
 
     /**

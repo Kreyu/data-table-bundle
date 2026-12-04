@@ -10,6 +10,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
@@ -123,6 +124,8 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
     public function setDefaultPaginationData(?PaginationData $defaultPaginationData): static;
 
     public function setRequestHandler(?RequestHandlerInterface $requestHandler): static;
+
+    public function setLabelStrategy(?LabelStrategyInterface $labelStrategy): static;
 
     public function setPaginationFactory(?PaginationFactoryInterface $paginationFactory): static;
 

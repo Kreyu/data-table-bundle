@@ -13,6 +13,8 @@ use Kreyu\Bundle\DataTableBundle\DataTableFactory;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistry;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistryInterface;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
+use Kreyu\Bundle\DataTableBundle\Label\SentenceLabelStrategy;
 use Kreyu\Bundle\DataTableBundle\Maker\MakeDataTable;
 use Kreyu\Bundle\DataTableBundle\Persistence\CachePersistenceClearer;
 use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
@@ -88,6 +90,11 @@ return static function (ContainerConfigurator $configurator) {
     ;
 
     $services
+        ->set('kreyu_data_table.label_strategy.sentence', SentenceLabelStrategy::class)
+        ->alias(LabelStrategyInterface::class, 'kreyu_data_table.label_strategy.sentence')
+    ;
+
+    $services
         ->set('kreyu_data_table.request.url_query_parameters_resolver', UrlQueryParametersResolver::class)
         ->args([service('request_stack')])
         ->alias(UrlQueryParametersResolverInterface::class, 'kreyu_data_table.request.url_query_parameters_resolver')
@@ -137,6 +144,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.maker', MakeDataTable::class)
+        ->args([service('maker.doctrine_helper')->ignoreOnInvalid()])
         ->tag('maker.command')
     ;
 };

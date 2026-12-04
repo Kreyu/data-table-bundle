@@ -9,7 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionContext;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
-use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
+use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
@@ -66,12 +66,14 @@ final class ActionType implements ActionTypeInterface
             array_unshift($blockPrefixes, $blockPrefix);
         }
 
+        $labelStrategy = $action->getDataTable()->getConfig()->getLabelStrategy();
+
         $view->vars = array_replace($view->vars, [
             'data_table' => $dataTable,
             'name' => $action->getName(),
             'identifier' => $identifier,
             'block_prefixes' => $blockPrefixes,
-            'label' => $options['label'] ?? StringUtil::camelToSentence($action->getName()),
+            'label' => $options['label'] ?? $labelStrategy->getLabel($action->getName(), LabelContext::Action),
             'translation_domain' => $options['translation_domain'] ?? $dataTable->vars['translation_domain'],
             'translation_parameters' => $options['translation_parameters'],
             'attr' => $options['attr'],

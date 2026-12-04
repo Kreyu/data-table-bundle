@@ -12,6 +12,8 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
+use Kreyu\Bundle\DataTableBundle\Label\SentenceLabelStrategy;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
@@ -69,6 +71,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     private ?ActionFactoryInterface $actionFactory = null;
     private ?ExporterFactoryInterface $exporterFactory = null;
     private ?RequestHandlerInterface $requestHandler = null;
+    private ?LabelStrategyInterface $labelStrategy = null;
     private ?PaginationFactoryInterface $paginationFactory = null;
 
     /**
@@ -694,6 +697,20 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         $this->ensureNotLocked();
 
         $this->requestHandler = $requestHandler;
+
+        return $this;
+    }
+
+    public function getLabelStrategy(): LabelStrategyInterface
+    {
+        return $this->labelStrategy ?? new SentenceLabelStrategy();
+    }
+
+    public function setLabelStrategy(?LabelStrategyInterface $labelStrategy): static
+    {
+        $this->ensureNotLocked();
+
+        $this->labelStrategy = $labelStrategy;
 
         return $this;
     }

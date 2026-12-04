@@ -144,6 +144,7 @@ Each column renders from its own Twig template, set by the column's [`template`]
 
 The bundle's templates are in `@KreyuDataTable/column/`, one per type and named after it: `column.html.twig`, `number.html.twig`, `date_time.html.twig` and so on.
 Their `header` block renders the theme's `column_header` block, which renders `column_header_label` and `column_header_filter`.
+If the column template defines a `label` block, `column_header_label` renders it instead of the translated label. The column template's name is in the `column_template` variable.
 
 ### Themed column templates
 
@@ -194,8 +195,8 @@ Override one block to change one part:
 | `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
 | `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
 | `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. |
-| `action_search`                                    | Inputs of the search filters, then `action_search_submit`. Each input has `data-testid="search-input"`.   |
-| `action_search_submit`                             | Search button (`data-testid="search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
+| `action_search`                                    | Inputs of the search filters, then `action_search_submit`. Each input has `data-testid="kreyu-search-input"`. |
+| `action_search_submit`                             | Search button (`data-testid="kreyu-search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
 | `action_export`                                    | Export button and its dialog with the export form.                                                        |
 | `action_personalize`                               | Personalization button and its dialog with the personalization form.                                      |
 | `toolbar_dialog`                                   | Button and `<dialog>` of `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body` and `dialog_icon`. |
@@ -503,7 +504,7 @@ The following variables are common to every action type:
 | `batch`                  | `true` for batch actions. Their element gets the selected row identifiers.                                        |
 | `variant`                | Style variant from the `variant` option, e.g. `primary` or `destructive`. `null` → the theme's default.           |
 | `visible`                | From the `visible` option. `false` → the action renders nothing.                                                  |
-| `confirmation`           | Action confirmation options. If `false`, the action is not confirmable. The button that opens the confirmation has `data-testid="[identifier]--confirmation-trigger"`. |
+| `confirmation`           | Action confirmation options. If `false`, the action is not confirmable. The button that opens the confirmation has `data-testid="kreyu-[identifier]--confirmation-trigger"`. |
 | `disabled`               | From the `disabled` option. `true` → the theme renders `action_disabled_control` instead of the action.          |
 | `disabled_reason`        | From the `disabled_reason` option, untranslated. `null` → no tooltip.                                            |
 | `size`                   | Modal action only. From the `size` option: `null`, `sm`, `lg`, `xl` or `full`.                                    |
@@ -548,6 +549,7 @@ Set these with `{% with %}` in the block named below. Each is merged over the bu
 | `confirm_button_attr`     | `action_confirmation_modal`                         | Confirm button. Arrives with `href` (links) or `type: submit` (forms).              |
 | `confirm_button_tag`      | `action_confirmation_modal`                         | Tag of the confirm button: `a`, or `button` for form actions.                       |
 | `disabled_attr`           | `pagination_controls`                               | Disabled first, previous, next and last links, in every theme. Merged over their `attr`. Bootstrap 5, Tabler and daisyUI add your `class` to theirs; Tailwind keeps only its own. |
+| `pagination_size_class`   | `pagination_controls`                               | Size class of the Bootstrap 5 `.pagination` list: `pagination-sm`. Tabler sets it empty, since its normal page links already match its small selects. |
 
 **`confirm_button_attr` arrives filled.** Setting it outright drops `href` or `type` and the confirm button does nothing. Merge onto it:
 

@@ -374,7 +374,9 @@ class DataTableRenderer implements DataTableRendererInterface
 
         $template = $this->columnTemplateResolver->resolve($environment, $view);
 
-        return $environment->load($template)->renderBlock($blockName, array_merge($view->vars, $variables));
+        $context = array_merge($view->vars, $variables, ['column_template' => $template]);
+
+        return $environment->load($template)->renderBlock($blockName, $context);
     }
 
     /**

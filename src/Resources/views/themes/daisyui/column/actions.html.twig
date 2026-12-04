@@ -1,5 +1,11 @@
 {% extends '@KreyuDataTable/column/actions.html.twig' %}
 
+{% block header %}
+    {% with { attr: attr|merge({ class: ('text-end ' ~ attr.class|default(''))|trim }) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
 {% block value -%}
-    <div class="flex items-center gap-1">{{ parent() }}</div>
+    <div class="flex items-center justify-end gap-1 whitespace-nowrap">{{ parent() }}</div>
 {%- endblock %}

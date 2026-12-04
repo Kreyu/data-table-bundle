@@ -442,7 +442,7 @@ For details, see the [`confirmation`](../../reference/types/action/action.md#con
 
 Form actions send a CSRF token once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
-The button that opens the confirmation has `data-testid="[identifier]--confirmation-trigger"`, e.g. `products--row-action--delete--3--confirmation-trigger`. Use it in browser tests.
+The button that opens the confirmation has `data-testid="kreyu-[identifier]--confirmation-trigger"`, e.g. `kreyu-products--row-action--delete--3--confirmation-trigger`. Use it in browser tests.
 
 ## Disabling an action
 

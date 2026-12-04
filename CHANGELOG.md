@@ -177,6 +177,16 @@
 - **Bootstrap 5 and Tabler wrap the search input in an `input-group`** instead of a `d-inline-block` `<div>`. They also apply `action_search_attr` to the input now.
 - **The Tailwind root no longer has `overflow-hidden`**, so popups in the filter panel aren't cut off. Its first and last children take the rounded corners instead. Content you put in the root that relied on the clipping needs its own rounding.
 - **daisyUI and Tailwind roots have the `not-prose` class; daisyUI's also sets `text-base-content` and `leading-normal`.** A `root_attr` class that sets the text color or line height in daisyUI now competes with these.
+- **Every theme uses small controls.** Buttons, inputs, selects and pagination are the framework's small size (`btn-sm`, `form-control-sm`, `input-sm`, `pagination-sm`, 32 px in Tailwind). Action buttons don't wrap their label. To get the old size back for one action, set its `attr` class.
+- **Actions columns are right-aligned in every theme**, header included. Apps that right-aligned them with their own `actions.html.twig` column template can delete it:
+
+  ```diff
+   kreyu_data_table:
+  -    column_template_paths:
+  -        '@KreyuDataTable/themes/daisyui.html.twig': ['data_table/column']
+  ```
+
+- **Bootstrap 5 and Tabler markup changed around the toolbar and pagination.** The toolbar has no `card-actions` wrapper, and `.pagination` sits on the page links' wrapper instead of the whole footer row. CSS that targets those elements needs updating.
 - **The `bootstrap-modal` Stimulus controller is deprecated.** Modals and confirmations use the native `<dialog>` element through the new `dialog` controller. Enable it in `assets/controllers.json`:
 
   ```diff
@@ -302,7 +312,8 @@
 - **[Feature]** `ModalActionType` `size` option: `sm`, `lg`, `xl` or `full`, mapped to each theme's modal widths. Long modal content scrolls inside the modal in every theme
 - **[Feature]** `form_themes` data table option and `defaults.form_themes` config. These form themes apply after the data table theme in every form of the table, so an app can replace a filter widget, such as `kreyu_data_table_date_range_widget`, without a data table theme
 - **[Feature]** Search button after the search input in every theme (`action_search_submit` and `action_search_submit_icon` blocks, `action_search_submit_attr` variable)
-- **[Feature]** `data-testid` on the search input (`search-input`), the search button (`search-submit`) and the button that opens a confirmation (`[identifier]--confirmation-trigger`)
+- **[Feature]** `data-testid` on the search input (`kreyu-search-input`), the search button (`kreyu-search-submit`) and the button that opens a confirmation (`kreyu-[identifier]--confirmation-trigger`). Every test id the bundle renders starts with `kreyu-`
+- **[Feature]** Column templates can define a `label` block to change what sits inside the header cell next to the sort link and header filter
 - **[Feature]** daisyUI and Tailwind tables keep their look inside a Tailwind Typography `prose` element
 - **[Feature]** `identifier` view variable on actions
 - **[Feature]** `has_active_non_search_filters` view variable and `FiltrationData::hasActiveFiltersExcept()`
@@ -378,7 +389,7 @@
 - **[Bugfix]** Tailwind and daisyUI themes keep `filter_value_attr` and `filter_operator_attr` set by an extending theme; classes are added to the theme's classes and other attributes are kept
 - **[Bugfix]** Link columns put `value_attr` only on the `<a>`, not again on the span inside it, so ids and classes aren't duplicated
 - **[Bugfix]** daisyUI theme gives group header rows a light background, like the other themes
-- **[Bugfix]** Tailwind theme renders one `data-testid="action-bar"` element instead of two
+- **[Bugfix]** Tailwind theme renders one `data-testid="kreyu-action-bar"` element instead of two
 - **[Bugfix]** Turbo no longer prefetches confirm links on hover, so the action's URL is requested only after the user confirms
 - **[Bugfix]** With several checkbox columns, unchecking every row of one column removes its parameter from batch action URLs and its data attribute
 - **[Bugfix]** The deprecated `kreyu_data_table_form_aware` block no longer breaks the state controller when the table has no URL query parameters

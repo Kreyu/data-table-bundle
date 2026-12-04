@@ -36,7 +36,7 @@
 {% endblock %}
 
 {% block action_filter %}
-    {% with { attr: { class: 'btn btn-primary btn-icon', title: 'Filter'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
+    {% with { attr: { class: 'btn btn-sm btn-primary btn-icon', title: 'Filter'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -63,7 +63,7 @@
 {% endblock %}
 
 {% block action_export %}
-    {% with { attr: { class: 'btn btn-primary btn-icon', title: 'Export'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
+    {% with { attr: { class: 'btn btn-sm btn-primary btn-icon', title: 'Export'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -80,7 +80,7 @@
 {% endblock %}
 
 {% block action_personalize %}
-    {% with { attr: { class: 'btn btn-primary btn-icon', title: 'Personalize'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
+    {% with { attr: { class: 'btn btn-sm btn-primary btn-icon', title: 'Personalize'|trans({}, 'KreyuDataTable') }|merge(attr ?? {}) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -142,15 +142,14 @@
     </div>
 {% endblock %}
 
-{% block batch_action_bar %}
-    <div class="card-header" hidden data-kreyu--data-table-bundle--batch-target="batchActionBar">
-        {{ data_table_theme_block(data_table, 'batch_action_bar_title') }}
-        {{ data_table_theme_block(data_table, 'batch_action_bar_actions') }}
-    </div>
+{% block pagination_controls %}
+    {% with { pagination_size_class: '' } %}
+        {{ parent() }}
+    {% endwith %}
 {% endblock %}
 
 {% block batch_action_bar_title %}
-    {% with { wrapper_attr: { class: 'card-title fs-4 fw-normal text-muted mb-0' } } %}
+    {% with { wrapper_attr: { class: 'card-title fs-4 fw-normal text-muted text-nowrap mb-0' } } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

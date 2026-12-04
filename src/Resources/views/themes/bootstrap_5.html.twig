@@ -32,7 +32,7 @@
 
     {% with {
         active_attr: { class: 'border-bottom border-primary text-primary' },
-        label_attr: { class: 'text-decoration-none text-reset d-block w-100 h-100 py-1' },
+        label_attr: { class: 'text-decoration-none text-reset d-inline-flex align-items-center gap-1' },
     } %}
         {{ parent() }}
     {% endwith %}
@@ -43,10 +43,11 @@
     {% set filter_operator_attr = filter_operator_attr|default({}) %}
 
     {% if filter_form %}
-        {% set filter_operator_attr = filter_operator_attr|merge({ class: ['w-auto flex-shrink-0', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
+        {% set filter_operator_attr = filter_operator_attr|merge({ class: ['w-auto flex-shrink-0 form-select-sm', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
         {% set is_expanded = filter_form.value.vars.expanded|default(false) %}
         {% set is_checkbox = 'checkbox' in filter_form.value.vars.block_prefixes %}
         {% set is_select = 'choice' in filter_form.value.vars.block_prefixes and not is_expanded %}
+        {% set is_text_input = not is_expanded and not is_checkbox and not is_select %}
 
         {% if not is_expanded and not is_checkbox %}
             {% set filter_value_attr = {
@@ -55,12 +56,16 @@
         {% endif %}
 
         {% if is_select %}
-            {% set filter_value_attr = filter_value_attr|merge({ class: ['w-auto flex-shrink-0', filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
+            {% set filter_value_attr = filter_value_attr|merge({ class: ['w-auto flex-shrink-0 form-select-sm', filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
+        {% endif %}
+
+        {% if is_text_input %}
+            {% set filter_value_attr = filter_value_attr|merge({ class: ['form-control-sm', filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
         {% endif %}
     {% endif %}
 
     {% with {
-        filter_attr: { class: 'd-flex gap-1 pb-1' }|merge(filter_attr|default({})),
+        filter_attr: { class: 'd-flex align-items-center gap-1 mt-1' }|merge(filter_attr|default({})),
         filter_operator_attr,
         filter_value_attr,
         form_themes: [_self, 'bootstrap_5_layout.html.twig'],
@@ -75,7 +80,7 @@
     {% set display_column_visibility_group_selector = column_visibility_groups|length > 1 %}
 
     {% if title or actions is not empty or has_active_filters or display_filter_action or display_export_action or personalization_enabled or display_column_visibility_group_selector %}
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h6 class="card-title mb-0">
                 {% if translation_domain is not same as false %}
                     {{ title|trans(title_translation_parameters, translation_domain) }}
@@ -84,48 +89,46 @@
                 {% endif %}
             </h6>
 
-            <div class="card-actions">
-                <div class="d-flex flex-row gap-1">
-                    {% if display_column_visibility_group_selector %}
-                        <div>
-                            {{ data_table_theme_block(data_table, 'column_visibility_group_selector') }}
-                        </div>
-                    {% endif %}
+            <div class="d-flex flex-row flex-wrap align-items-center gap-1">
+                {% if display_column_visibility_group_selector %}
+                    <div>
+                        {{ data_table_theme_block(data_table, 'column_visibility_group_selector') }}
+                    </div>
+                {% endif %}
 
-                    {% if filtration_enabled and filtration_form and filtration_form.vars.search_fields|length > 0 %}
-                        <div>
-                            {{ data_table_theme_block(data_table, 'action_search') }}
-                        </div>
-                    {% endif %}
+                {% if filtration_enabled and filtration_form and filtration_form.vars.search_fields|length > 0 %}
+                    <div>
+                        {{ data_table_theme_block(data_table, 'action_search') }}
+                    </div>
+                {% endif %}
 
-                    {% if actions is not empty %}
-                        <div class="d-flex flex-row gap-1">
-                            {% for action in actions %}
-                                {{ data_table_action(action) }}
-                            {% endfor %}
-                        </div>
-                    {% endif %}
+                {% if actions is not empty %}
+                    <div class="d-flex flex-row flex-wrap align-items-center gap-1">
+                        {% for action in actions %}
+                            {{ data_table_action(action) }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
 
-                    {% if display_filter_action %}
-                        <div>
-                            {{ data_table_theme_block(data_table, 'action_filter') }}
-                        </div>
-                    {% endif %}
+                {% if display_filter_action %}
+                    <div>
+                        {{ data_table_theme_block(data_table, 'action_filter') }}
+                    </div>
+                {% endif %}
 
-                    {% if display_export_action %}
-                        <div>
-                            {{ data_table_theme_block(data_table, 'action_export') }}
-                            {{ data_table_theme_block(data_table, 'export_modal') }}
-                        </div>
-                    {% endif %}
+                {% if display_export_action %}
+                    <div>
+                        {{ data_table_theme_block(data_table, 'action_export') }}
+                        {{ data_table_theme_block(data_table, 'export_modal') }}
+                    </div>
+                {% endif %}
 
-                    {% if personalization_enabled %}
-                        <div>
-                            {{ data_table_theme_block(data_table, 'action_personalize') }}
-                            {{ data_table_theme_block(data_table, 'personalization_modal') }}
-                        </div>
-                    {% endif %}
-                </div>
+                {% if personalization_enabled %}
+                    <div>
+                        {{ data_table_theme_block(data_table, 'action_personalize') }}
+                        {{ data_table_theme_block(data_table, 'personalization_modal') }}
+                    </div>
+                {% endif %}
             </div>
         </div>
     {% endif %}
@@ -150,14 +153,14 @@
 {% endblock %}
 
 {% block column_visibility_group_selector %}
-    {% with { select_attr: { class: 'form-select' }|merge(select_attr|default({})) } %}
+    {% with { select_attr: { class: 'form-select form-select-sm' }|merge(select_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block batch_action_bar %}
     <div class="card-header" hidden data-kreyu--data-table-bundle--batch-target="batchActionBar">
-        <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex flex-grow-1 flex-wrap justify-content-between align-items-center gap-2">
             {{ data_table_theme_block(data_table, 'batch_action_bar_title') }}
             {{ data_table_theme_block(data_table, 'batch_action_bar_actions') }}
         </div>
@@ -165,7 +168,7 @@
 {% endblock %}
 
 {% block batch_action_bar_title %}
-    {% set wrapper_attr = { class: 'card-title fs-6 fw-normal text-muted mb-0' }|merge(wrapper_attr|default({})) %}
+    {% set wrapper_attr = { class: 'card-title fs-6 fw-normal text-muted text-nowrap mb-0' }|merge(wrapper_attr|default({})) %}
 
     <div {% with { attr: wrapper_attr } %}{{ block('attributes') }}{% endwith %}>
         {{ 'Selected'|trans({}, 'KreyuDataTable') }}: <span data-kreyu--data-table-bundle--batch-target="selectedCounter">0</span>
@@ -173,23 +176,21 @@
 {% endblock %}
 
 {% block batch_action_bar_actions %}
-    <div class="card-actions">
-        <div class="d-flex flex-row gap-1">
-            {% for action in batch_actions %}
-                <div>
-                    {{ data_table_action(action) }}
-                </div>
-            {% endfor %}
-        </div>
+    <div class="d-flex flex-row flex-wrap align-items-center gap-1">
+        {% for action in batch_actions %}
+            <div>
+                {{ data_table_action(action) }}
+            </div>
+        {% endfor %}
     </div>
 {% endblock %}
 
 {% block action_search %}
     {% form_theme filtration_form with [_self, 'bootstrap_5_layout.html.twig']|merge(data_table.vars.form_themes) %}
 
-    <div class="input-group flex-nowrap">
+    <div class="input-group input-group-sm flex-nowrap">
         {% for child in filtration_form.vars.search_fields %}
-            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'search-input' }|merge(action_search_attr|default({})) }) }}
+            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
         {% endfor %}
 
         {{ data_table_theme_block(data_table, 'action_search_submit') }}
@@ -210,7 +211,7 @@
 
 {% block action_filter %}
     {% set attr = {
-        'class': 'btn btn-primary',
+        'class': 'btn btn-sm btn-primary',
         'type': 'button',
         'data-bs-toggle': 'collapse',
         'data-bs-target': '#' ~ filtration_form.vars.id ~ '__collapse',
@@ -230,7 +231,7 @@
 
 {% block action_export %}
     {% set attr = {
-        'class': 'btn btn-primary',
+        'class': 'btn btn-sm btn-primary',
         'type': 'button',
         'data-bs-toggle': 'modal',
         'data-bs-target': '#' ~ export_form.vars.id ~ '__modal',
@@ -248,7 +249,7 @@
 
 {% block action_personalize %}
     {% set attr = {
-        'class': 'btn btn-primary',
+        'class': 'btn btn-sm btn-primary',
         'type': 'button',
         'data-bs-toggle': 'modal',
         'data-bs-target': '#' ~ personalization_form.vars.id ~ '__modal',
@@ -274,7 +275,7 @@
 
 {% block filter_clear_all_button %}
     {% set attr = {
-        'class': 'btn btn-icon btn-outline-danger',
+        'class': 'btn btn-sm btn-icon btn-outline-danger',
         'data-toggle': 'tooltip',
         'data-placement': 'bottom',
     }|merge(attr|default({})) %}
@@ -284,7 +285,7 @@
 
 {% block filter_clear_button %}
     {% set attr = {
-        'class': 'btn px-2',
+        'class': 'btn btn-sm px-2',
         'href': data_table_filter_clear_url(data_table, filter),
         'data-toggle': 'tooltip',
         'data-placement': 'bottom',
@@ -309,7 +310,7 @@
 {% endblock %}
 
 {% block active_filters %}
-    {% with { active_filters_attr: { class: 'd-flex flex-wrap gap-1' }|merge(active_filters_attr|default({})) } %}
+    {% with { active_filters_attr: { class: 'd-flex flex-wrap align-items-center gap-1' }|merge(active_filters_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -335,9 +336,8 @@
 {% endblock %}
 
 {% block filtration_form_submit %}
-    <div class="col-12 col-md-6 col-lg-3">
-        <div class="col-form-label">&nbsp;</div>
-        {% with { attr: { class: 'btn btn-primary' } } %}
+    <div class="col-12">
+        {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -366,7 +366,7 @@
 {% endblock %}
 
 {% block personalization_form_help %}
-    <div class="alert d-flex align-items-center">
+    <div class="alert d-flex align-items-center gap-2">
         <div>
             <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 8l.01 0" /><path d="M11 12l1 0l0 4l1 0" /></svg>
         </div>
@@ -380,13 +380,13 @@
 {% endblock %}
 
 {% block personalization_form_visible_columns %}
-    <div class="col-6" data-testid="personalization-visible-columns">
-        <div class="list-group list-group-flush card">
+    <div class="col-6" data-testid="kreyu-personalization-visible-columns">
+        <div class="card">
             <div class="card-header">
                 {{ 'Visible columns'|trans({}, 'KreyuDataTable') }}
             </div>
 
-            <ul class="p-2 mb-0"
+            <ul class="list-group list-group-flush py-2 mb-0"
                 data-visible="1"
                 data-kreyu--data-table-bundle--personalization-target="visibleColumns"
             >
@@ -399,13 +399,13 @@
 {% endblock %}
 
 {% block personalization_form_hidden_columns %}
-    <div class="col-6" data-testid="personalization-hidden-columns">
-        <div class="list-group list-group-flush card">
+    <div class="col-6" data-testid="kreyu-personalization-hidden-columns">
+        <div class="card">
             <div class="card-header">
                 {{ 'Hidden columns'|trans({}, 'KreyuDataTable') }}
             </div>
 
-            <ul class="p-2 mb-0"
+            <ul class="list-group list-group-flush py-2 mb-0"
                 data-visible="0"
                 data-kreyu--data-table-bundle--personalization-target="hiddenColumns"
             >
@@ -509,32 +509,32 @@
 
 {% block pagination_widget %}
     <div class="card-footer">
-        <div class="pagination d-flex flex-wrap justify-content-between align-items-center flex-lg-row flex-column gap-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center flex-lg-row flex-column gap-2">
             {{ parent() }}
         </div>
     </div>
 {% endblock %}
 
 {% block pagination_counters %}
-    <div class="d-flex col justify-content-start">{{ parent() }}</div>
+    <div class="d-flex col justify-content-start small text-nowrap">{{ parent() }}</div>
 {% endblock %}
 
 {% block pagination_controls %}
-    <div class="d-flex col justify-content-center">{{ parent() }}</div>
+    <div class="{{ ['pagination', pagination_size_class ?? 'pagination-sm', 'd-flex col justify-content-center mb-0']|filter(c => c is not empty)|join(' ') }}">{{ parent() }}</div>
 {% endblock %}
 
 {% block pagination_per_page %}
-    <div class="d-flex col justify-content-end">
+    <div class="d-flex col justify-content-end align-items-center gap-2">
         {{ parent() }}
     </div>
 {% endblock %}
 
 {% block pagination_per_page_message %}
-    <div class="me-2 d-flex align-items-center">{{ parent() }}</div>
+    <div class="small text-nowrap">{{ parent() }}</div>
 {% endblock %}
 
 {% block pagination_per_page_form %}
-    {% with { select_attr: { class: 'col form-select' }|merge(select_attr|default({})) } %}
+    {% with { select_attr: { class: 'form-select form-select-sm' }|merge(select_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -624,9 +624,9 @@
         {{ form_label(form) }}
 
         <div class="col-12">
-            <div class="{{ row_class|default(row_attr.class|default('mb-3')|trim) }} input-group">
+            <div class="{{ row_class|default(row_attr.class|default('mb-3')|trim) }} input-group input-group-sm">
                 {% if form.operator is defined %}
-                    {{ form_widget(form.operator) }}
+                    {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: ('w-auto flex-grow-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
                 {% endif %}
                 {{ form_widget(form.value) }}
             </div>
@@ -639,7 +639,7 @@
 {% endblock %}
 
 {% block kreyu_data_table_personalization_column_data_row %}
-    <li class="list-group-item" data-testid="personalization-column-{{ name }}">
+    <li class="list-group-item" data-testid="kreyu-personalization-column-{{ name }}">
         {{ form_label(form) }}
         {{ form_widget(form.name) }}
         {{ form_widget(form.priority) }}
@@ -730,7 +730,7 @@
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
-            'data-testid': identifier ~ '--confirmation-trigger',
+            'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
 
         {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
@@ -771,7 +771,7 @@
         'outline-dark': 'btn-outline-dark',
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
 
-    {% set base_classes = base_classes ?? 'btn d-inline-flex align-items-center gap-2' %}
+    {% set base_classes = base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2' %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
 
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
@@ -781,7 +781,7 @@
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
-            'data-testid': identifier ~ '--confirmation-trigger',
+            'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
 
         {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
@@ -822,7 +822,7 @@
         'outline-dark': 'btn-outline-dark',
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
 
-    {% set base_classes = base_classes ?? 'btn d-inline-flex align-items-center gap-2' %}
+    {% set base_classes = base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2' %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
 
     {% set button_attr = button_attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ button_attr.class|default(''))|trim }) %}
@@ -834,7 +834,7 @@
                 'type': 'button',
                 'data-bs-toggle': 'modal',
                 'data-bs-target': '#' ~ confirmation.identifier,
-                'data-testid': identifier ~ '--confirmation-trigger',
+                'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
             }|merge(button_attr),
             confirmation: false,
         } %}
@@ -875,7 +875,7 @@
 
     {% set modalId = 'modalId-' ~ random() %}
 
-    {% set base_classes = base_classes ?? 'btn d-inline-flex align-items-center gap-2' %}
+    {% set base_classes = base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2' %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
@@ -939,7 +939,7 @@
         'outline-dark': 'btn-outline-dark',
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
 
-    {% set base_classes = (base_classes ?? 'btn d-inline-flex align-items-center gap-2') ~ (with_caret ? ' dropdown-toggle') %}
+    {% set base_classes = (base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2') ~ (with_caret ? ' dropdown-toggle') %}
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
@@ -975,7 +975,7 @@
             {% endif %}
         {% endfor %}
 
-        <ul class="dropdown-menu" aria-labelledby="{{ attr.id }}">
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="{{ attr.id }}">
             {% for action in actions %}
                 <li>{{ data_table_action(action) }}</li>
             {% endfor %}
@@ -1019,7 +1019,7 @@
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
-            'data-testid': identifier ~ '--confirmation-trigger',
+            'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
     {% endif %}
 
@@ -1047,7 +1047,7 @@
 {% block kreyu_data_table_date_range_widget %}
     {% set child_attr = attr.style is defined ? { style: attr.style } : {} %}
 
-    <div class="input-group flex-nowrap">
+    <div class="input-group input-group-sm flex-nowrap">
         {{ form_widget(form.from, { attr: form.from.vars.attr|merge(child_attr) }) }}
         <span class="input-group-text">-</span>
         {{ form_widget(form.to, { attr: form.to.vars.attr|merge(child_attr) }) }}

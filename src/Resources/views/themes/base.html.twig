@@ -128,7 +128,7 @@
 {% endblock %}
 
 {% block action_bar_title %}
-    <h2{{ _self.attributes(action_bar_title_attr|default({}), { 'data-testid': 'data-table-title' }) }}>
+    <h2{{ _self.attributes(action_bar_title_attr|default({}), { 'data-testid': 'kreyu-data-table-title' }) }}>
         {{- translation_domain is same as false ? title : title|trans(title_translation_parameters, translation_domain) -}}
     </h2>
 {% endblock %}
@@ -138,10 +138,10 @@
     {% set toolbar_search_attr = toolbar_search_attr ?? {} %}
     {% set toolbar_global_actions_attr = toolbar_global_actions_attr ?? {} %}
 
-    <div{{ _self.attributes(action_bar_toolbar_attr|default({}), { 'data-testid': 'action-bar' }) }}>
+    <div{{ _self.attributes(action_bar_toolbar_attr|default({}), { 'data-testid': 'kreyu-action-bar' }) }}>
         {% if display_column_visibility_group_selector %}
             {% if toolbar_column_visibility_group_attr is not same as false %}
-                <fieldset{{ _self.attributes(toolbar_column_visibility_group_attr, { 'data-testid': 'column-visibility-group' }) }}>
+                <fieldset{{ _self.attributes(toolbar_column_visibility_group_attr, { 'data-testid': 'kreyu-column-visibility-group' }) }}>
                     <legend>{{ 'Column group'|trans }}</legend>
             {% endif %}
             {{ data_table_theme_block(data_table, 'column_visibility_group_selector') }}
@@ -149,13 +149,13 @@
         {% endif %}
 
         {% if display_search %}
-            {% if toolbar_search_attr is not same as false %}<div{{ _self.attributes(toolbar_search_attr, { 'data-testid': 'search' }) }}>{% endif %}
+            {% if toolbar_search_attr is not same as false %}<div{{ _self.attributes(toolbar_search_attr, { 'data-testid': 'kreyu-search' }) }}>{% endif %}
             {{- data_table_theme_block(data_table, 'action_search') -}}
             {% if toolbar_search_attr is not same as false %}</div>{% endif %}
         {% endif %}
 
         {% if actions is not empty %}
-            {% if toolbar_global_actions_attr is not same as false %}<div{{ _self.attributes(toolbar_global_actions_attr, { 'data-testid': 'global-actions' }) }}>{% endif %}
+            {% if toolbar_global_actions_attr is not same as false %}<div{{ _self.attributes(toolbar_global_actions_attr, { 'data-testid': 'kreyu-global-actions' }) }}>{% endif %}
             {% for action in actions %}
                 {{ data_table_action(action) }}
             {% endfor %}
@@ -176,7 +176,7 @@
     {% set action_bar_filters_content_attr = action_bar_filters_content_attr|default({}) %}
 
     {% if filtration_form.children|length > 0 %}
-        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'filters', open: has_active_non_search_filters }) }}>
+        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'kreyu-filters', open: has_active_non_search_filters }) }}>
             <summary{{ _self.attributes(action_bar_filters_summary_attr|default({})) }}>
                 {{- 'Filter'|trans -}}
                 {{- data_table_theme_block(data_table, 'action_bar_filters_icon') -}}
@@ -194,7 +194,7 @@
 
 {% block action_search %}
     {% for child in filtration_form.vars.search_fields %}
-        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'search-input' }|merge(action_search_attr|default({})) }) }}
+        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
     {% endfor %}
 
     {{ data_table_theme_block(data_table, 'action_search_submit') }}
@@ -206,7 +206,7 @@
         form: filtration_form.vars.id,
         title: 'Search'|trans,
         'aria-label': 'Search'|trans,
-        'data-testid': 'search-submit',
+        'data-testid': 'kreyu-search-submit',
     }|merge(action_search_submit_attr|default({})) %}
 
     <button{{ _self.attributes(action_search_submit_attr) }}>{{ data_table_theme_block(data_table, 'action_search_submit_icon') }}</button>
@@ -233,7 +233,7 @@
 {% block toolbar_dialog %}
     {% set dialog_title_id = name ~ '--' ~ dialog_name ~ '--title' %}
 
-    <div{{ _self.attributes(dialog_wrapper_attr|default({}), { 'data-controller': 'kreyu--data-table-bundle--dialog', 'data-testid': dialog_name ~ '-action' }) }}>
+    <div{{ _self.attributes(dialog_wrapper_attr|default({}), { 'data-controller': 'kreyu--data-table-bundle--dialog', 'data-testid': 'kreyu-' ~ dialog_name ~ '-action' }) }}>
         <button{{ _self.attributes({ type: 'button' }|merge(dialog_button_attr|default({})), { 'data-action': 'kreyu--data-table-bundle--dialog#open' }) }}>
             {%- if dialog_icon_only|default(false) -%}
                 {{- data_table_theme_block(data_table, dialog_icon) -}}
@@ -242,7 +242,7 @@
             {%- endif -%}
         </button>
 
-        <dialog{{ _self.attributes(dialog_attr|default({}), { 'aria-labelledby': dialog_title_id, 'data-kreyu--data-table-bundle--dialog-target': 'dialog', 'data-testid': dialog_name ~ '-dialog' }) }}>
+        <dialog{{ _self.attributes(dialog_attr|default({}), { 'aria-labelledby': dialog_title_id, 'data-kreyu--data-table-bundle--dialog-target': 'dialog', 'data-testid': 'kreyu-' ~ dialog_name ~ '-dialog' }) }}>
             {{ block('toolbar_dialog_content') }}
         </dialog>
     </div>
@@ -255,7 +255,7 @@
 {% endblock %}
 
 {% block batch_action_bar %}
-    <div{{ _self.attributes(batch_action_bar_attr|default({}), { hidden: true, 'data-kreyu--data-table-bundle--batch-target': 'batchActionBar', 'data-testid': 'batch-action-bar' }) }}>
+    <div{{ _self.attributes(batch_action_bar_attr|default({}), { hidden: true, 'data-kreyu--data-table-bundle--batch-target': 'batchActionBar', 'data-testid': 'kreyu-batch-action-bar' }) }}>
         {{ data_table_theme_block(data_table, 'batch_action_bar_title') }}
         {{ data_table_theme_block(data_table, 'batch_action_bar_actions') }}
     </div>
@@ -766,7 +766,7 @@
 {% endblock %}
 
 {% block personalization_form_column_list %}
-    <fieldset data-testid="personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
+    <fieldset data-testid="kreyu-personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
         <legend>{{ column_list_title }}</legend>
         {{ block('personalization_form_column_list_items') }}
     </fieldset>
@@ -785,7 +785,7 @@
 {% endblock %}
 
 {% block kreyu_data_table_personalization_column_data_row %}
-    <li{{ _self.attributes(row_attr|default({}), { 'data-testid': 'personalization-column-' ~ name }) }}>
+    <li{{ _self.attributes(row_attr|default({}), { 'data-testid': 'kreyu-personalization-column-' ~ name }) }}>
         {{- translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) -}}
         {{ form_widget(form.name) }}
         {{ form_widget(form.priority) }}
@@ -889,7 +889,9 @@
 
 {# @see Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType #}
 {% block column_header_label %}
-    {% if translation_domain is not same as false %}
+    {% if column_template is defined and block('label', column_template) is defined %}
+        {{- block('label', column_template) -}}
+    {% elseif translation_domain is not same as false %}
         <span>{{- label|trans(translation_parameters, translation_domain) -}}</span>
     {% else %}
         <span>{{- label -}}</span>
@@ -954,7 +956,7 @@
     {% set attr = {
         type: 'button',
         'data-action': 'kreyu--data-table-bundle--dialog#open',
-        'data-testid': identifier ~ '--confirmation-trigger',
+        'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
     }|merge(attr|filter((value, key) => key not in confirm_attribute_keys and key != 'type')) %}
 
     <div data-controller="kreyu--data-table-bundle--dialog">
@@ -1107,7 +1109,7 @@
     {% if disabled %}
         {{ block('action_disabled_control') }}
     {% else %}
-        <details data-testid="{{ identifier }}--dropdown">
+        <details data-testid="kreyu-{{ identifier }}--dropdown">
             <summary{{ _self.attributes(attr) }}>
                 {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
             </summary>

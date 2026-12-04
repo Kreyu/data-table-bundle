@@ -705,6 +705,15 @@ With `theme: bootstrap_5` and `icons: webfont`, a weight of `12.5` renders as:
 
 To change the header, override the `header` block the same way and call <code v-pre>{{ parent() }}</code> to keep the theme's `column_header` markup.
 
+To add something inside the header cell, next to the label, define a `label` block. It replaces the label and keeps the cell, the sort link and the header filter:
+
+```twig
+{% block label %}
+    <span>{{ label|trans(translation_parameters, translation_domain) }}</span>
+    {{ include('data_table/_weight_legend.html.twig') }}
+{% endblock %}
+```
+
 ## Theming a custom column
 
 The number above isn't right-aligned under Bootstrap, but a plain number column is. Bootstrap's alignment lives in `@KreyuDataTable/themes/bootstrap_5/column/number.html.twig`, and `weight.html.twig` extends the plain `@KreyuDataTable/column/number.html.twig`.

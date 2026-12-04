@@ -7,7 +7,7 @@
         {% set attr = attr|merge({ class: ('align-top ' ~ attr.class)|trim }) %}
     {% endif %}
 
-    {% with { attr, input_attr: { class: 'form-check-input mt-0' } } %}
+    {% with { attr, input_attr: { class: 'form-check-input' } } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

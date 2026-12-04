@@ -107,7 +107,7 @@
 
 {% block toolbar_dialog_content %}
     {{ block('action_modal_close_button') }}
-    <h3 id="{{ dialog_title_id }}" class="mb-4 pe-8 text-lg font-semibold">{{ dialog_title }}</h3>
+    <h3 id="{{ dialog_title_id }}" class="mb-4 pe-10 text-lg leading-8 font-semibold">{{ dialog_title }}</h3>
     {{ dialog_body }}
 {% endblock %}
 
@@ -121,6 +121,10 @@
     {% set attr = attr|default({})|merge({ class: (_self.chip_class('danger') ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {{ parent() }}
+{% endblock %}
+
+{% block filter_clear_all_button_icon %}
+    <span aria-hidden="true">×</span> {{ 'Clear all filters'|trans }}
 {% endblock %}
 
 {% block filter_clear_button %}
@@ -196,7 +200,7 @@
 {% endblock %}
 
 {% block personalization_form_column_list %}
-    <div class="min-w-0" data-testid="personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
+    <div class="min-w-0" data-testid="kreyu-personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
         <h4 class="mb-2 text-sm font-medium">{{ column_list_title }}</h4>
         {{ block('personalization_form_column_list_items') }}
     </div>
@@ -209,9 +213,7 @@
 {% endblock %}
 
 {% block personalization_form_submit %}
-    <div class="mt-6 flex justify-end">
-        <button class="{{ _self.button_class('primary', null, {}) }}">{{ 'Apply'|trans }}</button>
-    </div>
+    {{ _self.dialog_submit('Apply'|trans) }}
 {% endblock %}
 
 {% block kreyu_data_table_personalization_column_data_row %}
@@ -243,7 +245,7 @@
 {% endblock %}
 
 {% block export_form_submit %}
-    {{ block('personalization_form_submit') }}
+    {{ _self.dialog_submit('Export'|trans) }}
 {% endblock %}
 
 {% block table %}
@@ -281,7 +283,7 @@
 
 {% block column_header_filter %}
     {% if filter_form %}
-        {% set value_class = _self.field_class_for(filter_form.value, 'sm') %}
+        {% set value_class = _self.field_class_for(filter_form.value) %}
 
         {% if 'checkbox' not in filter_form.value.vars.block_prefixes and not filter_form.value.vars.expanded|default(false) %}
             {% set value_class = value_class ~ ' w-full min-w-28' %}
@@ -289,7 +291,7 @@
 
         {% with {
             filter_attr: filter_attr|default({})|merge({ class: ('mt-1.5 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
-            filter_operator_attr: filter_operator_attr|default({})|merge({ class: [_self.field_class('sm') ~ ' w-auto', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
+            filter_operator_attr: filter_operator_attr|default({})|merge({ class: [_self.field_class() ~ ' w-auto', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             filter_value_attr: filter_value_attr|default({})|merge({ class: [value_class, filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             form_themes: form_themes|default([_self]),
         } %}
@@ -334,7 +336,7 @@
 {% endblock %}
 
 {% block pagination_per_page_form %}
-    {% with { select_attr: select_attr|default({})|merge({ class: (_self.field_class('sm') ~ ' w-auto ' ~ select_attr.class|default(''))|trim }) } %}
+    {% with { select_attr: select_attr|default({})|merge({ class: (_self.field_class() ~ ' w-auto ' ~ select_attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -368,7 +370,7 @@
 
     {% with {
         modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class(size) ~ ' ' ~ modal_attr.class|default(''))|trim }),
-        modal_content_attr: modal_content_attr|default({})|merge({ class: ('pe-8 ' ~ modal_content_attr.class|default(''))|trim }),
+        modal_content_attr: modal_content_attr|default({})|merge({ class: ('pe-10 ' ~ modal_content_attr.class|default(''))|trim }),
     } %}
         {{ parent() }}
     {% endwith %}
@@ -383,7 +385,7 @@
         type: 'button',
         'aria-label': 'Close'|trans,
         'data-action': 'kreyu--data-table-bundle--dialog#close',
-    }|merge(modal_close_button_attr|default({}))|merge({ class: ('absolute end-3 top-3 ' ~ _self.button_class('ghost', null, {}, 'icon') ~ ' ' ~ modal_close_button_attr.class|default(''))|trim }) %}
+    }|merge(modal_close_button_attr|default({}))|merge({ class: ('absolute end-6 top-6 ' ~ _self.button_class('ghost', null, {}, 'icon') ~ ' ' ~ modal_close_button_attr.class|default(''))|trim }) %}
 
     <button{{ _self.attributes(modal_close_button_attr) }}>{% with { svg_icon_name: 'x' } %}{{ block('svg_icon') }}{% endwith %}</button>
 {% endblock %}
@@ -400,7 +402,7 @@
     {% if disabled %}
         {{ block('action_disabled_control') }}
     {% else %}
-        <div class="[anchor-scope:--kreyu-data-table-dropdown]" data-testid="{{ identifier }}--dropdown">
+        <div class="[anchor-scope:--kreyu-data-table-dropdown]" data-testid="kreyu-{{ popover_id }}">
             <button{{ _self.attributes(attr) }}>
                 {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
                 {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
@@ -491,17 +493,17 @@
     m-auto {{ sizes[size|default('')] ?? 'max-h-[calc(100dvh-2rem)] max-w-lg' }} w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-xl backdrop:bg-neutral-950/50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100
 {%- endmacro %}
 
-{% macro field_class(size = 'md') -%}
-    {{- size == 'sm' ? 'h-8 px-2' : 'h-9 px-3' }} rounded-md border border-neutral-300 bg-white text-sm text-neutral-900 shadow-xs placeholder:text-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-400 {{ _self.focus_class('edge') }}
+{% macro field_class() -%}
+    h-8 rounded-md px-2 border border-neutral-300 bg-white text-sm text-neutral-900 shadow-xs placeholder:text-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-400 {{ _self.focus_class('edge') }}
 {%- endmacro %}
 
-{% macro field_class_for(view, size = 'md') -%}
+{% macro field_class_for(view) -%}
     {%- set prefixes = view.vars.block_prefixes -%}
 
     {%- if 'checkbox' in prefixes or 'radio' in prefixes -%}
         size-4 accent-neutral-900 dark:accent-neutral-100 {{ _self.focus_class() }}
     {%- elseif not view.vars.expanded|default(false) -%}
-        {{- _self.field_class(size) -}}
+        {{- _self.field_class() -}}
     {%- endif -%}
 {%- endmacro %}
 
@@ -522,6 +524,12 @@
     } -%}
 
     inline-flex h-7.5 min-w-8 items-center justify-center border-s border-neutral-300 px-2 dark:border-neutral-700 {{ colors[state] }} {{ _self.focus_class('inside') }}
+{%- endmacro %}
+
+{% macro dialog_submit(label) -%}
+    <div class="mt-6 flex justify-end">
+        <button class="{{ _self.button_class('primary', null, {}) }}">{{ label }}</button>
+    </div>
 {%- endmacro %}
 
 {% macro button_class(variant, context, variants, size = null) -%}
@@ -545,14 +553,14 @@
         danger: 'border-red-600 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-950',
         destructive: 'border-red-600 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-400 dark:hover:bg-red-950',
     } -%}
-    {%- set sizes = { md: 'h-9 px-3', sm: 'h-8 px-2.5', icon: 'size-9' } -%}
+    {%- set sizes = { text: 'h-8 px-2.5', icon: 'size-8' } -%}
     {%- set is_row = context.value|default(null) == 'row' -%}
     {%- set variant = variant ?? (is_row ? 'ghost' : 'primary') -%}
     {%- set color = variant|replace({ 'outline-': '' }) -%}
     {%- set is_outline = color != variant -%}
     {%- set color_class = is_outline ? (outline_colors[color] ?? colors.secondary) : (colors[color] ?? colors.secondary) -%}
 
-    inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 {{ sizes[size ?? (is_row ? 'sm' : 'md')] }} {{ color_class }} {{ _self.focus_class() }}
+    inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 {{ sizes[size ?? 'text'] }} {{ color_class }} {{ _self.focus_class() }}
 {%- endmacro %}
 
 {% macro link_class(variant, variants) -%}

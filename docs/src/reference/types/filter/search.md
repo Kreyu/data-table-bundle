@@ -10,7 +10,7 @@ The [`SearchFilterType`](https://github.com/Kreyu/data-table-bundle/blob/main/sr
 
 The search runs when the user presses Enter or clicks the search button next to the input. The button shows a magnifier icon, or "Search" in the base theme, and has the label "Search" for screen readers.
 
-In browser tests, find the input by `data-testid="search-input"` and the button by `data-testid="search-submit"`.
+In browser tests, find the input by `data-testid="kreyu-search-input"` and the button by `data-testid="kreyu-search-submit"`.
 
 ## Adding the search handler
 

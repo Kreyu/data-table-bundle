@@ -56,7 +56,7 @@
 {% endblock %}
 
 {% block column_visibility_group_selector %}
-    {% with { select_attr: select_attr|default({})|merge({ class: ('select w-auto ' ~ select_attr.class|default(''))|trim }) } %}
+    {% with { select_attr: select_attr|default({})|merge({ class: ('select select-sm w-auto ' ~ select_attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -75,21 +75,21 @@
 
 {% block action_search %}
     <div class="join">
-        {% with { action_search_attr: { class: 'input join-item w-56' }|merge(action_search_attr|default({})) } %}
+        {% with { action_search_attr: { class: 'input input-sm join-item w-56' }|merge(action_search_attr|default({})) } %}
             {{ parent() }}
         {% endwith %}
     </div>
 {% endblock %}
 
 {% block action_search_submit %}
-    {% with { action_search_submit_attr: { class: 'btn btn-square join-item' }|merge(action_search_submit_attr|default({})) } %}
+    {% with { action_search_submit_attr: { class: 'btn btn-sm btn-square join-item' }|merge(action_search_submit_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block toolbar_dialog %}
     {% with {
-        dialog_button_attr: { class: 'btn btn-square btn-ghost', title: dialog_title }|merge(dialog_button_attr|default({})),
+        dialog_button_attr: { class: 'btn btn-sm btn-square btn-ghost', title: dialog_title }|merge(dialog_button_attr|default({})),
         dialog_attr: { class: 'modal' }|merge(dialog_attr|default({})),
         dialog_icon_only: true,
     } %}
@@ -99,7 +99,7 @@
 
 {% block toolbar_dialog_content %}
     <div class="modal-box">
-        <h3 id="{{ dialog_title_id }}" class="mb-4 text-lg font-bold">{{ dialog_title }}</h3>
+        <h3 id="{{ dialog_title_id }}" class="mb-4 pe-10 text-lg leading-8 font-bold">{{ dialog_title }}</h3>
         {{ dialog_body }}
         {{ block('action_modal_close_button') }}
     </div>
@@ -115,6 +115,10 @@
     {% set attr = attr|default({})|merge({ class: ('badge badge-error badge-soft ' ~ attr.class|default(''))|trim }) %}
 
     {{ parent() }}
+{% endblock %}
+
+{% block filter_clear_all_button_icon %}
+    <span aria-hidden="true">×</span> {{ 'Clear all filters'|trans }}
 {% endblock %}
 
 {% block filter_clear_button %}
@@ -136,21 +140,21 @@
 {% endblock %}
 
 {% block filtration_form_submit %}
-    {% with { attr: { class: 'btn btn-primary' } } %}
+    {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
-    <div class="flex flex-col">
-        {{ form_label(form) }}
+    <div class="flex flex-col gap-1.5">
+        {{ form_label(form, null, { label_attr: { class: 'label text-sm font-medium' } }) }}
 
-        <div class="flex gap-2">
+        <div class="flex items-center gap-2 *:mt-0">
             {% if form.operator is defined %}
-                {{ form_widget(form.operator) }}
+                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class_for(form.operator) ~ ' ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
             {% endif %}
 
-            {{ form_widget(form.value) }}
+            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (_self.field_class_for(form.value) ~ ' min-w-28 ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
         </div>
 
         {{ form_errors(form) }}
@@ -160,7 +164,7 @@
 {% block kreyu_data_table_date_range_widget %}
     <div class="flex gap-1">
         {% for child in form %}
-            {{ form_widget(child, { attr: child.vars.attr|merge({ class: (attr.class|default('input') ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+            {{ form_widget(child, { attr: child.vars.attr|merge({ class: (attr.class|default('input input-sm') ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
         {% endfor %}
     </div>
 {% endblock %}
@@ -184,7 +188,7 @@
 {% endblock %}
 
 {% block personalization_form_column_list %}
-    <div data-testid="personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
+    <div data-testid="kreyu-personalization-{{ visible ? 'visible' : 'hidden' }}-columns">
         <h4 class="mb-2 text-sm font-semibold">{{ column_list_title }}</h4>
         {{ block('personalization_form_column_list_items') }}
     </div>
@@ -197,9 +201,7 @@
 {% endblock %}
 
 {% block personalization_form_submit %}
-    <div class="modal-action">
-        <button class="btn btn-primary">{{ 'Apply'|trans }}</button>
-    </div>
+    {{ _self.dialog_submit('Apply'|trans) }}
 {% endblock %}
 
 {% block kreyu_data_table_personalization_column_data_row %}
@@ -209,11 +211,29 @@
 {% endblock %}
 
 {% block export_form_fields %}
-    {{ form_widget(form) }}
+    <div class="flex flex-col gap-4">
+        {% for child in form|filter(child => not child.rendered) %}
+            {% if 'hidden' in child.vars.block_prefixes %}
+                {{ form_widget(child) }}
+            {% elseif 'checkbox' in child.vars.block_prefixes %}
+                <div class="flex items-center gap-2">
+                    {{ form_widget(child, { attr: child.vars.attr|merge({ class: (_self.field_class_for(child) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+                    {{ form_label(child, null, { label_attr: { class: 'label text-sm' } }) }}
+                </div>
+                {{ form_errors(child) }}
+            {% else %}
+                <div class="flex flex-col gap-1.5 *:mt-0">
+                    {{ form_label(child, null, { label_attr: { class: 'label text-sm font-medium' } }) }}
+                    {{ form_widget(child, { attr: child.vars.attr|merge({ class: (_self.field_class_for(child) ~ ' w-full ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+                    {{ form_errors(child) }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
 {% endblock %}
 
 {% block export_form_submit %}
-    {{ block('personalization_form_submit') }}
+    {{ _self.dialog_submit('Export'|trans) }}
 {% endblock %}
 
 {% block table %}
@@ -251,14 +271,14 @@
 
 {% block column_header_filter %}
     {% if filter_form %}
-        {% set value_prefixes = filter_form.value.vars.block_prefixes %}
-        {% set is_expanded = filter_form.value.vars.expanded|default(false) %}
-        {% set is_select = 'choice' in value_prefixes and not is_expanded %}
-        {% set is_checkbox = 'checkbox' in value_prefixes %}
-        {% set value_class = is_select ? 'select select-sm w-full min-w-28' : (is_checkbox ? 'checkbox checkbox-sm' : (is_expanded ? '' : 'input input-sm w-full min-w-28')) %}
+        {% set value_class = _self.field_class_for(filter_form.value) %}
+
+        {% if 'checkbox' not in filter_form.value.vars.block_prefixes and not filter_form.value.vars.expanded|default(false) %}
+            {% set value_class = value_class ~ ' w-full min-w-28' %}
+        {% endif %}
 
         {% with {
-            filter_attr: filter_attr|default({})|merge({ class: ('mt-1 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
+            filter_attr: filter_attr|default({})|merge({ class: ('mt-1 flex items-center gap-1 font-normal *:mt-0 ' ~ filter_attr.class|default(''))|trim }),
             filter_operator_attr: filter_operator_attr|default({})|merge({ class: ['select select-sm w-auto shrink-0', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             filter_value_attr: filter_value_attr|default({})|merge({ class: [value_class, filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             form_themes: form_themes|default([_self]),
@@ -280,7 +300,9 @@
     {% set attr = attr|default({})|merge({ class: ('join-item btn btn-sm ' ~ attr.class|default(''))|trim }) %}
     {% set disabled_attr = disabled_attr|default({})|merge({ class: (attr.class ~ ' btn-disabled ' ~ disabled_attr.class|default(''))|trim }) %}
 
-    <div class="join">{{ parent() }}</div>
+    <nav class="order-last flex w-full justify-center-safe overflow-x-auto sm:order-none sm:w-auto" aria-label="{{ 'Pagination'|trans }}">
+        <div class="join max-sm:[&>:first-child]:hidden max-sm:[&>:last-child]:hidden">{{ parent() }}</div>
+    </nav>
 {% endblock %}
 
 {% block pagination_page_active %}
@@ -291,6 +313,10 @@
 
 {% block pagination_per_page %}
     <div class="flex items-center gap-2">{{ parent() }}</div>
+{% endblock %}
+
+{% block pagination_per_page_message %}
+    <span class="sr-only sm:not-sr-only">{{ parent() }}</span>
 {% endblock %}
 
 {% block pagination_per_page_form %}
@@ -335,6 +361,7 @@
     {% with {
         modal_attr: modal_attr|default({})|merge({ class: ('modal ' ~ modal_attr.class|default(''))|trim }),
         modal_box_attr: modal_box_attr|default({})|merge({ class: ['modal-box', size_class, modal_box_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
+        modal_content_attr: modal_content_attr|default({})|merge({ class: ('pe-10 ' ~ modal_content_attr.class|default(''))|trim }),
     } %}
         {{ parent() }}
     {% endwith %}
@@ -349,7 +376,7 @@
         type: 'button',
         'aria-label': 'Close'|trans,
         'data-action': 'kreyu--data-table-bundle--dialog#close',
-    }|merge(modal_close_button_attr|default({}))|merge({ class: ('btn btn-sm btn-circle btn-ghost absolute end-2 top-2 ' ~ modal_close_button_attr.class|default(''))|trim }) %}
+    }|merge(modal_close_button_attr|default({}))|merge({ class: ('btn btn-sm btn-circle btn-ghost absolute end-6 top-6 ' ~ modal_close_button_attr.class|default(''))|trim }) %}
 
     <button{{ _self.attributes(modal_close_button_attr) }}>✕</button>
 {% endblock %}
@@ -367,16 +394,18 @@
     {% if disabled %}
         {{ block('action_disabled_control') }}
     {% else %}
-        <button{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-            {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
-        </button>
+        <div class="inline-flex" data-testid="kreyu-{{ popover_id }}">
+            <button{{ _self.attributes(attr) }}>
+                {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+                {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
+            </button>
 
-        <ul class="dropdown dropdown-end menu w-52 rounded-box bg-base-100 shadow-sm" popover id="{{ popover_id }}" style="position-anchor: --{{ popover_id }}">
-            {% for action in actions %}
-                <li class="[&>div]:block [&>div]:p-0 [&>div>button]:w-full [&>div>button]:px-3 [&>div>button]:py-1.5 [&>div>button]:text-start">{{ data_table_action(action) }}</li>
-            {% endfor %}
-        </ul>
+            <ul class="dropdown dropdown-end menu w-52 rounded-box bg-base-100 shadow-sm" popover id="{{ popover_id }}" style="position-anchor: --{{ popover_id }}">
+                {% for action in actions %}
+                    <li class="[&>div]:block [&>div]:p-0 [&>div>button]:w-full [&>div>button]:px-3 [&>div>button]:py-1.5 [&>div>button]:text-start">{{ data_table_action(action) }}</li>
+                {% endfor %}
+            </ul>
+        </div>
     {% endif %}
 {% endblock %}
 
@@ -406,14 +435,14 @@
 {% endblock %}
 
 {% block action_confirmation_modal %}
-    {% set confirm_button_class = { info: 'btn btn-primary', warning: 'btn btn-warning', danger: 'btn btn-error' }[confirmation.type ?? 'info'] %}
+    {% set confirm_button_class = { info: 'btn btn-sm btn-primary', warning: 'btn btn-sm btn-warning', danger: 'btn btn-sm btn-error' }[confirmation.type ?? 'info'] %}
 
     {% with {
         modal_attr: modal_attr|default({})|merge({ class: ('modal ' ~ modal_attr.class|default(''))|trim }),
         modal_box_attr: modal_box_attr|default({})|merge({ class: ('modal-box grid grid-cols-2 gap-4 ' ~ modal_box_attr.class|default(''))|trim }),
         modal_title_attr: modal_title_attr|default({})|merge({ class: ('col-span-2 text-lg font-bold ' ~ modal_title_attr.class|default(''))|trim }),
         modal_description_attr: modal_description_attr|default({})|merge({ class: ('col-span-2 ' ~ modal_description_attr.class|default(''))|trim }),
-        cancel_button_attr: cancel_button_attr|default({})|merge({ class: ('btn ' ~ cancel_button_attr.class|default(''))|trim }),
+        cancel_button_attr: cancel_button_attr|default({})|merge({ class: ('btn btn-sm ' ~ cancel_button_attr.class|default(''))|trim }),
         confirm_button_attr: confirm_button_attr|default({})|merge({ class: (confirm_button_class ~ ' ' ~ confirm_button_attr.class|default(''))|trim }),
     } %}
         {{ parent() }}
@@ -422,6 +451,12 @@
 
 {% macro box_class() -%}
     rounded-box border border-base-300 bg-base-100
+{%- endmacro %}
+
+{% macro dialog_submit(label) -%}
+    <div class="modal-action">
+        <button class="btn btn-sm btn-primary">{{ label }}</button>
+    </div>
 {%- endmacro %}
 
 {% macro button_class(variant, context, variants) -%}
@@ -444,7 +479,22 @@
     {%- set color = variant|replace({ 'outline-': '' }) -%}
     {%- set is_outline = color != variant -%}
 
-    {{- ['btn', is_row ? 'btn-sm', is_outline ? 'btn-outline', colors[color] ?? null]|filter(class => class)|join(' ') -}}
+    {{- ['btn btn-sm', is_outline ? 'btn-outline', colors[color] ?? null]|filter(class => class)|join(' ') -}}
+{%- endmacro %}
+
+{% macro field_class_for(view) -%}
+    {%- set prefixes = view.vars.block_prefixes -%}
+
+    {%- if 'checkbox' in prefixes -%}
+        checkbox checkbox-sm
+    {%- elseif 'radio' in prefixes -%}
+        radio radio-sm
+    {%- elseif view.vars.expanded|default(false) -%}
+    {%- elseif 'choice' in prefixes -%}
+        select select-sm
+    {%- else -%}
+        input input-sm
+    {%- endif -%}
 {%- endmacro %}
 
 {% macro link_class(variant, variants, base_classes = 'link link-hover inline-flex items-center gap-1') -%}

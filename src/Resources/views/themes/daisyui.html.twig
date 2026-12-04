@@ -410,8 +410,7 @@
 {% endblock %}
 
 {% block action_disabled_control %}
-    {% set is_button = 'btn' in attr.class|default('')|split(' ') %}
-    {% set attr = attr|merge({ class: [attr.class|default(''), is_button ? '' : 'cursor-not-allowed opacity-50']|filter(c => c is not empty)|join(' ') }) %}
+    {% set attr = attr|merge({ class: (attr.class|default('') ~ ' cursor-not-allowed opacity-50')|trim }) %}
 
     {% if disabled_reason is null %}
         {{ parent() }}

@@ -14,6 +14,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 final class FormActionType extends AbstractActionType
 {
+    use ResolvesRowActionClosuresTrait;
+
     public function __construct(
         private readonly ?CsrfTokenManagerInterface $csrfTokenManager = null,
     ) {}
@@ -23,13 +25,11 @@ final class FormActionType extends AbstractActionType
         $columnValueView = $view->parent;
 
         if ($columnValueView instanceof ColumnValueView) {
-            foreach (['method', 'action', 'button_attr', 'csrf_token_id'] as $optionName) {
-                if (!$options[$optionName] instanceof \Closure) {
-                    continue;
-                }
-
-                $options[$optionName] = $options[$optionName]($columnValueView->value);
-            }
+            $options = $this->resolveRowActionClosures(
+                $options,
+                ['method', 'action', 'button_attr', 'csrf_token_id'],
+                $columnValueView,
+            );
         }
 
         if ($options['csrf_token_id'] instanceof \Closure) {

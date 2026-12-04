@@ -25,6 +25,8 @@ $builder
 ;
 ```
 
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the URL.
+
 ### `method`
 
 - **type**: `string` or `\Closure`

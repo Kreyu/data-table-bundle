@@ -64,7 +64,7 @@ $builder
 ```
 
 When using `LinkDropdownItemActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that gets the row data and returns a string.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a string.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
@@ -74,8 +74,9 @@ $builder
     ->addRowAction('advanced', DropdownActionType::class, [
         'actions' => [
             $builder->createRowAction('update', LinkDropdownItemActionType::class, [
-                'href' => function (Post $post) {
+                'href' => function (Post $post, array $query) {
                     return $this->urlGenerator->generate('post_update', [
+                        ...$query,
                         'id' => $post->getId(),
                     ]);
                 },

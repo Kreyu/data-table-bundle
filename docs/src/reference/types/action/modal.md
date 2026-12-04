@@ -67,7 +67,7 @@ $builder
 ```
 
 When using the `ModalActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return a URL.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a URL.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
@@ -138,7 +138,7 @@ $builder
 ```
 
 When using the `ModalActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return a route params array.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route params array.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;

@@ -35,7 +35,7 @@ While theoretically you _can_ use wrong method for dropdown items, e.g. `createB
 the bundle will automatically change the context of the action to the proper one. However, try to use proper methods for better readability.
 
 When using the `DropdownActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return an array of actions.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns an array of actions.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;

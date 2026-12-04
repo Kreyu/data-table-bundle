@@ -80,6 +80,30 @@ Those methods accept _three_ arguments:
 
 For reference, see [available action types](../../reference/types/action.md).
 
+### Keeping the table state in row action links
+
+Row action closures get the row data first and the table's query parameters second: filters, sorting, page, items per page and the column visibility group.
+Add them to the URL to bring the user back to the same table state:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+
+$builder->addRowAction('edit', LinkActionType::class, [
+    'href' => fn (Product $product, array $query) => $this->urlGenerator->generate('app_product_edit', [
+        ...$query,
+        'id' => $product->getId(),
+    ]),
+]);
+```
+
+The edit page gets the parameters in its URL. Pass them on when you redirect back to the list:
+
+```php
+return $this->redirectToRoute('app_product_index', $request->query->all());
+```
+
+Closures that take only the row data keep working.
+
 ## Creating action types
 
 If built-in action types are not enough, you can create your own. In the following sections, you'll create an action that opens a [Bootstrap offcanvas](https://getbootstrap.com/docs/5.3/components/offcanvas/) panel.

@@ -15,6 +15,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 final class ActionType implements ActionTypeInterface
 {
+    use ResolvesRowActionClosuresTrait;
+
     public function buildAction(ActionBuilderInterface $builder, array $options = []): void
     {
         $builder->setConfirmable(false !== $options['confirmation']);
@@ -42,13 +44,7 @@ final class ActionType implements ActionTypeInterface
                 'disabled_reason',
             ];
 
-            foreach ($callableOptions as $optionName) {
-                if (!$options[$optionName] instanceof \Closure) {
-                    continue;
-                }
-
-                $options[$optionName] = $options[$optionName]($columnValueView->value);
-            }
+            $options = $this->resolveRowActionClosures($options, $callableOptions, $columnValueView);
         }
 
         $identifier = $this->getIdentifier($view, $action);

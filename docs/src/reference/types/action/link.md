@@ -44,16 +44,17 @@ $builder
 ```
 
 When using the `LinkActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return a string.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a string.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
 
 $builder
-    ->addRowAction('back', LinkActionType::class, [
-        'href' => function (Category $category) {
-            return $this->urlGenerator->generate('category_index', [
-                'id' => $category->getId(),        
+    ->addRowAction('edit', LinkActionType::class, [
+        'href' => function (Category $category, array $query) {
+            return $this->urlGenerator->generate('category_edit', [
+                ...$query,
+                'id' => $category->getId(),
             ]);
         },
     ])

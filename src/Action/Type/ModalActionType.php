@@ -13,6 +13,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class ModalActionType extends AbstractActionType
 {
+    use ResolvesRowActionClosuresTrait;
+
     private const SIZES = [null, 'sm', 'lg', 'xl', 'full'];
 
     public function __construct(
@@ -26,20 +28,19 @@ final class ModalActionType extends AbstractActionType
         }
 
         $columnValueView = $view->parent;
+        $closureOptionNames = ['href', 'route', 'route_params'];
 
-        foreach (['href', 'route', 'route_params'] as $optionName) {
-            if (!$options[$optionName] instanceof \Closure) {
-                continue;
-            }
+        if ($columnValueView instanceof ColumnValueView) {
+            $options = $this->resolveRowActionClosures($options, $closureOptionNames, $columnValueView);
+        }
 
-            if (!$columnValueView instanceof ColumnValueView) {
+        foreach ($closureOptionNames as $optionName) {
+            if ($options[$optionName] instanceof \Closure) {
                 throw new LogicException(sprintf(
                     'Closure used for option "%s", but it\'s only available for row actions.',
                     $optionName,
                 ));
             }
-
-            $options[$optionName] = $options[$optionName]($columnValueView->value);
         }
 
         /** @var string|null $href */

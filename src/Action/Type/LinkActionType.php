@@ -11,18 +11,14 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class LinkActionType extends AbstractActionType
 {
+    use ResolvesRowActionCeditorlosuresTrait;
+
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $columnValueView = $view->parent;
 
         if ($columnValueView instanceof ColumnValueView) {
-            foreach (['href', 'target'] as $optionName) {
-                if (!$options[$optionName] instanceof \Closure) {
-                    continue;
-                }
-
-                $options[$optionName] = $options[$optionName]($columnValueView->value);
-            }
+            $options = $this->resolveRowActionClosures($options, ['href', 'target'], $columnValueView);
         }
 
         $view->vars = array_replace($view->vars, [

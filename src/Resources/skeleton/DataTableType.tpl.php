@@ -8,15 +8,18 @@ namespace <?php echo $namespace; ?>;
 
 class <?php echo $class_name; ?> extends AbstractDataTableType
 {
+    private const DEFAULT_PER_PAGE = 25;
+
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
-        // Add columns, filters, actions, exporters here using the builder
-    }
-
-    public function configureOptions(OptionsResolver $resolver): void
-    {
-        $resolver->setDefaults([
-            // Configure your default data table options here
-        ]);
+        $builder
+<?php foreach ($columns as $name => $type) { ?>
+            ->addColumn('<?php echo $name; ?>', <?php echo $type; ?>::class, ['sort' => true])
+<?php } ?>
+<?php foreach ($filters as $name => $type) { ?>
+            ->addFilter('<?php echo $name; ?>', <?php echo $type; ?>::class)
+<?php } ?>
+            ->setDefaultPaginationData(new PaginationData(page: 1, perPage: self::DEFAULT_PER_PAGE))
+        ;
     }
 }

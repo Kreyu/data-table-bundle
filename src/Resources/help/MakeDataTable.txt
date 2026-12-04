@@ -1,5 +1,9 @@
 The <info>%command.name%</info> command generates a new data table class.
 
-<info>php %command.full_name% ProjectDataTableType</info>
+<info>php %command.full_name% ProductDataTableType</info>
 
-If the argument is missing, the command will ask for the data table class name interactively.
+Pass an entity to get a sortable column for each of its fields and a filter where one fits:
+
+<info>php %command.full_name% ProductDataTableType Product</info>
+
+If an argument is missing, the command asks for it interactively.

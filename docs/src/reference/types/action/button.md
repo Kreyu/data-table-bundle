@@ -35,8 +35,8 @@ From [`LinkActionType`](link.md):
 
 ### `href`
 
-- **type**: `string` or `\Closure` (if using as a row action)
-- **default**: `'#'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders `href="#"` unless [`route`](#route) is set
 
 Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
 
@@ -46,6 +46,31 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 $builder
     ->addAction('back', ButtonActionType::class, [
         'href' => $this->urlGenerator->generate('category_index'),
+    ])
+;
+```
+
+### `route`
+
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`
+
+Route name to generate the `href` from. Setting both `href` and `route` throws a `LogicException`.
+
+### `route_params`
+
+- **type**: `array` or `\Closure` (if using as a row action)
+- **default**: `[]`
+
+Parameters for the route set in [`route`](#route).
+
+```php #
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+
+$builder
+    ->addRowAction('edit', ButtonActionType::class, [
+        'route' => 'category_edit',
+        'route_params' => fn (Category $category) => ['id' => $category->getId()],
     ])
 ;
 ```

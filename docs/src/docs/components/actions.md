@@ -104,6 +104,17 @@ return $this->redirectToRoute('app_product_index', $request->query->all());
 
 Closures that take only the row data keep working.
 
+Link, button, form and modal actions also take `route` and `route_params`, so you don't need the URL generator:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+
+$builder->addRowAction('edit', LinkActionType::class, [
+    'route' => 'app_product_edit',
+    'route_params' => fn (Product $product, array $query) => [...$query, 'id' => $product->getId()],
+]);
+```
+
 ## Creating action types
 
 If built-in action types are not enough, you can create your own. In the following sections, you'll create an action that opens a [Bootstrap offcanvas](https://getbootstrap.com/docs/5.3/components/offcanvas/) panel.

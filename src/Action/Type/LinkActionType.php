@@ -8,21 +8,28 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class LinkActionType extends AbstractActionType
 {
-    use ResolvesRowActionClosuresTrait;
+    use ResolvesActionUrlTrait;
+
+    public function __construct(?UrlGeneratorInterface $urlGenerator = null)
+    {
+        $this->urlGenerator = $urlGenerator;
+    }
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
+        $href = $this->resolveActionUrl($view, $options, 'href');
         $columnValueView = $view->parent;
 
         if ($columnValueView instanceof ColumnValueView) {
-            $options = $this->resolveRowActionClosures($options, ['href', 'target'], $columnValueView);
+            $options = $this->resolveRowActionClosures($options, ['target'], $columnValueView);
         }
 
         $view->vars = array_replace($view->vars, [
-            'href' => $options['href'],
+            'href' => $href ?? '#',
             'target' => $options['target'],
         ]);
     }
@@ -31,11 +38,13 @@ final class LinkActionType extends AbstractActionType
     {
         $resolver
             ->setDefaults([
-                'href' => '#',
+                'href' => null,
                 'target' => null,
             ])
-            ->setAllowedTypes('href', ['string', \Closure::class])
+            ->setAllowedTypes('href', ['null', 'string', \Closure::class])
             ->setAllowedTypes('target', ['null', 'string', \Closure::class])
         ;
+
+        $this->defineRouteOptions($resolver);
     }
 }

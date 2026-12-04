@@ -10,10 +10,11 @@ The [`FormActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/
 
 ### `action`
 
-- **type**: `string` or `\Closure`
-- **default**: `'#'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders `action="#"` unless [`route`](#route) is set
 
 Sets the value that will be used as a form's `action` attribute.
+Use [`route`](#route) and [`route_params`](#route-params) instead to skip injecting the URL generator.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -26,6 +27,52 @@ $builder
 ```
 
 As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the URL.
+
+### `route`
+
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`
+
+Route name to generate the form's `action` from.
+
+::: warning
+Set either `action` or `route`. Setting both throws a `LogicException`.
+:::
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+
+$builder
+    ->addAction('send', FormActionType::class, [
+        'method' => 'POST',
+        'route' => 'sms_send',
+    ])
+;
+```
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route name.
+
+### `route_params`
+
+- **type**: `array` or `\Closure` (if using as a row action)
+- **default**: `[]`
+
+Parameters for the route set in [`route`](#route).
+With `GET`, the browser drops the query string of the form's `action`, so pass query parameters as path parameters or use `POST`.
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the parameters:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+
+$builder
+    ->addRowAction('delete', FormActionType::class, [
+        'method' => 'POST',
+        'route' => 'post_delete',
+        'route_params' => fn (Post $post) => ['id' => $post->getId()],
+    ])
+;
+```
 
 ### `method`
 
@@ -88,9 +135,8 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 $builder
     ->addRowAction('delete', FormActionType::class, [
         'method' => 'POST',
-        'action' => fn (Post $post) => $this->urlGenerator->generate('post_delete', [
-            'id' => $post->getId(),
-        ]),
+        'route' => 'post_delete',
+        'route_params' => fn (Post $post) => ['id' => $post->getId()],
         'csrf_token_id' => 'delete',
     ])
 ;

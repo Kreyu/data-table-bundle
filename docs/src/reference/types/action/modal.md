@@ -83,7 +83,7 @@ $builder
 
 > [!TIP]
 > You can use [`route`](#route) and [`route_params`](#route-params) options instead of manually injecting the URL generator service.
-> Setting both the `href` and `route` options simultaneously will use the URL provided in the `href` option.
+> Setting both the `href` and `route` options throws a `LogicException`.
 
 ### `route`
 

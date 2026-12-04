@@ -10,24 +10,29 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 final class FormActionType extends AbstractActionType
 {
-    use ResolvesRowActionClosuresTrait;
+    use ResolvesActionUrlTrait;
 
     public function __construct(
         private readonly ?CsrfTokenManagerInterface $csrfTokenManager = null,
-    ) {}
+        ?UrlGeneratorInterface $urlGenerator = null,
+    ) {
+        $this->urlGenerator = $urlGenerator;
+    }
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
+        $actionUrl = $this->resolveActionUrl($view, $options, 'action');
         $columnValueView = $view->parent;
 
         if ($columnValueView instanceof ColumnValueView) {
             $options = $this->resolveRowActionClosures(
                 $options,
-                ['method', 'action', 'button_attr', 'csrf_token_id'],
+                ['method', 'button_attr', 'csrf_token_id'],
                 $columnValueView,
             );
         }
@@ -59,7 +64,7 @@ final class FormActionType extends AbstractActionType
         $view->vars = array_replace($view->vars, [
             'method' => $method,
             'html_friendly_method' => $htmlFriendlyMethod,
-            'action' => $options['action'],
+            'action' => $actionUrl ?? '#',
             'button_attr' => $options['button_attr'],
             'form_id' => $this->getFormId($view, $action),
             'csrf_token' => $this->getCsrfToken($options['csrf_token_id']),
@@ -71,15 +76,17 @@ final class FormActionType extends AbstractActionType
         $resolver
             ->setDefaults([
                 'method' => 'GET',
-                'action' => '#',
+                'action' => null,
                 'button_attr' => [],
                 'csrf_token_id' => null,
             ])
             ->setAllowedTypes('method', ['string', \Closure::class])
-            ->setAllowedTypes('action', ['string', \Closure::class])
+            ->setAllowedTypes('action', ['null', 'string', \Closure::class])
             ->setAllowedTypes('button_attr', ['array', \Closure::class])
             ->setAllowedTypes('csrf_token_id', ['null', 'string', \Closure::class])
         ;
+
+        $this->defineRouteOptions($resolver);
     }
 
     private function getCsrfToken(mixed $csrfTokenId): ?string

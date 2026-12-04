@@ -28,10 +28,11 @@ $builder->addRowAction('show', LinkActionType::class, [
 
 ### `href`
 
-- **type**: `string` or `\Closure` (if using as a row action)
-- **default**: `'#'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders `href="#"` unless [`route`](#route) is set
 
 Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
+Use [`route`](#route) and [`route_params`](#route-params) instead to skip injecting the URL generator.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
@@ -57,6 +58,52 @@ $builder
                 'id' => $category->getId(),
             ]);
         },
+    ])
+;
+```
+
+### `route`
+
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`
+
+Route name to generate the `href` from.
+
+::: warning
+Set either `href` or `route`. Setting both throws a `LogicException`.
+:::
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+
+$builder
+    ->addAction('back', LinkActionType::class, [
+        'route' => 'category_index',
+    ])
+;
+```
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route name.
+
+### `route_params`
+
+- **type**: `array` or `\Closure` (if using as a row action)
+- **default**: `[]`
+
+Parameters for the route set in [`route`](#route).
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the parameters:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+
+$builder
+    ->addRowAction('edit', LinkActionType::class, [
+        'route' => 'category_edit',
+        'route_params' => fn (Category $category, array $query) => [
+            ...$query,
+            'id' => $category->getId(),
+        ],
     ])
 ;
 ```

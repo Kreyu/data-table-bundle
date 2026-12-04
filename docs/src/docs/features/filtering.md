@@ -130,6 +130,88 @@ Search filters can't go in a header either; they render in the search bar, so ad
 Put `data-action="change->kreyu--data-table-bundle--state#submitOnChange"` on the element around the fields. Selects, checkboxes and radio buttons inside it then apply on change. Other fields ignore it.
 :::
 
+## Searching
+
+**Call `setSearchHandler()` to add a search box to the table.** The handler gets the proxy query and the text the user typed.
+This one searches products by name and description:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
+    {
+        $builder->setSearchHandler($this->search(...));
+    }
+
+    private function search(DoctrineOrmProxyQueryInterface $query, string $search): void
+    {
+        $queryBuilder = $query->getQueryBuilder();
+        $parameterName = 'search_'.$query->getUniqueParameterId();
+
+        $queryBuilder
+            ->andWhere($queryBuilder->expr()->orX(
+                $queryBuilder->expr()->like('product.name', ':'.$parameterName),
+                $queryBuilder->expr()->like('product.description', ':'.$parameterName),
+            ))
+            ->setParameter($parameterName, '%'.$search.'%')
+        ;
+    }
+}
+```
+
+- `product` is the alias you passed to `createQueryBuilder()`.
+- `getUniqueParameterId()` keeps the parameter name apart from the ones other filters add.
+- The handler runs only when the search box isn't empty.
+- On other data sources, the handler gets your own proxy query. See the [HTTP API example](data-sources.md#writing-a-proxy-query-for-an-http-api).
+
+### The search filter
+
+`setSearchHandler()` adds a [`SearchFilterType`](../../reference/types/filter/search.md) filter named `__search`, the `DataTableBuilderInterface::SEARCH_FILTER_NAME` constant. It submits and [persists](#saving-applied-filters) with the other filters, but renders in the action bar instead of the filter panel.
+
+**Add the filter yourself to change its options.** The bundle then skips its own. Pass the handler too, since the filter requires it:
+
+```php
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
+
+$builder->addFilter(DataTableBuilderInterface::SEARCH_FILTER_NAME, SearchFilterType::class, [
+    'handler' => $this->search(...),
+    'form_options' => [
+        'attr' => ['placeholder' => 'Name or description'],
+    ],
+]);
+```
+
+To keep the handler but add no filter, turn the automatic filter off:
+
+```php
+$builder
+    ->setSearchHandler($this->search(...))
+    ->setAutoAddingSearchFilter(false)
+;
+```
+
+Every `SearchFilterType` filter renders its own input in the search box, whatever its name.
+Column header filters can't be search filters; see [Column header filters](#column-header-filters).
+
+### Rendering the search box
+
+The search box renders in the action bar, in the [`action_search`](../../reference/twig.md#action-bar-blocks) block:
+
+- `action_search` renders each search input, then the `action_search_submit` block.
+- `action_search_submit` renders the search button. It submits the filter form, as pressing Enter in the input does.
+- `action_search_submit_icon` renders the button's content: "Search" in `base`, a magnifier icon in the other themes.
+
+Set classes and other attributes with `action_search_attr` (each input) and `action_search_submit_attr` (the button), without overriding the blocks. See [Action bar blocks](../../reference/twig.md#action-bar-blocks).
+
+In browser tests, find the input by `data-testid="kreyu-search-input"` and the button by `data-testid="kreyu-search-submit"`.
+
+Searching doesn't open the filter panel. `has_active_non_search_filters` ignores search filters; see [Active filters](#active-filters).
+
 ## Active filters
 
 **Every theme, `base` included, shows active filters as chips in the action bar.**

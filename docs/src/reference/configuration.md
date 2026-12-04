@@ -11,6 +11,7 @@ You can specify default values applied to **all the data tables** using the `def
 
 [DataTableType](https://github.com/Kreyu/data-table-bundle/blob/main/src/Type/DataTableType.php) takes these defaults as its option defaults.
 Every data table type that extends `AbstractDataTableType` has `DataTableType` as its parent, so it gets them too.
+For options without an entry here, such as `translation_domain`, see [Setting data table options](../docs/usage.md#setting-data-table-options).
 
 The given values represent the default ones, unless specifically stated otherwise:
 
@@ -30,6 +31,8 @@ kreyu_data_table:
     column_factory: kreyu_data_table.column.factory
     action_factory: kreyu_data_table.action.factory
     request_handler: Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface
+    # service that turns column, filter and action names into default labels; the default turns "firstName" into "First name"
+    label_strategy: kreyu_data_table.label_strategy.sentence
     # defer data loading until after the page has loaded (requires Symfony UX Turbo)
     async: false
     # when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load
@@ -114,6 +117,8 @@ return static function (ContainerConfigurator $container): void {
             'column_factory' => 'kreyu_data_table.column.factory',
             'action_factory' => 'kreyu_data_table.action.factory',
             'request_handler' => RequestHandlerInterface::class,
+            // service that turns column, filter and action names into default labels; the default turns "firstName" into "First name"
+            'label_strategy' => 'kreyu_data_table.label_strategy.sentence',
             // defer data loading until after the page has loaded (requires Symfony UX Turbo)
             'async' => false,
             // when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load

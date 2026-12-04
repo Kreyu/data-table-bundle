@@ -135,145 +135,72 @@ class ProductController extends AbstractController
 ```
 :::
 
+## Labels
+
+Columns, filters and actions without a `label` option get one from their name: `firstName` becomes `First name`.
+To use translation keys or another format, write a label strategy.
+`$context` tells you what the label is for: `LabelContext::Column`, `Filter` or `Action`.
+
+```php
+// src/DataTable/TranslationKeyLabelStrategy.php
+use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
+
+use function Symfony\Component\String\u;
+
+class TranslationKeyLabelStrategy implements LabelStrategyInterface
+{
+    public function getLabel(string $name, LabelContext $context): string
+    {
+        // firstName column → data_table.column.first_name, firstName filter → data_table.filter.first_name
+        return 'data_table.'.$context->value.'.'.u($name)->snake();
+    }
+}
+```
+
+**Set it for every table in the bundle defaults**, by service id:
+
+::: code-group
+```yaml [YAML]
+# config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  defaults:
+    label_strategy: App\DataTable\TranslationKeyLabelStrategy
+```
+
+```php [PHP]
+<?php // config/packages/kreyu_data_table.php
+
+use App\DataTable\TranslationKeyLabelStrategy;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'label_strategy' => TranslationKeyLabelStrategy::class,
+        ],
+    ]);
+};
+```
+:::
+
+Or for one table, with the `label_strategy` option:
+
+```php
+// src/DataTable/Type/ProductDataTableType.php
+public function configureOptions(OptionsResolver $resolver): void
+{
+    $resolver->setDefault('label_strategy', new TranslationKeyLabelStrategy());
+}
+```
+
+The labels are translated in the table's `translation_domain`, like labels you set yourself.
+Exporter labels don't use the strategy.
+
 ## Proxy queries
 
-This bundle is data source agnostic, meaning it is not tied to any specific ORM, such as Doctrine ORM.
-This is accomplished thanks to **proxy queries**, which work as an adapter for the specific data source.
-
-### Creating custom proxy query
-
-To create a custom proxy query, create a class that implements [ProxyQueryInterface](https://github.com/Kreyu/data-table-bundle/blob/main/src/Query/ProxyQueryInterface.php):
-
-```php
-use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
-use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
-use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
-
-class ArrayProxyQuery implements ProxyQueryInterface
-{
-    public function __construct(
-        private array $data,
-    ) {
-    }
-    
-    public function sort(SortingData $sortingData): void
-    {
-    }
-
-    public function paginate(PaginationData $paginationData): void
-    {
-    }
-
-    public function getResult(): ResultSetInterface
-    {
-    }
-}
-```
-
-<div class="tip custom-block" style="padding-top: 8px;">
-
-The recommended namespace for the proxy queries is `App\DataTable\Query`.
-
-</div>
-
-Now you can use the custom proxy query when creating the data tables:
-
-```php
-use App\DataTable\Type\ProductDataTableType;
-use App\DataTable\Query\ArrayProxyQuery;
-use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-
-class ProductController extends AbstractController
-{
-    use DataTableFactoryAwareTrait;
-    
-    public function index()
-    {
-        // Note: the products are an instance of ArrayProxyQuery 
-        $products = new ArrayProxyQuery([
-            new Product(name: 'Product #1'),
-            new Product(name: 'Product #2'),
-            new Product(name: 'Product #3'),
-        ]);
-        
-        $dataTable = $this->createDataTable(ProductDataTableType::class, $products); 
-    }
-}
-```
-
-### Creating proxy query factory
-
-Each proxy query should have a factory, so the bundle can handle passing the raw data like so:
-
-```php
-use App\DataTable\Type\ProductDataTableType;
-use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-
-class ProductController extends AbstractController
-{
-    use DataTableFactoryAwareTrait;
-    
-    public function index()
-    {
-        // Note: products are just a simple array, ArrayProxyQuery is not required
-        $products = [
-            new Product(name: 'Product #1'),
-            new Product(name: 'Product #2'),
-            new Product(name: 'Product #3'),
-        ];
-        
-        $dataTable = $this->createDataTable(ProductDataTableType::class, $products);
-    }
-}
-```
-
-The bundle asks each registered proxy query factory whether it `supports()` the data,
-and calls `create()` on the first one that does. If you pass a proxy query as data, it skips the factories.
-If no factory supports the data, the bundle throws an [UnexpectedTypeException](https://github.com/Kreyu/data-table-bundle/blob/main/src/Exception/UnexpectedTypeException.php):
-
-> Expected argument of type Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface, stdClass given
-
-To create a proxy query factory, create a class that implements the [ProxyQueryFactoryInterface](https://github.com/Kreyu/data-table-bundle/blob/main/src/Query/ProxyQueryFactoryInterface.php):
-
-```php
-use App\DataTable\Query\ArrayProxyQuery;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryFactoryInterface;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
-use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
-
-#[AsTaggedItem(priority: 10)]
-class ArrayProxyQueryFactory implements ProxyQueryFactoryInterface
-{
-    public function supports(mixed $data): bool
-    {
-        return is_array($data);
-    }
-
-    public function create(mixed $data): ProxyQueryInterface
-    {
-        return new ArrayProxyQuery($data);
-    }
-}
-```
-
-<div class="tip custom-block" style="padding-top: 8px;">
-
-The recommended namespace for the proxy query factories is `App\DataTable\Query`.
-
-</div>
-
-Proxy query factories must be registered as services and tagged with the `kreyu_data_table.proxy_query.factory` tag.
-If you're using the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example),
-this is already done for you, thanks to [autoconfiguration](https://symfony.com/doc/current/service_container.html#services-autoconfigure).
-
-**Factories with a higher priority are asked first.** Built-in factories for arrays and Doctrine ORM query builders have priority 0.
-The bundle already turns arrays into its own `ArrayProxyQuery`, so the factory above needs a priority above 0 to win.
-
-- With autoconfiguration, `#[AsTaggedItem(priority: 10)]` sets the priority.
-- Tagged by hand → set it on the tag: `{ name: kreyu_data_table.proxy_query.factory, priority: 10 }`.
+**Write a proxy query to read rows from any source**, such as an HTTP API. Proxy queries connect a table to its data source; the bundle ships them for Doctrine ORM query builders and arrays.
+See [Data sources](data-sources.md) for the contract, a complete HTTP API example and proxy query factories.
 
 ## Registering event listeners
 

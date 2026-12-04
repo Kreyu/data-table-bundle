@@ -59,6 +59,21 @@ This method accepts _three_ arguments:
 In above example, we're passing an instance of Doctrine ORM query builder as data, not results.
 This allows the bundle to paginate the results, apply filtration, and more.
 
+## Generating data tables
+
+**Let [MakerBundle](https://symfony.com/bundles/SymfonyMakerBundle/current/index.html) write the type class.** Name an entity to start from its fields:
+
+```shell
+bin/console make:data-table ProductDataTableType Product
+```
+
+- Each field with a getter or public property gets a sortable column: text, number, boolean, date, date-time or enum.
+- Text, number, boolean and date fields also get a Doctrine ORM filter.
+- The table shows 25 rows per page.
+- Leave out the entity for an empty type. Leave out both arguments and the command asks for them.
+
+The command lists the fields it skipped, such as associations, JSON fields and fields without a getter, and prints the controller code that renders the table.
+
 ## Default query
 
 **Your data table type can provide its own query**, so the controller doesn't have to pass data.
@@ -111,6 +126,88 @@ $dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
 - Return anything you could pass as data: a query builder, an array or a proxy query.
 - Data passed to `createDataTable()` replaces the default query.
 - Returning `null` falls back to the parent type's default query.
+
+## Setting data table options
+
+**Set an option on one table, on every table of a type, or on every table.**
+
+::: code-group
+```php [For specific data table]
+use App\DataTable\Type\ProductDataTableType;
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+
+class ProductController extends AbstractController
+{
+    use DataTableFactoryAwareTrait;
+
+    public function index()
+    {
+        $dataTable = $this->createDataTable(
+            type: ProductDataTableType::class,
+            query: $query,
+            options: [
+                'translation_domain' => 'product',
+            ],
+        );
+    }
+}
+```
+
+```php [For data table type]
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'translation_domain' => 'product',
+        ]);
+    }
+}
+```
+
+```php [For every data table]
+namespace App\DataTable\Extension;
+
+use Kreyu\Bundle\DataTableBundle\Extension\AbstractDataTableTypeExtension;
+use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class DefaultOptionsDataTableTypeExtension extends AbstractDataTableTypeExtension
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'translation_domain' => 'data_table',
+        ]);
+    }
+
+    public static function getExtendedTypes(): iterable
+    {
+        return [DataTableType::class];
+    }
+}
+```
+:::
+
+Every data table type that extends `AbstractDataTableType` has `DataTableType` as its parent, so an extension of `DataTableType` reaches all of them.
+With the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example), the extension is registered automatically.
+
+Several options also have a [`defaults`](../reference/configuration.md#data-table-builder-defaults) entry in the bundle configuration, such as themes, pagination and persistence. Use the extension for options that don't, such as `translation_domain`.
+
+When one option is set in several places, the later one wins:
+
+1. `defaults` in the bundle configuration
+2. Type extensions of `DataTableType`
+3. Your type's `configureOptions()`
+4. Options passed to `createDataTable()`
+
+::: tip
+The same works one level down: [column](components/columns.md#column-type-extensions) and [filter](components/filters.md#filter-type-extensions) type extensions change the defaults of column and filter types.
+:::
 
 ## Handling the request
 
@@ -256,4 +353,6 @@ Sorting runs `usort` on the array. With a total item count, that sorts the curre
 Paginating slices the array, unless you passed a total item count.
 However, **there are no built-in filters** for this proxy query, but you can implement 
 your own filter types - see [creating filter types](components/filters#creating-filter-types).
+
+To read rows from another source, such as an HTTP API, see [Data sources](features/data-sources.md).
 

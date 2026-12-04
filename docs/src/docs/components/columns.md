@@ -38,6 +38,56 @@ This method accepts _three_ arguments:
 
 For reference, see [available column types](../../reference/types/column.md).
 
+## Setting HTML attributes
+
+**Pass HTML attributes to a column with three options:**
+
+| Option                                                                       | Lands on                                                   | Callable |
+|------------------------------------------------------------------------------|------------------------------------------------------------|----------|
+| [`header_attr`](../../reference/types/column/column.md#header-attr)          | Header cell (`<th>`)                                       | No       |
+| [`value_cell_attr`](../../reference/types/column/column.md#value-cell-attr)  | Value cell (`<td>`)                                        | Yes      |
+| [`value_attr`](../../reference/types/column/column.md#value-attr)            | Element inside `<td>`: a `<span>` for text, `<a>` for links | Yes      |
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+
+$builder->addColumn('quantity', NumberColumnType::class, [
+    'header_attr' => ['class' => 'text-end'],
+    'value_cell_attr' => ['class' => 'text-end'],
+    'value_attr' => ['class' => 'fw-bold'],
+]);
+```
+
+In the `base` theme, this renders:
+
+```html
+<th class="text-end">…</th>
+<td class="text-end"><span class="fw-bold">12</span></td>
+```
+
+**Pass a callable to `value_cell_attr` or `value_attr` to set attributes per row.** It gets the column value and the whole row, and returns the attributes:
+
+```php
+use App\Entity\Product;
+use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
+
+$builder->addColumn('quantity', NumberColumnType::class, [
+    'value_cell_attr' => fn (?int $quantity, Product $product) => [
+        'class' => $quantity === 0 ? 'table-danger' : '',
+    ],
+    'value_attr' => fn (?int $quantity, Product $product) => [
+        'title' => $product->isDisabled() ? 'Not for sale' : false,
+    ],
+]);
+```
+
+- The column value is the one read from `property_path` or `getter`, before the `formatter` runs. It's `null` when the row has no value.
+- Empty `class` and `id` values and `false` drop the attribute. See [Rendering HTML attributes](../features/theming.md#rendering-html-attributes).
+- `header_attr` takes an array only: one `<th>` serves every row.
+- Themes keep your classes. `bootstrap_5`, `daisyui` and `tailwind` put `text-end` in front of them on number and money values.
+
+To set attributes on other parts of the table, such as the root element or the filter chips, see [Adding HTML attributes](../features/theming.md#adding-html-attributes).
+
 ## Creating column types
 
 If [built-in column types](../../reference/types/column.md) are not enough, you can create your own. 

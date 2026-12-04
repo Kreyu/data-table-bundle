@@ -120,14 +120,22 @@ The generic `icons_webfont.html.twig` takes full class names, so write `bi bi-ch
 
 The theme is built for daisyUI 5 and Tailwind CSS 4. Modals and confirmations are native `<dialog>` elements. Filters sit in a collapse that opens on its own while non-search filters are active.
 
-1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme:
+1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme and Symfony's daisyUI form theme:
 
    ```yaml
    kreyu_data_table:
      defaults:
        theme: daisyui
        icons: ux
+       form_themes:
+         - 'daisyui_5_layout.html.twig'
    ```
+
+   The theme doesn't style form fields (filters, export), so the [form theme](#your-form-themes) does. It applies only inside the tables' forms.
+
+   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, drop `form_themes`: filter and export inputs stay unstyled until you add your own form theme.
+
+   > If some tables use another theme, set the [`form_themes`](../../reference/types/data-table.md#form-themes) option on the daisyUI tables instead of the default. Don't add the form theme to `twig.form_themes`: it restyles the forms of your other tables too.
 
 2. Your Tailwind entry CSS. Tailwind doesn't scan `vendor/`, so point it at the theme, its SVG icons, its column templates and Symfony's daisyUI form theme:
 
@@ -141,19 +149,9 @@ The theme is built for daisyUI 5 and Tailwind CSS 4. Modals and confirmations ar
    @source "../../vendor/symfony/twig-bridge/Resources/views/Form/daisyui_5_layout.html.twig";
    ```
 
-   The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`.
+   The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`. On Symfony 6, 7 and 8.0, drop the last `@source` line.
 
-3. `config/packages/twig.yaml`. The theme doesn't style form fields (filters, export), so use Symfony's daisyUI form theme:
-
-   ```yaml
-   twig:
-     form_themes:
-       - 'daisyui_5_layout.html.twig'
-   ```
-
-   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, filter and export inputs stay unstyled until you add your own form theme; drop the last `@source` line.
-
-4. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
+3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
 
 > Dropdown actions open as a [popover](https://daisyui.com/components/dropdown/) placed with CSS anchor positioning, so the scrolling table doesn't clip them.
 
@@ -191,6 +189,68 @@ Dark mode uses Tailwind's `dark:` variant. By default it follows the system sett
 ```
 
 > Dropdown actions open as a popover placed with CSS anchor positioning, so the scrolling table doesn't clip them.
+
+## Tables inside `prose`
+
+Nothing to do. The daisyUI and Tailwind themes put `not-prose` on the table, so [Tailwind Typography](https://github.com/tailwindlabs/tailwindcss-typography) leaves it alone inside a `prose` element. daisyUI also sets the table's text color and line height, so it doesn't take the article's.
+
+Bootstrap has no `prose` class. Tabler's `.prose` and `.markdown` don't restyle tables nested in other elements, but the table inherits their larger font size (16 px instead of 14 px).
+
+## Popovers and tooltips
+
+The bundle's own popups stay whole in every theme: dropdown menus, the tooltip of a [disabled action](../../reference/types/action/action.md#disabled-reason) and modals. The filter panel doesn't cut off a date picker or an autocomplete list either.
+
+**The table itself scrolls sideways when it's wider than its box**, in every theme but base. CSS can't scroll one direction and let content overflow in the other, so the scrolling box also cuts off anything that sticks out above or below the table:
+
+- the date picker of a [header filter](filtering.md) in a table with few rows
+- a CSS tooltip in the last row, such as daisyUI's `tooltip tooltip-bottom`
+
+Bootstrap documents the same limit for `.table-responsive`.
+
+**Open such popups in the browser's top layer, or with `position: fixed`**: the [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) (`popover` attribute), a `<dialog>`, a Bootstrap tooltip, or your widget's option that attaches the popup to `<body>`. These aren't cut off.
+
+A CSS tooltip that opens upward (`tooltip-top`, daisyUI's default) stays whole while it's shorter than the rows and header above it.
+
+## Your form themes
+
+The table's forms render with the data table theme as their form theme: filter panel, header filters, search, export and personalization. Form themes from `twig.form_themes` lose to it there.
+
+**List the form themes that must win in `form_themes`.** They're applied after the data table theme:
+
+::: code-group
+```yaml [YAML]
+# config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  defaults:
+    form_themes:
+      - 'form/date_range_theme.html.twig'
+```
+
+```php [PHP]
+<?php // config/packages/kreyu_data_table.php
+
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'form_themes' => ['form/date_range_theme.html.twig'],
+        ],
+    ]);
+};
+```
+:::
+
+For example, to render date range filters with your own component:
+
+```twig
+{# templates/form/date_range_theme.html.twig #}
+{% block kreyu_data_table_date_range_widget %}
+    {{ component('DateRangePicker', { from: form.from, to: form.to }) }}
+{% endblock %}
+```
+
+For one table, set the [`form_themes`](../../reference/types/data-table.md#form-themes) option instead.
 
 ## Per-table themes
 

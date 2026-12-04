@@ -49,6 +49,11 @@ interface DataTableConfigInterface
 
     public function getThemes(): array;
 
+    /**
+     * @return list<string>
+     */
+    public function getFormThemes(): array;
+
     public function getColumnFactory(): ColumnFactoryInterface;
 
     public function getFilterFactory(): FilterFactoryInterface;

@@ -55,6 +55,46 @@ $builder
 ;
 ```
 
+### `disabled`
+
+- **type**: `bool` or `\Closure` (row actions)
+- **default**: `false`
+
+Shows the action, but it does nothing. It renders a disabled button with the action's look: no link, no form, no dialog, no confirmation. Pair it with [`disabled_reason`](#disabled-reason) to tell the user why.
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+
+$builder
+    ->addRowAction('delete', FormActionType::class, [
+        'method' => 'POST',
+        'action' => fn (Product $product) => $this->urlGenerator->generate('product_delete', ['id' => $product->getId()]),
+        'csrf_token_id' => fn (Product $product) => 'delete-product-'.$product->getId(),
+        'confirmation' => true,
+        'disabled' => fn (Product $product) => $product->hasOrders(),
+        'disabled_reason' => 'The product has orders.',
+    ])
+;
+```
+
+Hide the action with [`visible`](#visible) instead when the user doesn't need to know it exists.
+
+### `disabled_reason`
+
+- **type**: `null`, `string`, `Symfony\Contracts\Translation\TranslatableInterface` or `\Closure` (row actions)
+- **default**: `null`
+
+Tooltip of a [disabled](#disabled) action. Translated with the action's [`translation_domain`](#translation-domain). `null` → no tooltip.
+
+The disabled control stays reachable with the Tab key, so keyboard and screen reader users get the reason too:
+
+| Theme | Tooltip |
+|-------|---------|
+| Base | `title` attribute: shown on hover, read by screen readers |
+| Bootstrap 5, Tabler | Bootstrap tooltip on hover and focus. Tabler starts it on its own. With Bootstrap, start tooltips in your JavaScript; until then the browser shows the `title` on hover |
+| daisyUI | daisyUI `tooltip` left of the button, on hover and focus |
+| Tailwind | Tooltip left of the button, on hover and focus. It isn't cut off by the scrolling table |
+
 ### `attr`
 
 - **type**: `array` or `\Closure` (row actions)

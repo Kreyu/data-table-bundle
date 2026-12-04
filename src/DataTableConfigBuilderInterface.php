@@ -141,6 +141,11 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setThemes(array $themes): static;
 
+    /**
+     * @param list<string> $formThemes
+     */
+    public function setFormThemes(array $formThemes): static;
+
     public function setAttribute(string $name, mixed $value): static;
 
     public function setAttributes(array $attributes): static;

@@ -51,6 +51,7 @@ final class DataTableType implements DataTableTypeInterface
         /** @var array<string, \Closure> $setters */
         $setters = [
             'themes' => $builder->setThemes(...),
+            'form_themes' => $builder->setFormThemes(...),
             'column_factory' => $builder->setColumnFactory(...),
             'filter_factory' => $builder->setFilterFactory(...),
             'action_factory' => $builder->setActionFactory(...),
@@ -183,6 +184,7 @@ final class DataTableType implements DataTableTypeInterface
                 'title_translation_parameters' => [],
                 'translation_domain' => null,
                 'themes' => $this->defaults['themes'] ?? [],
+                'form_themes' => $this->defaults['form_themes'] ?? [],
                 'column_factory' => $this->defaults['column_factory'] ?? null,
                 'action_factory' => $this->defaults['action_factory'] ?? null,
                 'request_handler' => $this->defaults['request_handler'] ?? null,
@@ -196,6 +198,10 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('title_translation_parameters', ['array'])
             ->setAllowedTypes('translation_domain', ['null', 'bool', 'string'])
             ->setAllowedTypes('themes', ['null', 'string[]'])
+            ->setAllowedTypes('form_themes', 'string[]')
+            ->setNormalizer('form_themes', static fn (Options $options, array $formThemes): array => array_values(
+                $formThemes,
+            ))
             ->setAllowedTypes('column_factory', ['null', ColumnFactoryInterface::class])
             ->setAllowedTypes('action_factory', ['null', ActionFactoryInterface::class])
             ->setAllowedTypes('request_handler', ['null', RequestHandlerInterface::class])
@@ -385,6 +391,7 @@ final class DataTableType implements DataTableTypeInterface
     {
         return [
             'themes' => $config->getThemes(),
+            'form_themes' => $config->getFormThemes(),
             'name' => $config->getName(),
             'is_async' => $config->isAsync(),
             'async_loading' => $config->getAsyncLoading()->value,

@@ -40,20 +40,28 @@
 
 {% block column_header_filter %}
     {% set filter_value_attr = filter_value_attr|default({}) %}
+    {% set filter_operator_attr = filter_operator_attr|default({}) %}
 
     {% if filter_form %}
+        {% set filter_operator_attr = filter_operator_attr|merge({ class: ['w-auto flex-shrink-0', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
         {% set is_expanded = filter_form.value.vars.expanded|default(false) %}
         {% set is_checkbox = 'checkbox' in filter_form.value.vars.block_prefixes %}
+        {% set is_select = 'choice' in filter_form.value.vars.block_prefixes and not is_expanded %}
 
         {% if not is_expanded and not is_checkbox %}
             {% set filter_value_attr = {
                 style: ('min-width: 8rem; ' ~ filter_form.value.vars.attr.style|default(''))|trim,
             }|merge(filter_value_attr) %}
         {% endif %}
+
+        {% if is_select %}
+            {% set filter_value_attr = filter_value_attr|merge({ class: ['w-auto flex-shrink-0', filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }) %}
+        {% endif %}
     {% endif %}
 
     {% with {
         filter_attr: { class: 'd-flex gap-1 pb-1' }|merge(filter_attr|default({})),
+        filter_operator_attr,
         filter_value_attr,
         form_themes: [_self, 'bootstrap_5_layout.html.twig'],
     } %}
@@ -177,13 +185,27 @@
 {% endblock %}
 
 {% block action_search %}
-    {% form_theme filtration_form with [_self, 'bootstrap_5_layout.html.twig'] %}
+    {% form_theme filtration_form with [_self, 'bootstrap_5_layout.html.twig']|merge(data_table.vars.form_themes) %}
 
-    <div class="d-inline-block w-auto">
+    <div class="input-group flex-nowrap">
         {% for child in filtration_form.vars.search_fields %}
-            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id } }) }}
+            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'search-input' }|merge(action_search_attr|default({})) }) }}
         {% endfor %}
+
+        {{ data_table_theme_block(data_table, 'action_search_submit') }}
     </div>
+{% endblock %}
+
+{% block action_search_submit %}
+    {% with { action_search_submit_attr: { class: 'btn btn-outline-secondary' }|merge(action_search_submit_attr|default({})) } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block action_search_submit_icon %}
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+    </svg>
 {% endblock %}
 
 {% block action_filter %}
@@ -324,7 +346,7 @@
 {# Personalization #}
 
 {% block kreyu_data_table_personalization_form %}
-    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig'] %}
+    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig']|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
         {{ form_start(form, { attr: { 'data-turbo-frame': '_self' } }) }}
@@ -358,7 +380,7 @@
 {% endblock %}
 
 {% block personalization_form_visible_columns %}
-    <div class="col-6">
+    <div class="col-6" data-testid="personalization-visible-columns">
         <div class="list-group list-group-flush card">
             <div class="card-header">
                 {{ 'Visible columns'|trans({}, 'KreyuDataTable') }}
@@ -377,7 +399,7 @@
 {% endblock %}
 
 {% block personalization_form_hidden_columns %}
-    <div class="col-6">
+    <div class="col-6" data-testid="personalization-hidden-columns">
         <div class="list-group list-group-flush card">
             <div class="card-header">
                 {{ 'Hidden columns'|trans({}, 'KreyuDataTable') }}
@@ -432,7 +454,7 @@
 {% endblock %}
 
 {% block kreyu_data_table_export_form %}
-    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig'] %}
+    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig']|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div>
         {{ form_start(form) }}
@@ -617,7 +639,7 @@
 {% endblock %}
 
 {% block kreyu_data_table_personalization_column_data_row %}
-    <li class="list-group-item">
+    <li class="list-group-item" data-testid="personalization-column-{{ name }}">
         {{ form_label(form) }}
         {{ form_widget(form.name) }}
         {{ form_widget(form.priority) }}
@@ -704,10 +726,11 @@
     {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
-    {% if confirmation %}
+    {% if confirmation and not disabled %}
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
+            'data-testid': identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
 
         {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
@@ -754,10 +777,11 @@
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
     {% set icon_attr = icon_attr|merge({ class: ('lh-base ' ~ icon_attr.class|default(''))|trim }) %}
 
-    {% if confirmation %}
+    {% if confirmation and not disabled %}
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
+            'data-testid': identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
 
         {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
@@ -804,12 +828,13 @@
     {% set button_attr = button_attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ button_attr.class|default(''))|trim }) %}
     {% set attr = attr|merge({ class: ('d-inline-block ' ~ attr.class|default(''))|trim }) %}
 
-    {% if confirmation %}
+    {% if confirmation and not disabled %}
         {% with {
             button_attr: {
                 'type': 'button',
                 'data-bs-toggle': 'modal',
                 'data-bs-target': '#' ~ confirmation.identifier,
+                'data-testid': identifier ~ '--confirmation-trigger',
             }|merge(button_attr),
             confirmation: false,
         } %}
@@ -867,22 +892,27 @@
         {% set attr = { 'data-kreyu--data-table-bundle--batch-target': 'identifierHolder' }|merge(attr) %}
     {% endif %}
 
-    <div class="d-inline-block" data-controller="kreyu--data-table-bundle--dialog">
-        <a{{ _self.attributes(attr) }}>
-            {% with { attr: {} } %}{{- block('action_control', theme, _context) -}}{% endwith %}
-        </a>
+    {% set size_class = { sm: 'modal-sm', lg: 'modal-lg', xl: 'modal-xl', full: 'modal-fullscreen' }[size|default('')] ?? null %}
 
-        <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-hidden="true"
-            data-kreyu--data-table-bundle--dialog-target="content">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-body">
-                       {{ 'Loading'|trans({}, 'KreyuDataTable') }}
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% else %}
+        <div class="d-inline-block" data-controller="kreyu--data-table-bundle--dialog">
+            <a{{ _self.attributes(attr) }}>
+                {% with { attr: {} } %}{{- block('action_control', theme, _context) -}}{% endwith %}
+            </a>
+
+            <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-hidden="true">
+                <div class="{{ ['modal-dialog modal-dialog-scrollable', size_class]|filter(c => c)|join(' ') }}">
+                    <div class="modal-content" data-kreyu--data-table-bundle--dialog-target="content">
+                        <div class="modal-body">
+                            {{ 'Loading'|trans({}, 'KreyuDataTable') }}
+                        </div>
                     </div>
                 </div>
-           </div>
-       </div>
-    </div>
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType #}
@@ -920,33 +950,50 @@
         'data-bs-toggle': 'dropdown',
     }|merge(attr) %}
 
-    <button{{ _self.attributes(attr) }}>
-        {% with { attr: {} } %}{{- block('action_control', theme) -}}{% endwith %}
-    </button>
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% else %}
+        <button{{ _self.attributes(attr) }}>
+            {% with { attr: {} } %}{{- block('action_control', theme) -}}{% endwith %}
+        </button>
 
-    {# We must define the confirmation modals outside the ul/li, because the ul is in "position: relative" and that does not work properly with modals. #}
-    {% for action in actions %}
-        {% if action.vars.confirmation %}
-            {% set item_confirm_button_attr = {
-                href: action.vars.href,
-                'data-turbo-prefetch': 'false',
-            }|merge(confirm_button_attr|default({})) %}
-
-            {% if batch %}
-                {% set item_confirm_button_attr = {
-                    'data-kreyu--data-table-bundle--batch-target': 'identifierHolder',
-                }|merge(item_confirm_button_attr) %}
-            {% endif %}
-
-            {% with { confirm_button_attr: item_confirm_button_attr, confirmation: action.vars.confirmation } only %}{{ block('action_confirmation_modal') }}{% endwith %}
-        {% endif %}
-    {% endfor %}
-
-    <ul class="dropdown-menu" aria-labelledby="{{ attr.id }}">
+        {# We must define the confirmation modals outside the ul/li, because the ul is in "position: relative" and that does not work properly with modals. #}
         {% for action in actions %}
-            <li>{{ data_table_action(action) }}</li>
+            {% if action.vars.confirmation and not action.vars.disabled %}
+                {% set item_confirm_button_attr = {
+                    href: action.vars.href,
+                    'data-turbo-prefetch': 'false',
+                }|merge(confirm_button_attr|default({})) %}
+
+                {% if batch %}
+                    {% set item_confirm_button_attr = {
+                        'data-kreyu--data-table-bundle--batch-target': 'identifierHolder',
+                    }|merge(item_confirm_button_attr) %}
+                {% endif %}
+
+                {% with { confirm_button_attr: item_confirm_button_attr, confirmation: action.vars.confirmation } only %}{{ block('action_confirmation_modal') }}{% endwith %}
+            {% endif %}
         {% endfor %}
-    </ul>
+
+        <ul class="dropdown-menu" aria-labelledby="{{ attr.id }}">
+            {% for action in actions %}
+                <li>{{ data_table_action(action) }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
+
+{% block action_disabled_control %}
+    {% set is_button = 'btn' in attr.class|default('')|split(' ') %}
+    {% set attr = attr|merge({ class: [attr.class|default(''), is_button ? '' : 'btn btn-link p-0 border-0 align-baseline']|filter(c => c is not empty)|join(' '), disabled: true, 'aria-disabled': false, title: false }) %}
+
+    {% if disabled_reason is null %}
+        {{ parent() }}
+    {% else %}
+        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="{{ disabled_reason|trans({}, translation_domain) }}">
+            {{- parent() -}}
+        </span>
+    {% endif %}
 {% endblock %}
 
 {% block action_link_dropdown_item_control %}
@@ -968,10 +1015,11 @@
 
     {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
 
-    {% if confirmation %}
+    {% if confirmation and not disabled %}
         {% set attr = {
             'data-bs-toggle': 'modal',
             'data-bs-target': '#' ~ confirmation.identifier,
+            'data-testid': identifier ~ '--confirmation-trigger',
         }|merge(attr) %}
     {% endif %}
 

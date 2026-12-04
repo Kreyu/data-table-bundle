@@ -89,6 +89,14 @@ class DataTableTypeTest extends DataTableIntegrationTestCase
         $this->assertSame($customPagination, $dataTable->getPagination());
     }
 
+    public function testFormThemesOptionReachesTheView(): void
+    {
+        $dataTable = $this->createCountingDataTable(['form_themes' => ['form/date_range_theme.html.twig']]);
+
+        $this->assertSame(['form/date_range_theme.html.twig'], $dataTable->getConfig()->getFormThemes());
+        $this->assertSame(['form/date_range_theme.html.twig'], $dataTable->createView()->vars['form_themes']);
+    }
+
     public function testUrlQueryParametersKeepFilters(): void
     {
         $options = [

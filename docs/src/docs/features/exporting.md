@@ -79,7 +79,7 @@ class ProductController extends AbstractController
 :::
 
 ::: tip Enabling the feature does not mean that any column will be exportable by itself.
-By default, columns **are not** exportable.
+By default, columns **are not** exportable. Exporting a table without an exportable column throws a `LogicException`.
 :::
 
 ::: tip Exporting is enabled, but submitting an export form does nothing?

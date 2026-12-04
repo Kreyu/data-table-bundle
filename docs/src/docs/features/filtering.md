@@ -122,8 +122,8 @@ If a column filter and an `addFilter()` filter share a name, `getDataTable()` th
 Search filters can't go in a header either; they render in the search bar, so add them with `addFilter()`.
 :::
 
-::: tip Using the `base` theme?
-Render the filtration form on the page with `data_table_filters_form()`. Header filters submit through it.
+::: tip Rendering a filter with your own widget?
+`twig.form_themes` lose to the data table theme in filter forms. List your form theme in [`form_themes`](theming.md#your-form-themes) instead.
 :::
 
 ::: tip Overriding `column_header_filter` without `parent()`?
@@ -148,9 +148,12 @@ $filtrationData?->hasActiveFiltersExcept(['search']); // any filter but "search"
 It ignores [search filters](../../reference/types/filter/search.md) and filters in visible column headers, so typing in the search box or a header doesn't pop the panel open:
 
 ```twig
-<details{{ products.vars.has_active_non_search_filters ? ' open' }}>
-    {{ data_table_filters_form(products.vars.filtration_form) }}
-</details>
+{# templates/data_table/theme.html.twig #}
+{% block action_bar_filters %}
+    <details{{ has_active_non_search_filters ? ' open' }}>
+        {{ data_table_filters_form(filtration_form) }}
+    </details>
+{% endblock %}
 ```
 
 ## Saving applied filters

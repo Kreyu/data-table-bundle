@@ -13,6 +13,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class ModalActionType extends AbstractActionType
 {
+    private const SIZES = [null, 'sm', 'lg', 'xl', 'full'];
+
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {}
@@ -55,6 +57,7 @@ final class ModalActionType extends AbstractActionType
 
         $view->vars = array_replace($view->vars, [
             'href' => $href,
+            'size' => $options['size'],
         ]);
     }
 
@@ -76,6 +79,12 @@ final class ModalActionType extends AbstractActionType
             ->define('href')
             ->default(null)
             ->allowedTypes('null', 'string', \Closure::class)
+        ;
+
+        $resolver
+            ->define('size')
+            ->default(null)
+            ->allowedValues(...self::SIZES)
         ;
     }
 }

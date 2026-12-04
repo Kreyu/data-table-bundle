@@ -24,6 +24,21 @@
 - **type**: `null` or `string[]`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
+### `form_themes`
+
+- **type**: `string[]`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults), `[]` unless set
+
+Your form themes for the table's forms: filter panel, header filters, search, export and personalization. They're applied after the data table theme, so their blocks win.
+
+```php
+$builder = $this->createDataTableBuilder($query, [
+    'form_themes' => ['form/date_range_theme.html.twig'],
+]);
+```
+
+See [Your form themes](../../docs/features/theming.md#your-form-themes).
+
 ### `column_factory`
 
 - **type**: `null` or `ColumnFactoryInterface`

@@ -38,6 +38,8 @@ final class ActionType implements ActionTypeInterface
                 'confirmation',
                 'visible',
                 'variant',
+                'disabled',
+                'disabled_reason',
             ];
 
             foreach ($callableOptions as $optionName) {
@@ -84,6 +86,8 @@ final class ActionType implements ActionTypeInterface
             'batch' => ActionContext::Batch === $action->getConfig()->getContext(),
             'visible' => $options['visible'],
             'variant' => $options['variant'],
+            'disabled' => $options['disabled'],
+            'disabled_reason' => $options['disabled_reason'],
         ]);
     }
 
@@ -101,6 +105,8 @@ final class ActionType implements ActionTypeInterface
                 'confirmation' => false,
                 'visible' => true,
                 'variant' => null,
+                'disabled' => false,
+                'disabled_reason' => null,
             ])
             ->setAllowedTypes('label', ['null', 'bool', 'string', \Closure::class, TranslatableInterface::class])
             ->setAllowedTypes('translation_domain', ['null', 'bool', 'string', \Closure::class])
@@ -112,6 +118,8 @@ final class ActionType implements ActionTypeInterface
             ->setAllowedTypes('confirmation', ['bool', 'array', \Closure::class])
             ->setAllowedTypes('visible', ['bool', \Closure::class])
             ->setAllowedTypes('variant', ['null', 'string', \Closure::class])
+            ->setAllowedTypes('disabled', ['bool', \Closure::class])
+            ->setAllowedTypes('disabled_reason', ['null', 'string', TranslatableInterface::class, \Closure::class])
         ;
     }
 

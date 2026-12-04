@@ -154,7 +154,6 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
             return false;
         }
 
-        // check that FrameworkBundle 6.3 or higher is installed
         /** @var array<string, array{path: string, namespace: string}> $bundlesMetadata */
         $bundlesMetadata = $container->getParameter('kernel.bundles_metadata');
 
@@ -162,6 +161,10 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
 
         if ($frameworkBundleMetadata === null) {
             return false;
+        }
+
+        if (array_key_exists('AssetMapperBundle', $bundlesMetadata)) {
+            return true;
         }
 
         return is_file($frameworkBundleMetadata['path'].'/Resources/config/asset_mapper.php');

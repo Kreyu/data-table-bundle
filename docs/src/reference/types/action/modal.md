@@ -16,7 +16,17 @@ What the URL should return depends on the theme:
 |-------|-------|----------|
 | Base, Tailwind | native `<dialog>` | dialog body content |
 | daisyUI | native `<dialog class="modal">` | `.modal-box` content |
-| Bootstrap 5, Tabler | Bootstrap modal | full `.modal-dialog` markup |
+| Bootstrap 5, Tabler | Bootstrap modal | `.modal-content` content: `.modal-header`, `.modal-body`, `.modal-footer` |
+
+Bootstrap 5 and Tabler render the `.modal-dialog` and `.modal-content` themselves, with `modal-dialog-scrollable`. Put long content in `.modal-body`, so it scrolls inside the modal:
+
+```twig
+<div class="modal-header">
+    <h5 class="modal-title">{{ product.name }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">…</div>
+```
 
 > [!WARNING]
 > Requires the `dialog` controller in your `controllers.json`. It's enabled by default; if your file predates it, add it:
@@ -142,6 +152,37 @@ $builder
     ])
 ;
 ```
+
+### `size`
+
+- **type**: `null` or `string`: `sm`, `lg`, `xl` or `full`
+- **default**: `null`
+
+Width of the modal. The modal never grows taller than the window; longer content scrolls inside it.
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
+
+$builder
+    ->addRowAction('details', ModalActionType::class, [
+        'route' => 'product_details_modal',
+        'route_params' => fn (Product $product) => ['id' => $product->getId()],
+        'size' => 'xl',
+    ])
+;
+```
+
+Measured at a 1280 × 900 window:
+
+| `size` | Bootstrap 5 | Tabler | daisyUI | Tailwind |
+|--------|-------------|--------|---------|----------|
+| `null` | `modal-dialog`, 500 px | 540 px | `modal-box`, 512 px | `max-w-lg`, 512 px |
+| `sm` | `modal-sm`, 300 px | 380 px | `max-w-sm`, 384 px | `max-w-sm`, 384 px |
+| `lg` | `modal-lg`, 800 px | 720 px | `max-w-3xl`, 768 px | `max-w-3xl`, 768 px |
+| `xl` | `modal-xl`, 1140 px | 1140 px | `w-11/12 max-w-6xl`, 1152 px | `max-w-6xl`, 1152 px |
+| `full` | `modal-fullscreen`, whole window | whole window | whole window, no rounded corners | window minus 1 rem on each side |
+
+Each width is capped by the window. daisyUI and Tailwind keep 1 rem above and below the modal. Base ignores `size`: the browser sizes its `<dialog>` to the content and scrolls it when it's taller than the window.
 
 ## Inherited options
 

@@ -144,8 +144,8 @@
   - Exports run the count query once per batch (`OffsetPaginator` always counts), instead of once per export.
 - **New interface methods.** Custom implementations of these interfaces must add them:
   - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`
-  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`
-  - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`
+  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`
+  - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`
   - `DataTableTypeInterface` and `ResolvedDataTableTypeInterface`: `createDefaultQuery()`
   - `DataTableTypeExtensionInterface`: `buildExportView()`
   - `ResolvedExporterTypeInterface`: `export()`
@@ -162,6 +162,21 @@
   ```
 
 - **`base` shows active filter chips in `action_bar`.** Custom themes that render chips elsewhere show them twice.
+- **Bootstrap 5 and Tabler modal actions render `.modal-dialog` and `.modal-content` themselves.** The response of a modal action's URL goes into `.modal-content`, so it's the header, body and footer only. Responses that still return the `.modal-dialog` show a modal inside a modal. Remove the two outer elements:
+
+  ```diff
+  -<div class="modal-dialog">
+  -    <div class="modal-content">
+           <div class="modal-header">…</div>
+           <div class="modal-body">…</div>
+  -    </div>
+  -</div>
+  ```
+
+- **Every theme shows a search button after the search input.** It submits the filter form, like Enter. Themes that override `action_search` and call `parent()` get the button too. To keep search without the button, override `action_search_submit` with an empty block.
+- **Bootstrap 5 and Tabler wrap the search input in an `input-group`** instead of a `d-inline-block` `<div>`. They also apply `action_search_attr` to the input now.
+- **The Tailwind root no longer has `overflow-hidden`**, so popups in the filter panel aren't cut off. Its first and last children take the rounded corners instead. Content you put in the root that relied on the clipping needs its own rounding.
+- **daisyUI and Tailwind roots have the `not-prose` class; daisyUI's also sets `text-base-content` and `leading-normal`.** A `root_attr` class that sets the text color or line height in daisyUI now competes with these.
 - **The `bootstrap-modal` Stimulus controller is deprecated.** Modals and confirmations use the native `<dialog>` element through the new `dialog` controller. Enable it in `assets/controllers.json`:
 
   ```diff
@@ -283,6 +298,12 @@
 - **[Feature]** Native `<dialog>` modals and confirmations, with attribute hooks for the modal, its box, title, description, close and cancel buttons
 - **[Feature]** Theme attribute hooks: `root_attr`, `cell_attr`, `value_cell_attr`, `active_filters_attr`, `disabled_attr`
 - **[Feature]** `FormActionType` `csrf_token_id` option
+- **[Feature]** `disabled` and `disabled_reason` options on every action type. A disabled action renders the new `action_disabled_control` block: a button that does nothing, in the action's style, with the reason as a tooltip (`title` in base, Bootstrap tooltip in Bootstrap 5 and Tabler, daisyUI `tooltip`, an anchored tooltip in Tailwind). It stays reachable with the keyboard
+- **[Feature]** `ModalActionType` `size` option: `sm`, `lg`, `xl` or `full`, mapped to each theme's modal widths. Long modal content scrolls inside the modal in every theme
+- **[Feature]** `form_themes` data table option and `defaults.form_themes` config. These form themes apply after the data table theme in every form of the table, so an app can replace a filter widget, such as `kreyu_data_table_date_range_widget`, without a data table theme
+- **[Feature]** Search button after the search input in every theme (`action_search_submit` and `action_search_submit_icon` blocks, `action_search_submit_attr` variable)
+- **[Feature]** `data-testid` on the search input (`search-input`), the search button (`search-submit`) and the button that opens a confirmation (`[identifier]--confirmation-trigger`)
+- **[Feature]** daisyUI and Tailwind tables keep their look inside a Tailwind Typography `prose` element
 - **[Feature]** `identifier` view variable on actions
 - **[Feature]** `has_active_non_search_filters` view variable and `FiltrationData::hasActiveFiltersExcept()`
 - **[Feature]** Date filter chips are formatted in the current locale
@@ -291,6 +312,7 @@
 ## Bugfixes
 
 - **[Bugfix]** Sort and pagination links keep the search term and dotted filter names
+- **[Bugfix]** daisyUI and Tailwind filter panels no longer cut off date pickers, autocomplete lists and other popups of their filters
 - **[Bugfix]** Clear filter links work for dotted filter names
 - **[Bugfix]** Dotted filter names no longer throw in the filtration view
 - **[Bugfix]** Array data keeps its pagination when sorted after paginating
@@ -371,6 +393,10 @@
 - **[Bugfix]** Deprecation notices for `data_table_form_aware` name this bundle instead of `twig/twig`
 - **[Bugfix]** In debug mode, long-running workers reset the column template resolver between requests, so new themed column templates are picked up
 - **[Bugfix]** Long-running workers without the profiler reset the data table profiler collector between requests, so it no longer keeps the previous request's table data
+- **[Bugfix]** On Symfony 8.2+, the bundle registers its Stimulus controllers with AssetMapper. StimulusBundle threw "Could not find an asset mapper path that points to the personalization controller" before
+- **[Bugfix]** Exporting a table without an exportable column throws a `LogicException` that names the table. It wrote a file of empty lines without a header before
+- **[Bugfix]** Bootstrap 5, Tabler and daisyUI: header filter selects are wide enough for their options, such as the "contains" operator, in every locale
+- **[Bugfix]** Bootstrap 5 and Tabler: the personalization lists and items have the same `data-testid` attributes as in the other themes
 
 ## Deprecations
 

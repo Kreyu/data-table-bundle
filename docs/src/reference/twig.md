@@ -194,7 +194,8 @@ Override one block to change one part:
 | `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
 | `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
 | `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. |
-| `action_search`                                    | Inputs of the search filters.                                                                             |
+| `action_search`                                    | Inputs of the search filters, then `action_search_submit`. Each input has `data-testid="search-input"`.   |
+| `action_search_submit`                             | Search button (`data-testid="search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
 | `action_export`                                    | Export button and its dialog with the export form.                                                        |
 | `action_personalize`                               | Personalization button and its dialog with the personalization form.                                      |
 | `toolbar_dialog`                                   | Button and `<dialog>` of `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body` and `dialog_icon`. |
@@ -233,6 +234,7 @@ Your attributes come first. The bundle adds its own (`data-testid`, Stimulus att
 | `toolbar_search_attr`                         | `action_bar_toolbar`                               | `<div>` around the search inputs. `false` → no `<div>`.                  |
 | `toolbar_global_actions_attr`                 | `action_bar_toolbar`                               | `<div>` around the global actions. `false` → no `<div>`.                 |
 | `action_search_attr`                          | `action_search`                                    | Each search input                                                        |
+| `action_search_submit_attr`                   | `action_search_submit`                             | Search button                                                            |
 | `action_bar_filters_attr`                     | `action_bar_filters`                               | `<details>`                                                              |
 | `action_bar_filters_summary_attr`             | `action_bar_filters`                               | `<summary>`                                                              |
 | `action_bar_filters_content_attr`             | `action_bar_filters`                               | `<div>` around the filter form. Not rendered unless set.                 |
@@ -259,7 +261,7 @@ Your attributes come first. The bundle adds its own (`data-testid`, Stimulus att
 {% endblock %}
 ```
 
-> `bootstrap_5` and `tabler` render their own action bar. Of these variables, only `select_attr` applies to them.
+> `bootstrap_5` and `tabler` render their own action bar. Of these variables, only `select_attr`, `action_search_attr` and `action_search_submit_attr` apply to them.
 
 ::: warning
 Keep the `data-kreyu--data-table-bundle--*` attributes when you override these blocks. The `batch`, `dialog` and `personalization` controllers find their elements through them.
@@ -317,6 +319,7 @@ The following variables are common to every data table type:
 | Variable                         | Usage                                                                                                                                  |
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | `themes`                         | Themes to apply for the data table.                                                                                                    |
+| `form_themes`                    | From the [`form_themes`](types/data-table.md#form-themes) option. Applied after the theme's own form themes in every form of the table. |
 | `name`                           | Name of the data table.                                                                                                                |
 | `title`                          | Title of the data table                                                                                                                |
 | `title_translation_parameters`   | Parameters used in title translation.                                                                                                  |
@@ -500,7 +503,10 @@ The following variables are common to every action type:
 | `batch`                  | `true` for batch actions. Their element gets the selected row identifiers.                                        |
 | `variant`                | Style variant from the `variant` option, e.g. `primary` or `destructive`. `null` → the theme's default.           |
 | `visible`                | From the `visible` option. `false` → the action renders nothing.                                                  |
-| `confirmation`           | Action confirmation options. If `false`, the action is not confirmable.                                           |
+| `confirmation`           | Action confirmation options. If `false`, the action is not confirmable. The button that opens the confirmation has `data-testid="[identifier]--confirmation-trigger"`. |
+| `disabled`               | From the `disabled` option. `true` → the theme renders `action_disabled_control` instead of the action.          |
+| `disabled_reason`        | From the `disabled_reason` option, untranslated. `null` → no tooltip.                                            |
+| `size`                   | Modal action only. From the `size` option: `null`, `sm`, `lg`, `xl` or `full`.                                    |
 | `csrf_token`             | Form action only. CSRF token rendered as a hidden `_token` input. Set by the `csrf_token_id` option; `null` = none. |
 
 ### Theme variables
@@ -552,6 +558,17 @@ Set these with `{% with %}` in the block named below. Each is merged over the bu
     {% endwith %}
 {% endblock %}
 ```
+
+**A disabled action renders `action_disabled_control`**: a `<button type="button">` with the action's classes and no link, form or dialog. Every action type uses it. It keeps `attr`, minus the attributes that would open or submit something. What each theme adds:
+
+| Theme | Disabled look | Reason |
+|-------|---------------|--------|
+| `base` | `aria-disabled="true"` | `title` |
+| `bootstrap_5`, `tabler` | `disabled` | `title` on a focusable `<span>` with `data-bs-toggle="tooltip"`, as the Bootstrap docs show for disabled buttons. Tabler's script turns it into a tooltip; with Bootstrap, start its tooltips yourself |
+| `daisyui` | `aria-disabled="true"`, styled by daisyUI's `btn` | daisyUI `tooltip tooltip-left` with a `tooltip-content` element, linked by `aria-describedby` |
+| `tailwind` | `aria-disabled="true"`, `opacity-50` | Tooltip to the left, placed with CSS anchor positioning in `position: fixed`, linked by `aria-describedby` |
+
+The button stays focusable in `base`, daisyUI and Tailwind, so keyboard users get the reason too. Bootstrap focuses the `<span>` instead.
 
 Restyle the parts of `action_modal_control` that aren't attributes by overriding its sub-blocks: `action_modal_loading` (shown until the content loads) and `action_modal_close_button`.
 `action_confirmation_modal` has the sub-blocks `action_confirmation_modal_header`, `action_confirmation_modal_body` and `action_confirmation_modal_footer`. The footer holds `action_confirmation_modal_cancel_button` and `action_confirmation_modal_confirm_button`.

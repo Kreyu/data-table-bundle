@@ -7,7 +7,7 @@
 {% block kreyu_data_table %}
     {% set root_attr = root_attr|default({}) %}
 
-    {% with { root_attr: root_attr|merge({ class: (_self.box_class() ~ ' divide-y divide-neutral-200 dark:divide-neutral-800 ' ~ root_attr.class|default(''))|trim }) } %}
+    {% with { root_attr: root_attr|merge({ class: (_self.box_class() ~ ' not-prose divide-y divide-neutral-200 *:first:rounded-t-[inherit] *:last:rounded-b-[inherit] dark:divide-neutral-800 ' ~ root_attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -48,7 +48,7 @@
 {% block action_bar_filters %}
     {% with {
         action_bar_filters_attr: { class: 'group' }|merge(action_bar_filters_attr|default({})),
-        action_bar_filters_summary_attr: { class: 'flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium select-none hover:bg-neutral-50 dark:hover:bg-neutral-800/50 [&::-webkit-details-marker]:hidden ' ~ _self.focus_class('inside') }|merge(action_bar_filters_summary_attr|default({})),
+        action_bar_filters_summary_attr: { class: 'flex cursor-pointer list-none items-center justify-between gap-2 rounded-t-[inherit] px-4 py-3 text-sm font-medium select-none hover:bg-neutral-50 dark:hover:bg-neutral-800/50 [&::-webkit-details-marker]:hidden ' ~ _self.focus_class('inside') }|merge(action_bar_filters_summary_attr|default({})),
         action_bar_filters_content_attr: { class: 'px-4 pb-4' }|merge(action_bar_filters_content_attr|default({})),
     } %}
         {{ parent() }}
@@ -82,7 +82,15 @@
 {% endblock %}
 
 {% block action_search %}
-    {% with { action_search_attr: { class: _self.field_class() ~ ' w-56' }|merge(action_search_attr|default({})) } %}
+    <div class="flex">
+        {% with { action_search_attr: { class: _self.field_class() ~ ' w-56 rounded-e-none' }|merge(action_search_attr|default({})) } %}
+            {{ parent() }}
+        {% endwith %}
+    </div>
+{% endblock %}
+
+{% block action_search_submit %}
+    {% with { action_search_submit_attr: { class: _self.button_class('secondary', null, {}, 'icon') ~ ' -ms-px rounded-s-none' }|merge(action_search_submit_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -359,7 +367,7 @@
     {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {% with {
-        modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class() ~ ' ' ~ modal_attr.class|default(''))|trim }),
+        modal_attr: modal_attr|default({})|merge({ class: (_self.dialog_class(size) ~ ' ' ~ modal_attr.class|default(''))|trim }),
         modal_content_attr: modal_content_attr|default({})|merge({ class: ('pe-8 ' ~ modal_content_attr.class|default(''))|trim }),
     } %}
         {{ parent() }}
@@ -389,18 +397,42 @@
         popovertarget: popover_id,
     }|merge(attr|filter((value, key) => key != 'class')) %}
 
-    <div class="[anchor-scope:--kreyu-data-table-dropdown]" data-testid="{{ identifier }}--dropdown">
-        <button{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-            {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
-        </button>
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% else %}
+        <div class="[anchor-scope:--kreyu-data-table-dropdown]" data-testid="{{ identifier }}--dropdown">
+            <button{{ _self.attributes(attr) }}>
+                {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+                {%- if with_caret %}{{ block('dropdown_caret') }}{% endif -%}
+            </button>
 
-        <ul class="inset-auto mx-0 mt-1 mb-0 w-52 open:flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white p-1 text-neutral-900 shadow-lg [position-anchor:--kreyu-data-table-dropdown] [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100" popover id="{{ popover_id }}">
-            {% for action in actions %}
-                <li>{{ data_table_action(action) }}</li>
-            {% endfor %}
-        </ul>
-    </div>
+            <ul class="inset-auto mx-0 mt-1 mb-0 w-52 open:flex flex-col gap-0.5 rounded-lg border border-neutral-200 bg-white p-1 text-neutral-900 shadow-lg [position-anchor:--kreyu-data-table-dropdown] [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100" popover id="{{ popover_id }}">
+                {% for action in actions %}
+                    <li>{{ data_table_action(action) }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block action_disabled_control %}
+    {% set attr = attr|merge({ class: (attr.class|default('') ~ ' cursor-not-allowed opacity-50')|trim }) %}
+
+    {% if disabled_reason is null %}
+        {{ parent() }}
+    {% else %}
+        {% set disabled_reason_id = identifier ~ '--disabled-reason' %}
+
+        <span class="group/tooltip inline-flex [anchor-scope:--kreyu-data-table-tooltip]">
+            {% with { attr: attr|merge({ class: attr.class ~ ' [anchor-name:--kreyu-data-table-tooltip]', title: false, 'aria-describedby': disabled_reason_id }) } %}
+                {{ parent() }}
+            {% endwith %}
+
+            <span id="{{ disabled_reason_id }}" role="tooltip" class="pointer-events-none invisible fixed z-50 m-1 w-max max-w-xs rounded-md bg-neutral-900 px-2 py-1 text-xs font-normal whitespace-normal text-white opacity-0 shadow-md transition-opacity [position-anchor:--kreyu-data-table-tooltip] [position-area:left] [position-try-fallbacks:flip-inline,top,bottom] group-hover/tooltip:visible group-hover/tooltip:opacity-100 group-focus-within/tooltip:visible group-focus-within/tooltip:opacity-100 dark:bg-neutral-100 dark:text-neutral-900">
+                {{- disabled_reason|trans({}, translation_domain) -}}
+            </span>
+        </span>
+    {% endif %}
 {% endblock %}
 
 {% block action_link_dropdown_item_control %}
@@ -436,7 +468,7 @@
 {%- endmacro %}
 
 {% macro box_class() -%}
-    overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xs scheme-light dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:scheme-dark
+    rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xs scheme-light dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:scheme-dark
 {%- endmacro %}
 
 {% macro table_class() -%}
@@ -448,8 +480,15 @@
     [&_tbody>tr:last-child>*]:border-b-0 [&_tbody>tr:hover]:bg-neutral-50 dark:[&_tbody>tr:hover]:bg-neutral-800/40
 {%- endmacro %}
 
-{% macro dialog_class() -%}
-    m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-xl backdrop:bg-neutral-950/50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100
+{% macro dialog_class(size = null) -%}
+    {%- set sizes = {
+        sm: 'max-h-[calc(100dvh-2rem)] max-w-sm',
+        lg: 'max-h-[calc(100dvh-2rem)] max-w-3xl',
+        xl: 'max-h-[calc(100dvh-2rem)] max-w-6xl',
+        full: 'h-[calc(100dvh-2rem)] max-h-none max-w-none',
+    } -%}
+
+    m-auto {{ sizes[size|default('')] ?? 'max-h-[calc(100dvh-2rem)] max-w-lg' }} w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-xl backdrop:bg-neutral-950/50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100
 {%- endmacro %}
 
 {% macro field_class(size = 'md') -%}

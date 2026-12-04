@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
+use Kreyu\Bundle\DataTableBundle\Action\ActionView;
+use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactory;
@@ -15,8 +19,10 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolverInterfac
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
@@ -31,6 +37,7 @@ use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -211,6 +218,76 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $personalizedHeaderFields = $personalizedFiltrationForm->vars['header_fields'];
 
         $this->assertSame(['author:name'], array_keys($personalizedHeaderFields));
+    }
+
+    public function testDefaultsFormThemesConfigIsAccepted(): void
+    {
+        $config = (new Processor())->processConfiguration(new Configuration(), [
+            ['defaults' => ['form_themes' => ['form/date_range_theme.html.twig']]],
+        ]);
+
+        /** @var array{form_themes: list<string>} $defaults */
+        $defaults = $config['defaults'];
+
+        $this->assertSame(['form/date_range_theme.html.twig'], $defaults['form_themes']);
+    }
+
+    public function testRowActionDisabledOptionsResolvePerRow(): void
+    {
+        $actionViews = $this->createRowActionViews('delete', FormActionType::class, [
+            'method' => 'POST',
+            'disabled' => static fn (array $product): bool => $product['name'] === 'Lamp',
+            'disabled_reason' => static fn (array $product): string => $product['name'] === 'Lamp'
+                ? 'Lamp has orders'
+                : '',
+        ]);
+
+        $this->assertTrue($actionViews[0]->vars['disabled']);
+        $this->assertSame('Lamp has orders', $actionViews[0]->vars['disabled_reason']);
+        $this->assertFalse($actionViews[1]->vars['disabled']);
+    }
+
+    public function testModalActionSizeReachesTheView(): void
+    {
+        $actionViews = $this->createRowActionViews('details', ModalActionType::class, [
+            'href' => '/products/details',
+            'size' => 'xl',
+        ]);
+
+        $this->assertSame('xl', $actionViews[0]->vars['size']);
+    }
+
+    /**
+     * @param class-string<ActionTypeInterface> $actionType
+     * @param array<string, mixed> $options
+     *
+     * @return list<ActionView>
+     */
+    private function createRowActionViews(string $actionName, string $actionType, array $options): array
+    {
+        self::bootKernel(['debug' => false]);
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $builder = $factory->createNamedBuilder('products', DataTableType::class, new ArrayProxyQuery([
+            ['name' => 'Lamp'],
+            ['name' => 'Desk'],
+        ]));
+        $builder
+            ->addColumn('name', TextColumnType::class, ['property_path' => '[name]'])
+            ->addRowAction($actionName, $actionType, $options)
+        ;
+
+        $actionViews = [];
+
+        foreach ($builder->getDataTable()->createView()->valueRows as $valueRow) {
+            /** @var array<string, ActionView> $rowActionViews */
+            $rowActionViews = $valueRow[DataTableBuilderInterface::ACTIONS_COLUMN_NAME]->vars['actions'];
+            $actionViews[] = $rowActionViews[$actionName];
+        }
+
+        return $actionViews;
     }
 
     private function compileContainerWithoutRemovingServices(): ContainerBuilder

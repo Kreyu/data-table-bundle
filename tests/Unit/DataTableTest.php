@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit;
 
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactory;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
+use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\CallbackExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterRegistry;
@@ -409,6 +416,38 @@ class DataTableTest extends DataTableIntegrationTestCase
         $columns = array_keys($dataTable->getExportableColumns());
 
         $this->assertEquals(['third', 'fourth', 'first'], $columns);
+    }
+
+    public function testExportWithoutExportableColumnFails()
+    {
+        $exporterFactory = new ExporterFactory(new ExporterRegistry(
+            types: TypeRegistryArguments::createTypes([new ExporterType(), new CallbackExporterType()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedExporterTypeFactory(),
+        ));
+
+        $dataTable = $this->dataTableFactory
+            ->createNamedBuilder(
+                'products',
+                DataTableType::class,
+                [['name' => 'Desk']],
+                [
+                    'exporting_enabled' => true,
+                    'exporter_factory' => $exporterFactory,
+                ],
+            )
+            ->addColumn('name')
+            ->addExporter('csv', CallbackExporterType::class, [
+                'callback' => static fn (): ExportFile => new ExportFile(__FILE__),
+            ])
+            ->getDataTable()
+        ;
+
+        $this->expectExceptionObject(new LogicException(
+            'The data table "products" has no column to export. Set "export" to true on the columns to export.',
+        ));
+
+        $dataTable->export();
     }
 
     public function testColumnVisibilityGroupSelectedByRequestFiltersVisibleHiddenAndExportableColumns()

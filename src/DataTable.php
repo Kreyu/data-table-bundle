@@ -18,6 +18,7 @@ use Kreyu\Bundle\DataTableBundle\Event\DataTablePersonalizationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePostExportEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableSortingEvent;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exception\OutOfBoundsException;
 use Kreyu\Bundle\DataTableBundle\Exception\RuntimeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
@@ -620,6 +621,18 @@ class DataTable implements DataTableInterface
     {
         if (!$this->config->isExportingEnabled()) {
             throw new RuntimeException('The data table has exporting feature disabled.');
+        }
+
+        $columnsWithExport = array_filter(
+            $this->columns,
+            static fn (ColumnInterface $column): bool => $column->getConfig()->isExportable(),
+        );
+
+        if ($columnsWithExport === []) {
+            throw new LogicException(sprintf(
+                'The data table "%s" has no column to export. Set "export" to true on the columns to export.',
+                $this->getName(),
+            ));
         }
 
         $dataTable = clone $this;

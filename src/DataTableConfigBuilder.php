@@ -92,6 +92,12 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     private array $columnVisibilityGroups = [];
 
     private array $themes = [];
+
+    /**
+     * @var list<string>
+     */
+    private array $formThemes = [];
+
     private array $attributes = [];
     private array $headerRowAttributes = [];
     private array $valueRowAttributes = [];
@@ -783,6 +789,20 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         $this->ensureNotLocked();
 
         $this->themes = $themes;
+
+        return $this;
+    }
+
+    public function getFormThemes(): array
+    {
+        return $this->formThemes;
+    }
+
+    public function setFormThemes(array $formThemes): static
+    {
+        $this->ensureNotLocked();
+
+        $this->formThemes = $formThemes;
 
         return $this;
     }

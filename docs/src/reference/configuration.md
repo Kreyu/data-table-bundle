@@ -25,6 +25,8 @@ kreyu_data_table:
     icons: none
     # extra themes, applied after the shipped theme; with nothing set, base.html.twig is used
     themes: []
+    # your form themes for the table's forms (filters, search, export, personalization); they win over the data table theme
+    form_themes: []
     column_factory: kreyu_data_table.column.factory
     action_factory: kreyu_data_table.action.factory
     request_handler: Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface
@@ -105,6 +107,8 @@ return static function (ContainerConfigurator $container): void {
             'icons' => 'none',
             // extra themes, applied after the shipped theme; with nothing set, base.html.twig is used
             'themes' => [],
+            // your form themes for the table's forms (filters, search, export, personalization); they win over the data table theme
+            'form_themes' => [],
             'column_factory' => 'kreyu_data_table.column.factory',
             'action_factory' => 'kreyu_data_table.action.factory',
             'request_handler' => RequestHandlerInterface::class,
@@ -186,6 +190,10 @@ return static function (ContainerConfigurator $container): void {
 Bootstrap 5 and Tabler get their own icon themes; the other themes use the generic `icons_ux` or `icons_webfont`.
 `icons: none` adds `@KreyuDataTable/themes/icons_none.html.twig`, which renders no icons.
 Without `theme`, `icons` has no effect. With no `theme` and no `themes`, tables use `base.html.twig` and `icons_none.html.twig`.
+:::
+
+::: tip
+`twig.form_themes` lose to the data table theme inside the table's forms, so a widget you override there doesn't show up in a filter. List the form theme in `form_themes` instead. See [Your form themes](../docs/features/theming.md#your-form-themes).
 :::
 
 ::: warning

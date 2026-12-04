@@ -194,9 +194,25 @@
 
 {% block action_search %}
     {% for child in filtration_form.vars.search_fields %}
-        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id }|merge(action_search_attr|default({})) }) }}
+        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'search-input' }|merge(action_search_attr|default({})) }) }}
     {% endfor %}
+
+    {{ data_table_theme_block(data_table, 'action_search_submit') }}
 {% endblock %}
+
+{% block action_search_submit %}
+    {% set action_search_submit_attr = {
+        type: 'submit',
+        form: filtration_form.vars.id,
+        title: 'Search'|trans,
+        'aria-label': 'Search'|trans,
+        'data-testid': 'search-submit',
+    }|merge(action_search_submit_attr|default({})) %}
+
+    <button{{ _self.attributes(action_search_submit_attr) }}>{{ data_table_theme_block(data_table, 'action_search_submit_icon') }}</button>
+{% endblock %}
+
+{% block action_search_submit_icon 'Search'|trans %}
 
 {% block action_export %}
     {% set dialog_body %}{{ data_table_export_form(export_form) }}{% endset %}
@@ -567,7 +583,7 @@
 {# Filtration #}
 
 {% block kreyu_data_table_filters_form %}
-    {% form_theme form with form_themes|default([_self]) %}
+    {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     {{ form_start(form, { attr: { 'data-turbo-action': 'advance', 'data-turbo-frame': '_self', 'hidden': 'hidden' } }) }}
         <button type="submit" hidden></button>
@@ -718,7 +734,7 @@
 {% block filter_clear_button_icon '×' %}
 
 {% block kreyu_data_table_personalization_form %}
-    {% form_theme form with form_themes|default([_self]) %}
+    {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
         {{ form_start(form, { attr: { 'data-turbo-frame': '_self' } }) }}
@@ -778,6 +794,12 @@
 {% endblock %}
 
 {% block kreyu_data_table_export_form %}
+    {% set app_form_themes = form.vars.data_table_view.vars.form_themes|default([]) %}
+
+    {% if app_form_themes is not empty %}
+        {% form_theme form with app_form_themes %}
+    {% endif %}
+
     {{ form_start(form, { attr: { 'data-turbo': 'false' } }) }}
         {{ block('export_form_fields') }}
         {{ block('export_form_submit') }}
@@ -849,7 +871,7 @@
 
 {% block column_header_filter %}
     {% if filter_form %}
-        {% form_theme filter_form with form_themes|default([_self]) %}
+        {% form_theme filter_form with form_themes|default([_self])|merge(data_table.vars.form_themes|default([])) %}
 
         {% set filter_aria_label = translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) %}
         {% set filter_value_attr = filter_form.value.vars.attr|merge(filter_value_attr|default({})) %}
@@ -932,6 +954,7 @@
     {% set attr = {
         type: 'button',
         'data-action': 'kreyu--data-table-bundle--dialog#open',
+        'data-testid': identifier ~ '--confirmation-trigger',
     }|merge(attr|filter((value, key) => key not in confirm_attribute_keys and key != 'type')) %}
 
     <div data-controller="kreyu--data-table-bundle--dialog">
@@ -940,6 +963,20 @@
         </button>
         {{ block('action_confirmation_modal') }}
     </div>
+{% endblock %}
+
+{% block action_disabled_control %}
+    {% set disabled_reason_message = disabled_reason is null ? false : disabled_reason|trans({}, translation_domain) %}
+    {% set link_attribute_keys = ['href', 'target', 'type', 'form', 'popovertarget', 'aria-expanded', 'data-action', 'data-turbo-prefetch', 'data-bs-toggle', 'data-bs-target', 'data-kreyu--data-table-bundle--batch-target'] %}
+
+    {% set attr = {
+        title: disabled_reason_message,
+        'aria-disabled': 'true',
+    }|merge(attr|filter((value, key) => key not in link_attribute_keys))|merge({ type: 'button' }) %}
+
+    <button{{ _self.attributes(attr) }}>
+        {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+    </button>
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType #}
@@ -951,7 +988,9 @@
         {% set attr = { 'data-kreyu--data-table-bundle--batch-target': 'identifierHolder' }|merge(attr) %}
     {% endif %}
 
-    {% if confirmation %}
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% elseif confirmation %}
         {{ block('action_confirmable_control') }}
     {% else %}
         <{{ tag }}{{ _self.attributes(attr) }}>
@@ -971,7 +1010,9 @@
 
     {# Button action should work like a link action styled to look like a button #}
 
-    {% if confirmation %}
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% elseif confirmation %}
         {{ block('action_confirmable_control') }}
     {% else %}
         <{{ tag }}{{ _self.attributes(attr) }}>
@@ -998,25 +1039,29 @@
 
     {# Form action should work like a button action wrapped in a form to allow methods other than GET #}
 
-    <form{{ _self.attributes(attr) }}>
-        {% if method != html_friendly_method -%}
-            <input type="hidden" name="_method" value="{{ method }}" />
-        {%- endif -%}
+    {% if disabled %}
+        {% with { attr: button_attr } %}{{ block('action_disabled_control') }}{% endwith %}
+    {% else %}
+        <form{{ _self.attributes(attr) }}>
+            {% if method != html_friendly_method -%}
+                <input type="hidden" name="_method" value="{{ method }}" />
+            {%- endif -%}
 
-        {% if csrf_token is not null -%}
-            <input type="hidden" name="_token" value="{{ csrf_token }}" />
-        {%- endif -%}
+            {% if csrf_token is not null -%}
+                <input type="hidden" name="_token" value="{{ csrf_token }}" />
+            {%- endif -%}
 
-        {% if confirmation %}
-            {% with { attr: button_attr, confirm_button_tag: 'button', confirm_button_attr: { type: 'submit' } } %}
-                {{ block('action_confirmable_control') }}
-            {% endwith %}
-        {% else %}
-            <{{ button_tag }}{{ _self.attributes(button_attr) }}>
-                {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-            </{{ button_tag }}>
-        {% endif %}
-    </form>
+            {% if confirmation %}
+                {% with { attr: button_attr, confirm_button_tag: 'button', confirm_button_attr: { type: 'submit' } } %}
+                    {{ block('action_confirmable_control') }}
+                {% endwith %}
+            {% else %}
+                <{{ button_tag }}{{ _self.attributes(button_attr) }}>
+                    {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+                </{{ button_tag }}>
+            {% endif %}
+        </form>
+    {% endif %}
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType #}
@@ -1036,35 +1081,43 @@
     {% set tag = tag ?? 'a' %}
     {% set modal_box_attr = modal_box_attr|default({}) %}
 
-    <div data-controller="kreyu--data-table-bundle--dialog">
-        <{{ tag }}{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-        </{{ tag }}>
-        <dialog{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'dialog' }|merge(modal_attr|default({}))) }}>
-            {% if modal_box_attr is not empty %}<div{{ _self.attributes(modal_box_attr) }}>{% endif %}
-            <div{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'content' }|merge(modal_content_attr|default({}))) }}>
-                {%- block action_modal_loading %}{{ 'Loading'|trans({}, 'KreyuDataTable') }}{% endblock -%}
-            </div>
-            {% block action_modal_close_button %}
-                <button{{ _self.attributes({ type: 'button', 'data-action': 'kreyu--data-table-bundle--dialog#close' }|merge(modal_close_button_attr|default({}))) }}>{{ 'Close'|trans({}, 'KreyuDataTable') }}</button>
-            {% endblock %}
-            {% if modal_box_attr is not empty %}</div>{% endif %}
-        </dialog>
-    </div>
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% else %}
+        <div data-controller="kreyu--data-table-bundle--dialog">
+            <{{ tag }}{{ _self.attributes(attr) }}>
+                {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+            </{{ tag }}>
+            <dialog{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'dialog' }|merge(modal_attr|default({}))) }}>
+                {% if modal_box_attr is not empty %}<div{{ _self.attributes(modal_box_attr) }}>{% endif %}
+                <div{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'content' }|merge(modal_content_attr|default({}))) }}>
+                    {%- block action_modal_loading %}{{ 'Loading'|trans({}, 'KreyuDataTable') }}{% endblock -%}
+                </div>
+                {% block action_modal_close_button %}
+                    <button{{ _self.attributes({ type: 'button', 'data-action': 'kreyu--data-table-bundle--dialog#close' }|merge(modal_close_button_attr|default({}))) }}>{{ 'Close'|trans({}, 'KreyuDataTable') }}</button>
+                {% endblock %}
+                {% if modal_box_attr is not empty %}</div>{% endif %}
+            </dialog>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType #}
 {% block action_dropdown_control %}
-    <details data-testid="{{ identifier }}--dropdown">
-        <summary{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-        </summary>
-        <ul>
-            {% for action in actions %}
-                <li>{{ data_table_action(action) }}</li>
-            {% endfor %}
-        </ul>
-    </details>
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% else %}
+        <details data-testid="{{ identifier }}--dropdown">
+            <summary{{ _self.attributes(attr) }}>
+                {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
+            </summary>
+            <ul>
+                {% for action in actions %}
+                    <li>{{ data_table_action(action) }}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
 {% endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType #}
@@ -1077,7 +1130,9 @@
 
     {% set tag = tag ?? 'a' %}
 
-    {% if confirmation %}
+    {% if disabled %}
+        {{ block('action_disabled_control') }}
+    {% elseif confirmation %}
         {{ block('action_confirmable_control') }}
     {% else %}
         <{{ tag }}{{ _self.attributes(attr) }}>

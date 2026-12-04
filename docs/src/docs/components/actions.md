@@ -442,6 +442,27 @@ For details, see the [`confirmation`](../../reference/types/action/action.md#con
 
 Form actions send a CSRF token once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
+The button that opens the confirmation has `data-testid="[identifier]--confirmation-trigger"`, e.g. `products--row-action--delete--3--confirmation-trigger`. Use it in browser tests.
+
+## Disabling an action
+
+**Show an action the user can't run yet, with the reason as a tooltip:**
+
+```php
+$builder->addRowAction('delete', FormActionType::class, [
+    'method' => 'POST',
+    'action' => fn (Product $product) => $this->urlGenerator->generate('product_delete', ['id' => $product->getId()]),
+    'csrf_token_id' => fn (Product $product) => 'delete-product-'.$product->getId(),
+    'confirmation' => true,
+    'disabled' => fn (Product $product) => $product->hasOrders(),
+    'disabled_reason' => 'The product has orders.',
+]);
+```
+
+A disabled action renders a disabled button in the action's style. It has no link, form, dialog or confirmation, so clicking it does nothing. With a `disabled_reason`, keyboard users can still focus it and read the reason. Every action type supports it.
+
+See [`disabled`](../../reference/types/action/action.md#disabled) and [`disabled_reason`](../../reference/types/action/action.md#disabled-reason).
+
 ## Conditionally rendering the action
 
 Configure action visibility with its [`visible`](../../reference/types/action/action.md#visible) option:
@@ -680,21 +701,27 @@ The response replaces the modal contents as is. What to render depends on the th
 <p>{{ post.content }}</p>
 ```
 
-**Bootstrap 5, Tabler** → the full `.modal-dialog` markup:
+**Bootstrap 5, Tabler** → what goes in `.modal-content`. Put long content in `.modal-body`, so it scrolls inside the modal:
 
 ```twig
 {# templates/posts/details_modal.html.twig #}
-<div class="modal-dialog">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h5 class="modal-title">{{ post.title }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-            <p>{{ post.content }}</p>
-        </div>
-    </div>
+<div class="modal-header">
+    <h5 class="modal-title">{{ post.title }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
+<div class="modal-body">
+    <p>{{ post.content }}</p>
+</div>
+```
+
+**Set `size` for a wider modal:** `sm`, `lg`, `xl` or `full`. Every theme except base maps it to its own modal widths:
+
+```php
+$builder->addRowAction('details', ModalActionType::class, [
+    'route' => 'post_details_modal',
+    'route_params' => fn (Post $post) => ['id' => $post->getId()],
+    'size' => 'xl',
+]);
 ```
 
 For more details, see the [`ModalActionType`](../../reference/types/action/modal.md) reference page.

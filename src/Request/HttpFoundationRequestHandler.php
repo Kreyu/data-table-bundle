@@ -64,6 +64,8 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $isSubmittedAndValid = $this->submitForm($form, $request);
 
         if (!$isSubmittedAndValid) {
+            $dataTable->setFiltrationForm($form);
+
             return;
         }
 

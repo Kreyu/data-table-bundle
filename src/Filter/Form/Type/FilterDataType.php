@@ -26,7 +26,7 @@ class FilterDataType extends AbstractType
         /** @var array<string, mixed> $formOptions */
         $formOptions = $options['form_options'];
 
-        $builder->add('value', $formType, $formOptions);
+        $builder->add('value', $formType, $formOptions + ['error_bubbling' => true]);
 
         $builder->get('value')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) {
             if ('' === $event->getData()) {
@@ -48,6 +48,7 @@ class FilterDataType extends AbstractType
                 + [
                     'empty_data' => $options['default_operator'],
                     'choices' => $options['supported_operators'],
+                    'error_bubbling' => true,
                 ],
             );
 
@@ -63,6 +64,7 @@ class FilterDataType extends AbstractType
         $resolver
             ->setDefaults([
                 'required' => false,
+                'error_bubbling' => false,
                 'data_class' => FilterData::class,
                 'form_type' => TextType::class,
                 'form_options' => [],

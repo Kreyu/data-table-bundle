@@ -27,6 +27,7 @@ use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 
 interface DataTableInterface
 {
@@ -217,6 +218,10 @@ interface DataTableInterface
 
     public function getFiltrationData(): ?FiltrationData;
 
+    public function setFiltrationForm(?FormInterface $filtrationForm): static;
+
+    public function getFiltrationForm(): ?FormInterface;
+
     public function setPersonalizationData(?PersonalizationData $personalizationData): static;
 
     public function getPersonalizationData(): ?PersonalizationData;
@@ -232,7 +237,7 @@ interface DataTableInterface
 
     public function getExportData(): ?ExportData;
 
-    public function createFiltrationFormBuilder(?DataTableView $view = null): FormBuilderInterface;
+    public function createFiltrationFormBuilder(): FormBuilderInterface;
 
     public function createPersonalizationFormBuilder(?DataTableView $view = null): FormBuilderInterface;
 

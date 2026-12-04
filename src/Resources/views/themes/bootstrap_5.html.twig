@@ -134,7 +134,7 @@
     {% endif %}
 
     {% if filtration_enabled and filtration_form and filters|length > 0 %}
-        <div class="border-bottom collapse" id="{{ filtration_form.vars.id }}__collapse">
+        <div class="border-bottom collapse{{ filtration_form.vars.valid ? '' : ' show' }}" id="{{ filtration_form.vars.id }}__collapse">
             <div class="card-body">
                 {{ data_table_filters_form(filtration_form) }}
             </div>
@@ -195,6 +195,10 @@
 
         {{ data_table_theme_block(data_table, 'action_search_submit') }}
     </div>
+
+    {% for child in filtration_form.vars.search_fields %}
+        {{ form_errors(child) }}
+    {% endfor %}
 {% endblock %}
 
 {% block action_search_submit %}
@@ -215,7 +219,7 @@
         'type': 'button',
         'data-bs-toggle': 'collapse',
         'data-bs-target': '#' ~ filtration_form.vars.id ~ '__collapse',
-        'aria-expanded': 'false',
+        'aria-expanded': filtration_form.vars.valid ? 'false' : 'true',
         'aria-controls': filtration_form.vars.id ~ '__collapse',
         'title': 'Filter'|trans({}, 'KreyuDataTable'),
     }|merge(attr|default({})) %}
@@ -624,11 +628,12 @@
         {{ form_label(form) }}
 
         <div class="col-12">
-            <div class="{{ row_class|default(row_attr.class|default('mb-3')|trim) }} input-group input-group-sm">
+            <div class="{{ row_class|default(row_attr.class|default('mb-3')|trim) }} input-group input-group-sm has-validation">
                 {% if form.operator is defined %}
                     {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: ('w-auto flex-grow-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
                 {% endif %}
                 {{ form_widget(form.value) }}
+                {{ form_errors(form) }}
             </div>
         </div>
     </div>

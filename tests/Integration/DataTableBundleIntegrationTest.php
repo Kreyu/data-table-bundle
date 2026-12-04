@@ -42,6 +42,9 @@ use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -218,6 +221,56 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $personalizedHeaderFields = $personalizedFiltrationForm->vars['header_fields'];
 
         $this->assertSame(['author:name'], array_keys($personalizedHeaderFields));
+    }
+
+    public function testInvalidFilterValueIsNotAppliedAndRendersItsError(): void
+    {
+        self::bootKernel(['debug' => false]);
+
+        $appliedValues = [];
+        $recordAppliedValue = static function (
+            ProxyQueryInterface $query,
+            FilterData $data,
+            FilterInterface $filter,
+        ) use (&$appliedValues): void {
+            $appliedValues[$filter->getName()] = $data->getValue();
+        };
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $builder = $factory->createNamedBuilder('products', DataTableType::class, new ArrayProxyQuery([]));
+        $builder->addFilter('stock', CallbackFilterType::class, [
+            'callback' => $recordAppliedValue,
+            'form_type' => NumberType::class,
+        ]);
+
+        $dataTable = $builder->getDataTable();
+        $dataTable->handleRequest(new Request([
+            'filter_products' => [
+                'stock' => ['value' => 'abc'],
+            ],
+        ]));
+
+        $this->assertSame([], $appliedValues);
+
+        $view = $dataTable->createView();
+
+        $this->assertFalse($dataTable->hasActiveFilters());
+
+        /** @var FormView $filtrationForm */
+        $filtrationForm = $view->vars['filtration_form'];
+        $stockForm = $filtrationForm['stock'];
+
+        /** @var FormErrorIterator<FormError> $stockErrors */
+        $stockErrors = $stockForm->vars['errors'];
+
+        $this->assertFalse($filtrationForm->vars['valid']);
+        $this->assertSame('abc', $stockForm['value']->vars['value']);
+        $this->assertSame(['value'], array_map(
+            static fn (FormError $error): ?string => $error->getOrigin()?->getName(),
+            iterator_to_array($stockErrors),
+        ));
     }
 
     public function testDefaultsFormThemesConfigIsAccepted(): void

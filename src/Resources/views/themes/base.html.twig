@@ -176,7 +176,7 @@
     {% set action_bar_filters_content_attr = action_bar_filters_content_attr|default({}) %}
 
     {% if filtration_form.children|length > 0 %}
-        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'kreyu-filters', open: has_active_non_search_filters }) }}>
+        <details{{ _self.attributes(action_bar_filters_attr|default({}), { 'data-testid': 'kreyu-filters', open: has_active_non_search_filters or not filtration_form.vars.valid }) }}>
             <summary{{ _self.attributes(action_bar_filters_summary_attr|default({})) }}>
                 {{- 'Filter'|trans -}}
                 {{- data_table_theme_block(data_table, 'action_bar_filters_icon') -}}
@@ -193,11 +193,21 @@
 {% block action_bar_filters_icon %}{% endblock %}
 
 {% block action_search %}
+    {% form_theme filtration_form with [theme]|merge(data_table.vars.form_themes|default([])) %}
+
+    {% set action_search_group_attr = action_search_group_attr|default({}) %}
+
+    {% if action_search_group_attr is not empty %}<div{{ _self.attributes(action_search_group_attr) }}>{% endif %}
     {% for child in filtration_form.vars.search_fields %}
         {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
     {% endfor %}
 
     {{ data_table_theme_block(data_table, 'action_search_submit') }}
+    {% if action_search_group_attr is not empty %}</div>{% endif %}
+
+    {% for child in filtration_form.vars.search_fields %}
+        {{ form_errors(child) }}
+    {% endfor %}
 {% endblock %}
 
 {% block action_search_submit %}
@@ -917,6 +927,8 @@
 
             {{ form_widget(filter_form.value, { attr: filter_value_attr|merge({ 'aria-label': filter_aria_label, 'data-action': filter_value_action }) }) }}
         </div>
+
+        {{ form_errors(filter_form) }}
     {% endif %}
 {% endblock %}
 

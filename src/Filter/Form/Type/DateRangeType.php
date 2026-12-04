@@ -17,6 +17,7 @@ class DateRangeType extends AbstractType implements DataMapperInterface
             ->add('from', DateType::class, [
                 'widget' => 'single_text',
                 'label' => false,
+                'error_bubbling' => true,
                 'attr' => [
                     'autocomplete' => 'off',
                 ],
@@ -24,6 +25,7 @@ class DateRangeType extends AbstractType implements DataMapperInterface
             ->add('to', DateType::class, [
                 'widget' => 'single_text',
                 'label' => false,
+                'error_bubbling' => true,
                 'attr' => [
                     'autocomplete' => 'off',
                 ],

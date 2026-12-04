@@ -879,10 +879,89 @@ final class DataTableType implements DataTableTypeInterface
 
     private function createFiltrationFormView(DataTableView $view, DataTableInterface $dataTable): FormView
     {
-        $form = $dataTable->createFiltrationFormBuilder($view)->getForm();
+        $form = $this->getFiltrationForm($dataTable);
+        $formView = $this->createFormView($form, $view, $dataTable);
+
+        $this->applyFilterLabels($formView, $view, $dataTable);
+
+        $headerFields = $this->moveHeaderFields($formView, $view, $dataTable);
+
+        $formView->vars['header_fields'] = $headerFields;
+        $view->vars['has_header_filters'] = $headerFields !== [];
+
+        return $formView;
+    }
+
+    private function getFiltrationForm(DataTableInterface $dataTable): FormInterface
+    {
+        $submittedForm = $dataTable->getFiltrationForm();
+        $isRejectedSubmission = $submittedForm?->isSubmitted() === true && !$submittedForm->isValid();
+
+        if ($submittedForm !== null && $isRejectedSubmission) {
+            return $submittedForm;
+        }
+
+        $form = $dataTable->createFiltrationFormBuilder()->getForm();
         $form->setData($dataTable->getFiltrationData());
 
-        return $this->createFormView($form, $view, $dataTable);
+        return $form;
+    }
+
+    private function applyFilterLabels(FormView $formView, DataTableView $view, DataTableInterface $dataTable): void
+    {
+        /** @var array<string, FormView> $searchFields */
+        $searchFields = $formView->vars['search_fields'];
+
+        foreach ($dataTable->getFilters() as $filterName => $filter) {
+            $formName = $filter->getFormName();
+            $filterFormView = $formView->children[$formName] ?? $searchFields[$formName] ?? null;
+
+            if ($filterFormView === null) {
+                continue;
+            }
+
+            $filterView = $view->filters[$filterName];
+
+            $filterFormView->vars['label'] = $filterView->vars['label'];
+            $filterFormView->vars['translation_domain'] = $filterView->vars['translation_domain'];
+        }
+    }
+
+    /**
+     * @return array<string, FormView>
+     */
+    private function moveHeaderFields(FormView $formView, DataTableView $view, DataTableInterface $dataTable): array
+    {
+        $headerFields = [];
+        $columnHeaderViews = $view->headerRow->children ?? [];
+
+        foreach ($dataTable->getVisibleColumns() as $name => $column) {
+            $hasHeaderFilter = $column->getConfig()->getOption('filter') !== null;
+
+            if (!$hasHeaderFilter) {
+                continue;
+            }
+
+            $hasFilter = $dataTable->hasFilter($name);
+
+            if (!$hasFilter) {
+                continue;
+            }
+
+            $formName = $dataTable->getFilter($name)->getFormName();
+            $filterFormView = $formView->children[$formName] ?? null;
+
+            if ($filterFormView === null) {
+                continue;
+            }
+
+            $headerFields[$formName] = $filterFormView;
+            $columnHeaderViews[$name]->vars['filter_form'] = $filterFormView;
+
+            unset($formView[$formName]);
+        }
+
+        return $headerFields;
     }
 
     private function createPersonalizationFormView(DataTableView $view, DataTableInterface $dataTable): FormView

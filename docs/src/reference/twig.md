@@ -210,13 +210,13 @@ Override one block to change one part:
 | `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
 | `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
 | `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. Keeps the [`data_table_url_query_parameters`](#data-table-url-query-parameters) as hidden inputs. |
-| `action_search`                                    | Inputs of the search filters, then `action_search_submit`. Each input has `data-testid="kreyu-search-input"`. |
+| `action_search`                                    | Inputs of the search filters, then `action_search_submit`, then their validation errors. Each input has `data-testid="kreyu-search-input"`. |
 | `action_search_submit`                             | Search button (`data-testid="kreyu-search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
 | `action_export`                                    | Export button and its dialog with the export form.                                                        |
 | `action_personalize`                               | Personalization button and its dialog with the personalization form.                                      |
 | `toolbar_dialog`                                   | Button and `<dialog>` of `action_export` and `action_personalize`. Reads `dialog_name`, `dialog_title`, `dialog_body` and `dialog_icon`. |
 | `toolbar_dialog_content`                           | Inside that `<dialog>`: heading, form and close button.                                                   |
-| `action_bar_filters`                               | Filter panel: a `<details>` with the filter form. Open when a panel filter is active.                     |
+| `action_bar_filters`                               | Filter panel: a `<details>` with the filter form. Open when a panel filter is active or the submitted filters are invalid. |
 | `action_bar_filters_icon`                          | Icon after "Filter" in the panel's `<summary>`. Empty in `base`.                                          |
 | `active_filters`                                   | Chips of the active filters.                                                                              |
 | `filter_clear_all_button`                          | Chip that clears all filters. Its icon is `filter_clear_all_button_icon`.                                 |
@@ -225,7 +225,7 @@ Override one block to change one part:
 | `batch_action_bar_title`                           | Selected count.                                                                                           |
 | `batch_action_bar_actions`                         | Batch actions.                                                                                            |
 | `kreyu_data_table_filters_form`                    | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: `filtration_form_row` for each filter, then `filtration_form_submit`. |
-| `kreyu_data_table_filter_data_row`                 | Form theme block for one filter of the filter panel.                                                      |
+| `kreyu_data_table_filter_data_row`                 | Form theme block for one filter of the filter panel: label, fields and the filter's errors (`form_errors(form)`). |
 | `kreyu_data_table_export_form`                     | Export form, rendered by `data_table_export_form()`. It renders `export_form_fields` and `export_form_submit`. |
 | `export_form_fields`                               | Fields of the export form.                                                                                |
 | `export_form_submit`                               | Submit button of the export form.                                                                         |
@@ -249,6 +249,7 @@ Your attributes come first. The bundle adds its own (`data-testid`, Stimulus att
 | `select_attr`                                 | `column_visibility_group_selector`                 | Column group `<select>`                                                  |
 | `toolbar_search_attr`                         | `action_bar_toolbar`                               | `<div>` around the search inputs. `false` → no `<div>`.                  |
 | `toolbar_global_actions_attr`                 | `action_bar_toolbar`                               | `<div>` around the global actions. `false` → no `<div>`.                 |
+| `action_search_group_attr`                    | `action_search`                                    | `<div>` around the search inputs and button, above their errors. Not rendered unless set. |
 | `action_search_attr`                          | `action_search`                                    | Each search input                                                        |
 | `action_search_submit_attr`                   | `action_search_submit`                             | Search button                                                            |
 | `action_bar_filters_attr`                     | `action_bar_filters`                               | `<details>`                                                              |

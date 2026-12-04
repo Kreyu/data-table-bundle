@@ -49,6 +49,7 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Util\RewindableGeneratorIterator;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
 
 class DataTable implements DataTableInterface
 {
@@ -98,6 +99,8 @@ class DataTable implements DataTableInterface
      * The filtration data currently applied to the data table.
      */
     private ?FiltrationData $filtrationData = null;
+
+    private ?FormInterface $filtrationForm = null;
 
     /**
      * The personalization data currently applied to the data table.
@@ -157,7 +160,7 @@ class DataTable implements DataTableInterface
         }
 
         if (null === $this->filtrationData && ($filtrationData = $this->getInitialFiltrationData())) {
-            $this->filter($filtrationData, false);
+            $this->applyFiltration($filtrationData, false);
         }
 
         if (null === $this->personalizationData && ($personalizationData = $this->getInitialPersonalizationData())) {
@@ -567,37 +570,9 @@ class DataTable implements DataTableInterface
 
     public function filter(FiltrationData $data, bool $persistence = true): void
     {
-        if (!$this->config->isFiltrationEnabled()) {
-            return;
-        }
+        $this->filtrationForm = null;
 
-        $this->query = clone $this->originalQuery;
-
-        $this->dispatch(DataTableEvents::PRE_FILTER, $event = new DataTableFiltrationEvent($this, $data));
-
-        $data = $event->getFiltrationData();
-
-        $filters = $this->getFilters();
-
-        $data->appendMissingFilters($filters);
-        $data->removeRedundantFilters($filters);
-
-        foreach ($filters as $filter) {
-            $filterData = $data->getFilterData($filter->getName());
-
-            if ($filterData && $filterData->hasValue()) {
-                $filter->handle($this->query, $filterData);
-            }
-        }
-
-        if ($persistence && $this->config->isFiltrationPersistenceEnabled()) {
-            $this->setPersistenceData(PersistenceContext::Filtration, $data);
-        }
-
-        $this->setFiltrationData($data);
-        $this->resetPagination();
-
-        $this->dispatch(DataTableEvents::POST_FILTER, new DataTableFiltrationEvent($this, $data));
+        $this->applyFiltration($data, $persistence);
     }
 
     public function personalize(PersonalizationData $data, bool $persistence = true): void
@@ -785,6 +760,19 @@ class DataTable implements DataTableInterface
     public function setFiltrationData(?FiltrationData $filtrationData): static
     {
         $this->filtrationData = $filtrationData;
+        $this->filtrationForm = null;
+
+        return $this;
+    }
+
+    public function getFiltrationForm(): ?FormInterface
+    {
+        return $this->filtrationForm;
+    }
+
+    public function setFiltrationForm(?FormInterface $filtrationForm): static
+    {
+        $this->filtrationForm = $filtrationForm;
 
         return $this;
     }
@@ -829,7 +817,7 @@ class DataTable implements DataTableInterface
         return $this;
     }
 
-    public function createFiltrationFormBuilder(?DataTableView $view = null): FormBuilderInterface
+    public function createFiltrationFormBuilder(): FormBuilderInterface
     {
         if (!$this->config->isFiltrationEnabled()) {
             throw new RuntimeException('The data table has filtration feature disabled.');
@@ -840,7 +828,6 @@ class DataTable implements DataTableInterface
             type: FiltrationDataType::class,
             options: [
                 'data_table' => $this,
-                'data_table_view' => $view,
             ],
         );
     }
@@ -963,6 +950,41 @@ class DataTable implements DataTableInterface
         $requestFromTurboFrame = $this->isRequestFromTurboFrame();
 
         return $async && !$requestFromTurboFrame;
+    }
+
+    private function applyFiltration(FiltrationData $data, bool $persistence): void
+    {
+        if (!$this->config->isFiltrationEnabled()) {
+            return;
+        }
+
+        $this->query = clone $this->originalQuery;
+
+        $this->dispatch(DataTableEvents::PRE_FILTER, $event = new DataTableFiltrationEvent($this, $data));
+
+        $data = $event->getFiltrationData();
+
+        $filters = $this->getFilters();
+
+        $data->appendMissingFilters($filters);
+        $data->removeRedundantFilters($filters);
+
+        foreach ($filters as $filter) {
+            $filterData = $data->getFilterData($filter->getName());
+
+            if ($filterData && $filterData->hasValue()) {
+                $filter->handle($this->query, $filterData);
+            }
+        }
+
+        if ($persistence && $this->config->isFiltrationPersistenceEnabled()) {
+            $this->setPersistenceData(PersistenceContext::Filtration, $data);
+        }
+
+        $this->filtrationData = $data;
+        $this->resetPagination();
+
+        $this->dispatch(DataTableEvents::POST_FILTER, new DataTableFiltrationEvent($this, $data));
     }
 
     private function dispatch(string $eventName, DataTableEvent $event): void

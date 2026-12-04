@@ -143,7 +143,7 @@
 
   - Exports run the count query once per batch (`OffsetPaginator` always counts), instead of once per export.
 - **New interface methods.** Custom implementations of these interfaces must add them:
-  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`
+  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`, `setFiltrationForm(?FormInterface $filtrationForm): static`, `getFiltrationForm(): ?FormInterface` #92
   - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`, `getKeyset(): bool|array`, `isKeysetWithoutCount(): bool`, `getCursorParameterName(): string`, `getLabelStrategy(): LabelStrategyInterface`
   - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`, `setKeyset(bool|array $keyset): static`, `setKeysetWithoutCount(bool $keysetWithoutCount): static`, `setLabelStrategy(?LabelStrategyInterface $labelStrategy): static`
   - `ResultSetInterface`: `getNextCursor(): ?string`, `getPreviousCursor(): ?string`, `hasNextPage(): ?bool` (`null` = derive it from the total), `getBatches(): iterable` (the items grouped by the query that fetched them; return `[$this->getIterator()]` for one page) #186
@@ -154,6 +154,14 @@
   - `DataTableTypeExtensionInterface`: `buildExportView()`
   - `ResolvedExporterTypeInterface`: `export()`
   - `DataTableDataCollectorInterface`: `collectColumnTemplateWarning()`, `getColumnTemplateWarningCount()`
+- **`DataTableInterface::createFiltrationFormBuilder()` takes no arguments, and `FiltrationDataType` has no `data_table_view` option** #92. Positional calls that still pass a view keep working, since PHP ignores the extra argument. Drop it:
+
+  ```diff
+  -$dataTable->createFiltrationFormBuilder($view);
+  +$dataTable->createFiltrationFormBuilder();
+  ```
+
+  Custom `DataTableInterface` implementations drop the parameter too. Templates still read the table view as `form.vars.data_table_view`.
 - **Filter views need the filter attached to a data table.** `FilterType` reads the table's label strategy, so `$filter->createView()` on a filter without a table throws. `FilterTypeTestCase::createFilter()` and `createNamedFilter()` now attach one.
 - **Dotted filter names use `:` in URLs.** `filter_products[author.name]` is now sent as `filter_products[author:name]` instead of `filter_products[author__name]`. Bookmarked URLs with the old key no longer apply that filter.
 - **`base` renders the confirmation dialog for link, button, form and dropdown item actions that set `confirmation`.** Confirmation stays opt-in (`false` by default). Custom themes that render their own dialog for these actions must turn the built-in one off with `{% with { confirmation: false } %}{{ parent() }}{% endwith %}`.
@@ -420,6 +428,7 @@
 
 ## Bugfixes
 
+- **[Bugfix]** Invalid filter values show their validation errors in the filter form, which keeps the typed values and opens the filter panel. Before, the errors were dropped and the form showed the last applied values #92
 - **[Bugfix]** Sort and pagination links keep the search term and dotted filter names
 - **[Bugfix]** daisyUI and Tailwind filter panels no longer cut off date pickers, autocomplete lists and other popups of their filters
 - **[Bugfix]** Clear filter links work for dotted filter names

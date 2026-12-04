@@ -82,8 +82,11 @@
 {% endblock %}
 
 {% block action_search %}
-    <div class="flex">
-        {% with { action_search_attr: { class: _self.field_class() ~ ' w-56 rounded-e-none' }|merge(action_search_attr|default({})) } %}
+    <div>
+        {% with {
+            action_search_group_attr: { class: 'flex' }|merge(action_search_group_attr|default({})),
+            action_search_attr: { class: _self.field_class() ~ ' w-56 rounded-e-none' }|merge(action_search_attr|default({})),
+        } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -140,7 +143,7 @@
 {% endblock %}
 
 {% block filtration_form_content %}
-    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-end gap-4 ' ~ attr.class|default(''))|trim }) } %}
+    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-start gap-4 ' ~ attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -152,9 +155,13 @@
 {% endblock %}
 
 {% block filtration_form_submit %}
-    {% with { attr: { class: _self.button_class('primary', null, {}) } } %}
-        {{ parent() }}
-    {% endwith %}
+    <div class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium" aria-hidden="true">&nbsp;</span>
+
+        {% with { attr: { class: _self.button_class('primary', null, {}) } } %}
+            {{ parent() }}
+        {% endwith %}
+    </div>
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
@@ -171,6 +178,12 @@
 
         {{ form_errors(form) }}
     </div>
+{% endblock %}
+
+{% block form_errors %}
+    {% for error in errors %}
+        <p class="text-sm text-red-700 dark:text-red-400" id="{{ id }}_error{{ loop.index }}">{{ error.message }}</p>
+    {% endfor %}
 {% endblock %}
 
 {% block kreyu_data_table_date_range_widget %}

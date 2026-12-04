@@ -202,7 +202,7 @@ Column header filters can't be search filters; see [Column header filters](#colu
 
 The search box renders in the action bar, in the [`action_search`](../../reference/twig.md#action-bar-blocks) block:
 
-- `action_search` renders each search input, then the `action_search_submit` block.
+- `action_search` renders each search input, then the `action_search_submit` block, then the [validation errors](#validating-filter-values) of the search filters.
 - `action_search_submit` renders the search button. It submits the filter form, as pressing Enter in the input does.
 - `action_search_submit_icon` renders the button's content: "Search" in `base`, a magnifier icon in the other themes.
 
@@ -211,6 +211,44 @@ Set classes and other attributes with `action_search_attr` (each input) and `act
 In browser tests, find the input by `data-testid="kreyu-search-input"` and the button by `data-testid="kreyu-search-submit"`.
 
 Searching doesn't open the filter panel. `has_active_non_search_filters` ignores search filters; see [Active filters](#active-filters).
+
+## Validating filter values
+
+**Add constraints to a filter's field with `form_options`.** Each filter is a regular Symfony form field, so `constraints` and `invalid_message` work as in any form:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\NumericFilterType;
+use Symfony\Component\Validator\Constraints\PositiveOrZero;
+
+$builder->addFilter('stock', NumericFilterType::class, [
+    'form_options' => [
+        'constraints' => [new PositiveOrZero()],
+    ],
+]);
+```
+
+When a user submits an invalid value, like `-5` here or `abc` in a number field:
+
+- No submitted filter applies. The table shows the [saved](#saving-applied-filters) or [default](#default-filtration) filters, or none.
+- The form keeps what the user typed and shows each error under its filter: in the filter panel, in the column header or under the search box.
+- The filter panel opens.
+
+Errors of a filter's fields show once, under the whole filter. Every built-in theme renders them with `form_errors()`, so your [form themes](theming.md#your-form-themes) style them.
+
+::: tip Writing your own request handler?
+Pass the submitted filter form to the data table, so the view renders that form with its errors:
+
+```php
+$form = $dataTable->createFiltrationFormBuilder()->getForm();
+$form->submit($data);
+
+$dataTable->setFiltrationForm($form);
+
+if ($form->isValid()) {
+    $dataTable->filter($form->getData());
+}
+```
+:::
 
 ## Active filters
 

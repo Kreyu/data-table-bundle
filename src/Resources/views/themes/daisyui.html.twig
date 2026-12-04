@@ -74,8 +74,11 @@
 {% endblock %}
 
 {% block action_search %}
-    <div class="join">
-        {% with { action_search_attr: { class: 'input input-sm join-item w-56' }|merge(action_search_attr|default({})) } %}
+    <div>
+        {% with {
+            action_search_group_attr: { class: 'join' }|merge(action_search_group_attr|default({})),
+            action_search_attr: { class: 'input input-sm join-item w-56' }|merge(action_search_attr|default({})),
+        } %}
             {{ parent() }}
         {% endwith %}
     </div>
@@ -134,15 +137,19 @@
 {% endblock %}
 
 {% block filtration_form_content %}
-    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-end gap-4 ' ~ attr.class|default(''))|trim }) } %}
+    {% with { attr: attr|default({})|merge({ class: ('flex flex-wrap items-start gap-4 ' ~ attr.class|default(''))|trim }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
 
 {% block filtration_form_submit %}
-    {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
-        {{ parent() }}
-    {% endwith %}
+    <div class="flex flex-col gap-1.5">
+        <span class="label text-sm font-medium" aria-hidden="true">&nbsp;</span>
+
+        {% with { attr: { class: 'btn btn-sm btn-primary' } } %}
+            {{ parent() }}
+        {% endwith %}
+    </div>
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}

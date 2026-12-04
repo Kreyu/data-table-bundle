@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\SchemaTool;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvent;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvents;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreApplyExpressionEvent;
@@ -17,6 +20,7 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\Par
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DoctrineOrmFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
@@ -29,12 +33,16 @@ use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Author;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Book;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Category;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Product;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Query\NotSupportedProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Uid\Ulid;
 
 class DoctrineOrmFilterHandlerTest extends TestCase
 {
@@ -167,18 +175,7 @@ class DoctrineOrmFilterHandlerTest extends TestCase
 
     public function testDateFiltersBindDatesWithoutTime(): void
     {
-        $registry = new FilterRegistry(
-            types: TypeRegistryArguments::createTypes([
-                new FilterType(),
-                new DoctrineOrmFilterType(),
-                new DateFilterType(),
-                new DateRangeFilterType(),
-            ]),
-            typeExtensions: [],
-            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
-        );
-
-        $filterFactory = new FilterFactory($registry);
+        $filterFactory = $this->createFilterFactory();
 
         $queryBuilder = TestEntityManagerFactory::create()
             ->createQueryBuilder()
@@ -203,6 +200,112 @@ class DoctrineOrmFilterHandlerTest extends TestCase
         $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('releasedOn_0')?->getType());
         $this->assertSame(Types::DATE_IMMUTABLE, $queryBuilder->getParameter('createdOn_1_from')?->getType());
         $this->assertFalse($queryBuilder->getParameter('createdOn_1_to')?->typeWasSpecified());
+    }
+
+    public function testEntityFiltersMatchUlidAndIntegerIdentifiers(): void
+    {
+        $entityManager = TestEntityManagerFactory::create();
+
+        (new SchemaTool($entityManager))->createSchema([
+            $entityManager->getClassMetadata(Author::class),
+            $entityManager->getClassMetadata(Book::class),
+            $entityManager->getClassMetadata(Category::class),
+            $entityManager->getClassMetadata(Product::class),
+        ]);
+
+        $tolkien = new Author(new Ulid());
+        $herbert = new Author(new Ulid());
+        $stationery = new Category(1, 'Stationery');
+        $games = new Category(2, 'Games');
+
+        $entities = [
+            $tolkien,
+            $herbert,
+            $stationery,
+            $games,
+            new Book(1, 'The Hobbit', $tolkien),
+            new Book(2, 'Dune', $herbert),
+            new Product(1, 'Notebook', $stationery),
+            new Product(2, 'Chess', $games),
+        ];
+
+        foreach ($entities as $entity) {
+            $entityManager->persist($entity);
+        }
+
+        $entityManager->flush();
+
+        $filterBooks = fn (FilterData $data): QueryBuilder => $this->filterBy(
+            $entityManager,
+            Book::class,
+            'author',
+            $data,
+        );
+        $filterProducts = fn (FilterData $data): QueryBuilder => $this->filterBy(
+            $entityManager,
+            Product::class,
+            'category',
+            $data,
+        );
+
+        $booksByAuthor = $filterBooks(new FilterData($tolkien, Operator::Equals));
+        $booksByAuthors = $filterBooks(new FilterData(new ArrayCollection([$herbert]), Operator::In));
+        $productsByCategory = $filterProducts(new FilterData($stationery, Operator::Equals));
+        $productsByCategories = $filterProducts(new FilterData(new ArrayCollection([$games]), Operator::In));
+
+        $this->assertSame(['The Hobbit'], $booksByAuthor->getQuery()->getSingleColumnResult());
+        $this->assertSame(['Dune'], $booksByAuthors->getQuery()->getSingleColumnResult());
+        $this->assertSame(['Notebook'], $productsByCategory->getQuery()->getSingleColumnResult());
+        $this->assertSame(['Chess'], $productsByCategories->getQuery()->getSingleColumnResult());
+
+        $authorsParameter = $booksByAuthors->getParameters()->first();
+        $categoriesParameter = $productsByCategories->getParameters()->first();
+
+        $this->assertInstanceOf(Parameter::class, $authorsParameter);
+        $this->assertInstanceOf(Parameter::class, $categoriesParameter);
+        $this->assertSame([$herbert->getId()->toBinary()], $authorsParameter->getValue());
+        $this->assertFalse($categoriesParameter->typeWasSpecified());
+    }
+
+    /**
+     * @param class-string $entityClass
+     */
+    private function filterBy(
+        EntityManagerInterface $entityManager,
+        string $entityClass,
+        string $relation,
+        FilterData $data,
+    ): QueryBuilder {
+        $queryBuilder = $entityManager
+            ->createQueryBuilder()
+            ->select('entity.name')
+            ->from($entityClass, 'entity')
+        ;
+
+        $this
+            ->createFilterFactory()
+            ->createNamed($relation, EntityFilterType::class)
+            ->handle(new DoctrineOrmProxyQuery($queryBuilder), $data)
+        ;
+
+        return $queryBuilder;
+    }
+
+    private function createFilterFactory(): FilterFactory
+    {
+        $registry = new FilterRegistry(
+            types: TypeRegistryArguments::createTypes([
+                new FilterType(),
+                new DoctrineOrmFilterType(),
+                new DateFilterType(),
+                new DateRangeFilterType(),
+                new EntityFilterType(),
+            ]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        );
+
+        return new FilterFactory($registry);
     }
 
     private function createHandler(mixed $expression = null, array $parameters = []): DoctrineOrmFilterHandler

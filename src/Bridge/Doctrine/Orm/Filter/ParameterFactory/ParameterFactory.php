@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory;
 
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Proxy\DefaultProxyClassNameResolver;
 use Doctrine\ORM\Query\Parameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\LikePattern;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
@@ -48,7 +55,7 @@ class ParameterFactory implements ParameterFactoryInterface
             return $parameters;
         }
 
-        $parameters[] = new Parameter($name, match ($operator) {
+        $parameters[] = $this->createParameter($query, $name, match ($operator) {
             Operator::Contains, Operator::NotContains => '%'.$this->escapeLikeValue($value).'%',
             Operator::StartsWith => $this->escapeLikeValue($value).'%',
             Operator::EndsWith => '%'.$this->escapeLikeValue($value),
@@ -56,6 +63,122 @@ class ParameterFactory implements ParameterFactoryInterface
         });
 
         return $parameters;
+    }
+
+    private function createParameter(DoctrineOrmProxyQueryInterface $query, string $name, mixed $value): Parameter
+    {
+        $isList = $value instanceof Collection || is_array($value);
+
+        $entities = match (true) {
+            $value instanceof Collection => $value->toArray(),
+            is_array($value) => $value,
+            default => [$value],
+        };
+
+        $entityClass = $this->getSharedClass($entities);
+
+        if ($entityClass === null) {
+            return new Parameter($name, $value);
+        }
+
+        $entityManager = $query->getQueryBuilder()->getEntityManager();
+        $identifierTypeName = $this->getIdentifierTypeName($entityManager, $entityClass);
+
+        if ($identifierTypeName === null) {
+            return new Parameter($name, $value);
+        }
+
+        $unitOfWork = $entityManager->getUnitOfWork();
+
+        /** @var list<object> $entityList */
+        $entityList = array_values($entities);
+
+        if (!$isList) {
+            return new Parameter($name, $unitOfWork->getSingleIdentifierValue($entityList[0]), $identifierTypeName);
+        }
+
+        $connection = $entityManager->getConnection();
+
+        $databaseValues = array_map(
+            static fn (object $entity): mixed => $connection->convertToDatabaseValue(
+                $unitOfWork->getSingleIdentifierValue($entity),
+                $identifierTypeName,
+            ),
+            $entityList,
+        );
+
+        $isBinary = $this->isBinaryType($connection, $identifierTypeName);
+
+        if (!$isBinary) {
+            return new Parameter($name, $databaseValues);
+        }
+
+        return new Parameter($name, $databaseValues, ArrayParameterType::BINARY);
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     *
+     * @return class-string|null
+     */
+    private function getSharedClass(array $values): ?string
+    {
+        $objects = array_filter($values, is_object(...));
+        $hasOnlyObjects = count($objects) === count($values);
+
+        if (!$hasOnlyObjects) {
+            return null;
+        }
+
+        $classNames = array_values(array_unique(array_map(DefaultProxyClassNameResolver::getClass(...), $objects)));
+        $hasOneClass = count($classNames) === 1;
+
+        if (!$hasOneClass) {
+            return null;
+        }
+
+        return $classNames[0];
+    }
+
+    private function isBinaryType(Connection $connection, string $typeName): bool
+    {
+        $bindingType = $this->getType($connection, $typeName)->getBindingType();
+
+        return $bindingType === ParameterType::BINARY;
+    }
+
+    private function getType(Connection $connection, string $typeName): Type
+    {
+        $configuration = $connection->getConfiguration();
+        $hasTypeProvider = method_exists($configuration, 'getTypeProvider');
+
+        if ($hasTypeProvider) {
+            return $configuration->getTypeProvider()->get($typeName);
+        }
+
+        // @mago-expect analysis:deprecated-method
+        return Type::getType($typeName);
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function getIdentifierTypeName(EntityManagerInterface $entityManager, string $class): ?string
+    {
+        $isTransient = $entityManager->getMetadataFactory()->isTransient($class);
+
+        if ($isTransient) {
+            return null;
+        }
+
+        $metadata = $entityManager->getClassMetadata($class);
+        $identifierFieldNames = $metadata->getIdentifierFieldNames();
+
+        if (count($identifierFieldNames) !== 1) {
+            return null;
+        }
+
+        return $metadata->getTypeOfField($identifierFieldNames[0]);
     }
 
     private function escapeLikeValue(mixed $value): string

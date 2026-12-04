@@ -17,6 +17,10 @@
                 "enabled": true,
                 "fetch": "eager"
             },
+            "row-details": {
+                "enabled": true,
+                "fetch": "eager"
+            },
             "bootstrap-modal": {
                 "enabled": false,
                 "fetch": "eager"

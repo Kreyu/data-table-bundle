@@ -51,3 +51,18 @@
 .demo-nowrap {
     white-space: nowrap;
 }
+
+.demo-preview {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    margin: 0;
+}
+
+.demo-preview dt {
+    font-weight: 600;
+}
+
+.demo-preview dd {
+    margin: 0;
+}

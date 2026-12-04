@@ -53,6 +53,7 @@ Sort it so equal values sit next to each other, e.g. with [default sorting](sort
 - Values are compared with `===`. Two `DateTime` objects with the same date and time are one group, even as separate objects.
 - Other objects are one group only when they're the same instance. Grouping by a value object (UUID, money)? Return a scalar from a `group_by` callable.
 - Each page starts with a header, even when its group began on the previous page.
+- Each group ends with a footer row. Built-in themes render it empty; see [Group totals](#group-totals).
 - Exports and the [profiler](profiler.md) list only the data rows.
 
 ## How the header shows the value
@@ -90,7 +91,8 @@ Other objects can't be printed. Return a scalar from a `group_by` callable, or o
 | `value_row.vars.group_value`       | Group value, as `group_by` returned it        |
 | `value_row.vars.group_label`       | Group value prepared for printing (see above) |
 | `value_row.vars.group_label_has_time` | Date labels: `true` if the time isn't midnight. `null` for other labels |
-| `value_row.vars.row_type`          | `group_header` (data rows: `value`)           |
+| `value_row.vars.group_rows`        | The group's rows on this page. Each row's `data` is its object or array |
+| `value_row.vars.row_type`          | `group_header`, `group_footer` (data rows: `value`) |
 | `column_count`                     | Visible columns, for `colspan`                |
 | `table_body_row_group_header_attr` | Attributes of the `<th>`                      |
 
@@ -100,13 +102,15 @@ Bootstrap 5 adds `class="table-light"` to the `<th>`. Change it without overridi
 {{ data_table(products, { table_body_row_group_header_attr: { class: 'table-secondary' } }) }}
 ```
 
-::: warning Overriding `table_body_row_results`? Render the header rows too.
-They come in `value_rows` with `row_type == 'group_header'` and no cells:
+::: warning Overriding `table_body_row_results`? Render the header and footer rows too.
+They come in `value_rows` with `row_type` `group_header` or `group_footer` and no cells:
 
 ```twig
 {% for value_row in value_rows %}
     {% if value_row.vars.row_type == 'group_header' %}
         {{ block('table_body_row_group_header', theme) }}
+    {% elseif value_row.vars.row_type == 'group_footer' %}
+        {{ block('table_body_row_group_footer', theme) }}
     {% else %}
         {# your data row #}
     {% endif %}
@@ -115,3 +119,90 @@ They come in `value_rows` with `row_type == 'group_header'` and no cells:
 :::
 
 See [Theming](theming.md) for where to put block overrides.
+
+## Group totals
+
+**The bundle doesn't compute totals. Print your own in the group header or in `table_body_row_group_footer`.**
+The footer block renders after each group's last row on the page and is empty by default.
+It gets the same variables as the header, listed above.
+
+### Totals of the current page
+
+`value_row.vars.group_rows` holds the group's rows on this page. Sum their `data`:
+
+```twig
+{% block table_body_row_group_footer %}
+    <tr>
+        <th colspan="{{ column_count }}">
+            {{ value_row.vars.group_rows|length }} products,
+            {{ value_row.vars.group_rows|reduce((total, row) => total + row.data.price, 0) }}
+        </th>
+    </tr>
+{% endblock %}
+```
+
+::: tip Groups split over two pages show each page's part.
+Use the next recipe for the whole group.
+:::
+
+### Totals of the whole result
+
+**Compute them in your type's `buildView()` from the table's query, and pass them as a view variable.**
+`$dataTable->getQuery()` has the filters, sorting and page applied. Copy its query builder and drop the sorting and the page:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableView;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function __construct(
+        private readonly ProductRepository $productRepository,
+    ) {}
+
+    public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void
+    {
+        $query = $dataTable->getQuery();
+
+        if ($query instanceof DoctrineOrmProxyQueryInterface) {
+            $view->vars['price_totals'] = $this->productRepository->sumPricesByCategory($query->getQueryBuilder());
+        }
+    }
+}
+```
+
+`src/Repository/ProductRepository.php`:
+
+```php
+public function sumPricesByCategory(QueryBuilder $tableQueryBuilder): array
+{
+    $totals = (clone $tableQueryBuilder)
+        ->select('category.name AS groupValue, SUM(product.price) AS total')
+        ->resetDQLPart('orderBy')
+        ->groupBy('category.name')
+        ->setFirstResult(0)
+        ->setMaxResults(null)
+        ->getQuery()
+        ->getArrayResult();
+
+    return array_column($totals, 'total', 'groupValue');
+}
+```
+
+Read the total by the group value:
+
+```twig
+{% block table_body_row_group_footer %}
+    <tr>
+        <th colspan="{{ column_count }}">{{ price_totals[value_row.vars.group_value] ?? 0 }}</th>
+    </tr>
+{% endblock %}
+```
+
+::: warning Totals are looked up by `group_value`.
+Group by a path or callable that returns a scalar, so it can be an array key.
+:::
+
+Tables you don't own get totals the same way from a [type extension](extensibility.md)'s `buildView()`.

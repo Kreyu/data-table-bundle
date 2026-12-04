@@ -15,6 +15,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\RowDetailsActionType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\BooleanFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
@@ -51,7 +52,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Every built-in column type, header and panel filters, global search, every action type,
- * batch actions, CSV and XLSX export, personalization, two column visibility groups and keyset pagination.
+ * batch actions, lazy row details, CSV and XLSX export, personalization, two column visibility groups and keyset pagination.
  */
 class ProductDataTableType extends AbstractDataTableType
 {
@@ -105,6 +106,11 @@ class ProductDataTableType extends AbstractDataTableType
             'exporting_enabled' => true,
             'per_page_choices' => self::PER_PAGE_CHOICES,
             'keyset' => true,
+            'row_details' => [
+                'url' => fn (Product $product): string => $this->urlGenerator->generate('product_preview', [
+                    'id' => $product->getId(),
+                ]),
+            ],
             'column_visibility_groups' => [
                 self::GROUP_OVERVIEW => 'product.column_group.overview',
                 self::GROUP_DETAILS => 'product.column_group.details',
@@ -282,6 +288,10 @@ class ProductDataTableType extends AbstractDataTableType
                     'label_confirm' => new TranslatableMessage('product.confirmation.archive_selected.confirm'),
                     'type' => 'danger',
                 ],
+            ])
+            ->addRowAction('preview', RowDetailsActionType::class, [
+                'label' => 'product.action.preview',
+                'icon' => $theme->getIconName('chevron-down', 'chevron-down'),
             ])
             ->addRowAction('details', ModalActionType::class, [
                 'label' => 'product.action.details',

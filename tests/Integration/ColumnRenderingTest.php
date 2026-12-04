@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\RowDetailsActionType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\BooleanColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType;
@@ -200,6 +201,57 @@ class ColumnRenderingTest extends KernelTestCase
         }
     }
 
+    public function testRowDetailsRenderAHiddenFullWidthRowToggledByTheRowAction(): void
+    {
+        self::bootKernel(['debug' => false]);
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $twig = self::getContainer()->get('twig');
+        $this->assertInstanceOf(Environment::class, $twig);
+
+        $template = $twig->createTemplate('{{ data_table(view) }}');
+
+        foreach (self::THEMES as $theme) {
+            $query = new ArrayProxyQuery([['id' => 7, 'name' => 'Desk lamp']]);
+            $builder = $factory->createNamedBuilder('products', DataTableType::class, $query, [
+                'themes' => [sprintf(self::THEME_TEMPLATE, $theme), self::ICON_THEME],
+                'row_details' => [
+                    'template_path' => 'column/product_name.html.twig',
+                    'template_vars' => static fn (array $product): array => ['name' => $product['name']],
+                ],
+            ]);
+            $builder->addColumn('name', TextColumnType::class, ['property_path' => '[name]']);
+            $builder->addRowAction('details', RowDetailsActionType::class);
+
+            $document = new \DOMDocument();
+            $document->loadHTML(
+                '<meta charset="UTF-8">'
+                    .$template->render([
+                        'view' => $builder->getDataTable()->createView(),
+                    ]),
+                LIBXML_NOERROR,
+            );
+            $xpath = new \DOMXPath($document);
+
+            $detailsRow = $this->findByXpath($xpath, '//tbody/tr[@id="products--row-details--0"]', $theme);
+            $this->assertTrue($detailsRow->hasAttribute('hidden'), $theme);
+            $this->assertSame('Desk lamp', self::readVisibleText($detailsRow), $theme);
+
+            $detailsCell = $this->findByXpath($xpath, '//tbody/tr[@id="products--row-details--0"]/td', $theme);
+            $this->assertEquals(
+                $xpath->evaluate('count(//thead/tr[1]/th)'),
+                (int) $detailsCell->getAttribute('colspan'),
+                $theme,
+            );
+
+            $toggle = $this->findByXpath($xpath, '//tbody//button[@aria-controls="products--row-details--0"]', $theme);
+            $this->assertSame('false', $toggle->getAttribute('aria-expanded'), $theme);
+            $this->assertSame('Details', self::readVisibleText($toggle), $theme);
+        }
+    }
+
     /**
      * @param array<string, \DOMElement> $cells
      */
@@ -255,6 +307,20 @@ class ColumnRenderingTest extends KernelTestCase
         $this->assertInstanceOf(\DOMElement::class, $cell, sprintf('Theme "%s" rendered no value cell.', $theme));
 
         return $cell;
+    }
+
+    private function findByXpath(\DOMXPath $xpath, string $expression, string $theme): \DOMElement
+    {
+        $nodes = $xpath->query($expression);
+        $element = $nodes === false ? null : $nodes->item(0);
+
+        $this->assertInstanceOf(
+            \DOMElement::class,
+            $element,
+            sprintf('Theme "%s" rendered no "%s".', $theme, $expression),
+        );
+
+        return $element;
     }
 
     private static function findElement(\DOMElement $parent, string $tagName): ?\DOMElement

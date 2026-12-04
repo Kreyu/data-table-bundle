@@ -21,6 +21,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
+use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
@@ -32,6 +33,7 @@ use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -80,6 +82,7 @@ final class DataTableType implements DataTableTypeInterface
             'exporting_enabled' => $builder->setExportingEnabled(...),
             'exporting_form_factory' => $builder->setExportFormFactory(...),
             'request_handler' => $builder->setRequestHandler(...),
+            'label_strategy' => $builder->setLabelStrategy(...),
             'pagination_factory' => $builder->setPaginationFactory(...),
             'keyset' => $builder->setKeyset(...),
             'keyset_without_count' => $builder->setKeysetWithoutCount(...),
@@ -161,6 +164,7 @@ final class DataTableType implements DataTableTypeInterface
         $this->configureFiltrationOptions($resolver);
         $this->configurePersonalizationOptions($resolver);
         $this->configureExportingOptions($resolver);
+        $this->configureRowDetailsOptions($resolver);
     }
 
     public function createDefaultQuery(array $options): mixed
@@ -190,6 +194,7 @@ final class DataTableType implements DataTableTypeInterface
                 'column_factory' => $this->defaults['column_factory'] ?? null,
                 'action_factory' => $this->defaults['action_factory'] ?? null,
                 'request_handler' => $this->defaults['request_handler'] ?? null,
+                'label_strategy' => $this->defaults['label_strategy'] ?? null,
                 'column_visibility_groups' => [],
                 'async' => $this->defaults['async'] ?? false,
                 'async_loading' => $this->defaults['async_loading'] ?? AsyncLoading::Lazy,
@@ -207,6 +212,7 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('column_factory', ['null', ColumnFactoryInterface::class])
             ->setAllowedTypes('action_factory', ['null', ActionFactoryInterface::class])
             ->setAllowedTypes('request_handler', ['null', RequestHandlerInterface::class])
+            ->setAllowedTypes('label_strategy', ['null', LabelStrategyInterface::class])
             ->setAllowedTypes('column_visibility_groups', 'array')
             ->setAllowedValues('column_visibility_groups', $this->areColumnVisibilityGroupsValid(...))
             ->setAllowedTypes('async', 'bool')
@@ -356,6 +362,48 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('exporting_enabled', 'bool')
             ->setAllowedTypes('exporting_form_factory', ['null', FormFactoryInterface::class])
         ;
+    }
+
+    private function configureRowDetailsOptions(OptionsResolver $resolver): void
+    {
+        $resolver
+            ->setDefault('row_details', null)
+            ->setAllowedTypes('row_details', ['null', 'array'])
+            ->setNormalizer('row_details', $this->normalizeRowDetails(...))
+        ;
+    }
+
+    /**
+     * @param array<string, mixed>|null $rowDetails
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private function normalizeRowDetails(Options $options, ?array $rowDetails): ?array
+    {
+        if ($rowDetails === null) {
+            return null;
+        }
+
+        $rowDetailsResolver = (new OptionsResolver())
+            ->setDefaults([
+                'template_path' => null,
+                'template_vars' => [],
+                'url' => null,
+            ])
+            ->setAllowedTypes('template_path', ['null', 'string'])
+            ->setAllowedTypes('template_vars', ['array', \Closure::class])
+            ->setAllowedTypes('url', ['null', \Closure::class])
+        ;
+
+        $rowDetails = $rowDetailsResolver->resolve($rowDetails);
+        $hasTemplate = $rowDetails['template_path'] !== null;
+        $hasUrl = $rowDetails['url'] !== null;
+
+        if ($hasTemplate === $hasUrl) {
+            throw new InvalidOptionsException('The "row_details" option needs either "template_path" or "url".');
+        }
+
+        return $rowDetails;
     }
 
     private function areColumnVisibilityGroupsValid(array $columnVisibilityGroups): bool
@@ -561,6 +609,7 @@ final class DataTableType implements DataTableTypeInterface
             $valueRowView = new ValueRowView($view, $index, $data);
             $valueRowView->vars['row'] = $valueRowView;
             $valueRowView->vars['attr'] = $this->getValueRowAttributes($dataTable, $data);
+            $valueRowView->vars['row_details'] = $this->createRowDetailsVars($dataTable, $valueRowView);
 
             foreach ($columns as $column) {
                 $valueRowView->children[$column->getName()] = $column->createValueView($valueRowView);
@@ -584,6 +633,31 @@ final class DataTableType implements DataTableTypeInterface
     }
 
     /**
+     * @return array{id: string, url: mixed, template_path: mixed, template_vars: mixed}|null
+     */
+    private function createRowDetailsVars(DataTableInterface $dataTable, ValueRowView $valueRowView): ?array
+    {
+        $config = $dataTable->getConfig();
+
+        /** @var array{template_path: string|null, template_vars: array<array-key, mixed>|\Closure, url: \Closure|null}|null $rowDetails */
+        $rowDetails = $config->getOption('row_details');
+
+        if ($rowDetails === null) {
+            return null;
+        }
+
+        $url = $rowDetails['url'];
+        $templateVars = $rowDetails['template_vars'];
+
+        return [
+            'id' => sprintf('%s--row-details--%d', $config->getName(), $valueRowView->index),
+            'url' => $url === null ? null : $url($valueRowView->data),
+            'template_path' => $rowDetails['template_path'],
+            'template_vars' => $templateVars instanceof \Closure ? $templateVars($valueRowView->data) : $templateVars,
+        ];
+    }
+
+    /**
      * @param array<ColumnInterface> $columns
      *
      * @return \Generator<int, ValueRowView>
@@ -602,25 +676,51 @@ final class DataTableType implements DataTableTypeInterface
             return;
         }
 
-        $propertyAccessor = PropertyAccess::createPropertyAccessor();
-        $isFirstRow = true;
-        $previousGroupValue = null;
+        /** @var mixed $groupValue */
+        foreach ($this->splitIntoGroups($valueRowViews, $groupBy) as [$groupValue, $groupRows]) {
+            yield $this->createGroupRowView($view, 'group_header', $groupRows[0]->index, $groupValue, $groupRows);
 
-        foreach ($valueRowViews as $valueRowView) {
-            /** @var mixed $groupValue */
-            $groupValue = $this->getGroupValue($valueRowView->data, $groupBy, $propertyAccessor);
-            $isSameGroup = $this->isSameGroupValue($groupValue, $previousGroupValue);
-
-            if ($isFirstRow || !$isSameGroup) {
-                yield $this->createGroupHeaderRowView($view, $valueRowView->index, $groupValue);
+            foreach ($groupRows as $groupRow) {
+                yield $groupRow;
             }
 
-            yield $valueRowView;
+            $lastGroupRow = $groupRows[array_key_last($groupRows)];
 
-            $isFirstRow = false;
+            yield $this->createGroupRowView($view, 'group_footer', $lastGroupRow->index, $groupValue, $groupRows);
+        }
+    }
 
-            /** @var mixed $previousGroupValue */
-            $previousGroupValue = $groupValue;
+    /**
+     * @param iterable<ValueRowView> $valueRowViews
+     *
+     * @return \Generator<int, array{mixed, non-empty-list<ValueRowView>}>
+     */
+    private function splitIntoGroups(iterable $valueRowViews, string|callable $groupBy): \Generator
+    {
+        $propertyAccessor = PropertyAccess::createPropertyAccessor();
+        $groupValue = null;
+        $groupRows = [];
+
+        foreach ($valueRowViews as $valueRowView) {
+            /** @var mixed $rowGroupValue */
+            $rowGroupValue = $this->getGroupValue($valueRowView->data, $groupBy, $propertyAccessor);
+            $isSameGroup = $this->isSameGroupValue($rowGroupValue, $groupValue);
+            $hasGroupRows = $groupRows !== [];
+
+            if ($hasGroupRows && !$isSameGroup) {
+                yield [$groupValue, $groupRows];
+
+                $groupRows = [];
+            }
+
+            $groupRows[] = $valueRowView;
+
+            /** @var mixed $groupValue */
+            $groupValue = $rowGroupValue;
+        }
+
+        if ($groupRows !== []) {
+            yield [$groupValue, $groupRows];
         }
     }
 
@@ -655,16 +755,26 @@ final class DataTableType implements DataTableTypeInterface
         return $propertyAccessor->getValue($data, $groupBy);
     }
 
-    private function createGroupHeaderRowView(DataTableView $view, int $index, mixed $groupValue): ValueRowView
-    {
-        $groupHeaderRowView = new ValueRowView($view, $index, null);
-        $groupHeaderRowView->vars['row'] = $groupHeaderRowView;
-        $groupHeaderRowView->vars['row_type'] = 'group_header';
-        $groupHeaderRowView->vars['group_value'] = $groupValue;
-        $groupHeaderRowView->vars['group_label'] = $this->getGroupLabel($groupValue);
-        $groupHeaderRowView->vars['group_label_has_time'] = $this->hasGroupLabelTime($groupValue);
+    /**
+     * @param 'group_header'|'group_footer' $rowType
+     * @param list<ValueRowView>            $groupRows
+     */
+    private function createGroupRowView(
+        DataTableView $view,
+        string $rowType,
+        int $index,
+        mixed $groupValue,
+        array $groupRows,
+    ): ValueRowView {
+        $groupRowView = new ValueRowView($view, $index, null);
+        $groupRowView->vars['row'] = $groupRowView;
+        $groupRowView->vars['row_type'] = $rowType;
+        $groupRowView->vars['group_value'] = $groupValue;
+        $groupRowView->vars['group_label'] = $this->getGroupLabel($groupValue);
+        $groupRowView->vars['group_label_has_time'] = $this->hasGroupLabelTime($groupValue);
+        $groupRowView->vars['group_rows'] = $groupRows;
 
-        return $groupHeaderRowView;
+        return $groupRowView;
     }
 
     private function hasGroupLabelTime(mixed $groupValue): ?bool

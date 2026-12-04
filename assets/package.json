@@ -25,6 +25,11 @@
                 "fetch": "eager",
                 "enabled": true
             },
+            "row-details": {
+                "main": "controllers/row-details.js",
+                "fetch": "eager",
+                "enabled": true
+            },
             "bootstrap-modal": {
                 "main": "controllers/bootstrap/modal.js",
                 "fetch": "eager",

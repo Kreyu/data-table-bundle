@@ -7,7 +7,7 @@ page:
     index:
         title: Themes
         intro: 'Pick a theme. Every page renders the same three tables from a SQLite database through Doctrine ORM:'
-        products_description: every built-in column type, header filters, the filter panel, global search, sorting, keyset pagination, row, batch and global actions, CSV and XLSX export, personalization and column visibility groups.
+        products_description: every built-in column type, header filters, the filter panel, global search, sorting, keyset pagination, row, batch and global actions, row details loaded on first open, CSV and XLSX export, personalization and column visibility groups.
         products_by_category_description: rows grouped by category, with a header row above each group.
         recent_products_description: keyset pagination without counting the rows, newest update first. Previous and next only.
 
@@ -34,6 +34,8 @@ product:
         stock: Stock
         weight: Weight (kg)
         description: Description
+        tags: Tags
+        availability: Availability
         created_on: Created on
         updated_at: Updated at
     filter:
@@ -43,6 +45,7 @@ product:
         compare_selected: Compare selected
         archive_selected: Archive selected
         details: Details
+        preview: Preview
         website: Website
         archive: Archive
         more: More
@@ -63,3 +66,5 @@ product:
             confirm: Archive
     compare:
         title: Compare %count% products
+    preview:
+        period: '%start% to %end%'

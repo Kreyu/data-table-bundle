@@ -431,9 +431,11 @@ Each item of `value_rows`:
 | Variable      | Usage                                                                                                                       |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `attr`        | Attributes of the row `<tr>`.                                                                                               |
-| `row_type`    | `value`, or `group_header` for a [group](../docs/features/grouping.md) header (block `table_body_row_group_header`).        |
-| `group_value` | Group header rows only: the group value.                                                                                    |
-| `group_label` | Group header rows only: the group value ready to print. Dates stay dates, and `base` prints them in the request's locale, with the time unless `group_label_has_time` is `false`. `group_label_has_time` is `null` for other labels. Enums become their case name. Translatable values stay as they are, and `base` translates them. |
+| `row_type`    | `value`; `group_header` or `group_footer` for a [group](../docs/features/grouping.md)'s header or footer (blocks `table_body_row_group_header`, `table_body_row_group_footer`; the footer block is empty in `base`). |
+| `group_value` | Group rows only: the group value.                                                                                           |
+| `group_rows`  | Group rows only: the group's value rows on the current page. Read each row's `data` for [group totals](../docs/features/grouping.md#group-totals). |
+| `group_label` | Group rows only: the group value ready to print. Dates stay dates, and `base` prints them in the request's locale, with the time unless `group_label_has_time` is `false`. `group_label_has_time` is `null` for other labels. Enums become their case name. Translatable values stay as they are, and `base` translates them. |
+| `row_details` | Value rows only: `null` without the [`row_details`](../docs/features/row-details.md) option. Otherwise `id`, `url`, `template_path` and `template_vars` of the details row, rendered by the `table_body_row_details` block. |
 
 ### Column header variables
 
@@ -572,6 +574,7 @@ No type sets these. Pass them to `data_table()`, or set them with `{% with %}` i
 | `table_body_row_group_header_attr` | Group header `<th>`. Bootstrap 5 default: `class="table-light"`.     |
 | `table_attr`                       | `<table>`. Your `class` replaces the Bootstrap 5 and Tabler default. daisyUI and Tailwind add their classes to yours. |
 | `table_body_row_no_results_attr`   | `<td>` of the "No results found" row.                                |
+| `table_body_row_details_attr`      | `<td>` of each [details row](../docs/features/row-details.md).       |
 
 ```twig
 {{ data_table(products, {

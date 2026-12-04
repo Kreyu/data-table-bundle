@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Test\DataTableIntegrationTestCase;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
+use Kreyu\Bundle\DataTableBundle\ValueRowView;
 
 class DataTableTypeGroupByTest extends DataTableIntegrationTestCase
 {
@@ -25,12 +26,14 @@ class DataTableTypeGroupByTest extends DataTableIntegrationTestCase
 
         $this->assertEquals(
             [
-                ['group_header', new \DateTimeImmutable('2024-01-01')],
-                ['value', $items[1]],
-                ['value', $items[3]],
-                ['group_header', new \DateTimeImmutable('2024-01-02')],
-                ['value', $items[0]],
-                ['value', $items[2]],
+                ['group_header', new \DateTimeImmutable('2024-01-01'), [$items[1], $items[3]]],
+                ['value', $items[1], []],
+                ['value', $items[3], []],
+                ['group_footer', new \DateTimeImmutable('2024-01-01'), [$items[1], $items[3]]],
+                ['group_header', new \DateTimeImmutable('2024-01-02'), [$items[0], $items[2]]],
+                ['value', $items[0], []],
+                ['value', $items[2], []],
+                ['group_footer', new \DateTimeImmutable('2024-01-02'), [$items[0], $items[2]]],
             ],
             $rows,
         );
@@ -44,9 +47,10 @@ class DataTableTypeGroupByTest extends DataTableIntegrationTestCase
 
         $this->assertEquals(
             [
-                ['group_header', new \DateTimeImmutable('2024-01-01')],
-                ['value', $items[1]],
-                ['value', $items[3]],
+                ['group_header', new \DateTimeImmutable('2024-01-01'), [$items[1], $items[3]]],
+                ['value', $items[1], []],
+                ['value', $items[3], []],
+                ['group_footer', new \DateTimeImmutable('2024-01-01'), [$items[1], $items[3]]],
             ],
             $this->getGroupedRows($dataTable),
         );
@@ -77,7 +81,11 @@ class DataTableTypeGroupByTest extends DataTableIntegrationTestCase
         $rows = [];
 
         foreach ($dataTable->createView()->valueRows as $row) {
-            $rows[] = [$row->vars['row_type'], $row->data ?? $row->vars['group_value']];
+            /** @var list<ValueRowView> $groupRows */
+            $groupRows = $row->vars['group_rows'] ?? [];
+            $groupRowsData = array_map(static fn (ValueRowView $groupRow): mixed => $groupRow->data, $groupRows);
+
+            $rows[] = [$row->vars['row_type'], $row->data ?? $row->vars['group_value'], $groupRowsData];
         }
 
         return $rows;

@@ -64,6 +64,14 @@ See [Your form themes](../../docs/features/theming.md#your-form-themes).
 - **type**: `null` or `RequestHandlerInterface`
 - **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
 
+### `label_strategy`
+
+- **type**: `null` or `LabelStrategyInterface`
+- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+
+Turns column, filter and action names into labels when they have no `label` option.
+`getLabel(string $name, LabelContext $context)` gets the name and what the label is for: `LabelContext::Column`, `Filter` or `Action`. See [Labels](../../docs/features/extensibility.md#labels).
+
 ### `async`
 
 - **type**: `bool`
@@ -291,3 +299,18 @@ See [column visibility groups](../../docs/features/column-visibility-groups.md).
 - **default**: `null`
 
 Property path or callable for the group value. Shows a header row above each group, see [Grouping](../../docs/features/grouping.md).
+
+### `row_details`
+
+- **type**: `null` or `array`
+- **default**: `null`
+
+Content of the details row under each row, opened by a [`RowDetailsActionType`](action/row-details.md) row action. Set one of:
+
+| Key             | Type                 | Meaning                                                        |
+|-----------------|----------------------|----------------------------------------------------------------|
+| `template_path` | `string`             | Template rendered with the table                               |
+| `template_vars` | `array` or `\Closure` | Variables for the template; the closure gets the row data. Default `[]` |
+| `url`           | `\Closure`           | Gets the row data, returns the URL loaded on first open        |
+
+See [Row details](../../docs/features/row-details.md).

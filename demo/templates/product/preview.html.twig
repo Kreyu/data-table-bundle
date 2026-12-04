@@ -1,0 +1,10 @@
+<turbo-frame id="{{ turboFrame }}">
+    <dl class="demo-preview" data-testid="kreyu-product-preview-{{ product.id }}">
+        <dt>{{ 'product.field.description'|trans }}</dt>
+        <dd>{{ product.description }}</dd>
+        <dt>{{ 'product.field.tags'|trans }}</dt>
+        <dd>{{ product.tags|join(', ') }}</dd>
+        <dt>{{ 'product.field.availability'|trans }}</dt>
+        <dd>{{ 'product.preview.period'|trans({ '%start%': product.availability.startDate|date('Y-m-d'), '%end%': product.availability.endDate|date('Y-m-d') }) }}</dd>
+    </dl>
+</turbo-frame>

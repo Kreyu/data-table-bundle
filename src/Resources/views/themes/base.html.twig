@@ -345,8 +345,14 @@
     {% for value_row in value_rows %}
         {% if value_row.vars.row_type == 'group_header' %}
             {{ block('table_body_row_group_header', theme) }}
+        {% elseif value_row.vars.row_type == 'group_footer' %}
+            {{ block('table_body_row_group_footer', theme) }}
         {% else %}
             <tr {% with { attr: value_row.vars.attr } %}{{ block('attributes') }}{% endwith %}>{{ data_table_value_row(value_row) }}</tr>
+
+            {% if value_row.vars.row_details ?? null %}
+                {{ block('table_body_row_details', theme) }}
+            {% endif %}
         {% endif %}
     {% endfor %}
 {% endblock %}
@@ -368,9 +374,27 @@
     </tr>
 {% endblock %}
 
+{% block table_body_row_group_footer %}{% endblock %}
+
 {% block table_body_row_no_results %}
     <tr>
         <td colspan="{{ column_count }}" {% with { attr: table_body_row_no_results_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>{{ 'No results found'|trans({}, 'KreyuDataTable') }}</td>
+    </tr>
+{% endblock %}
+
+{% block table_body_row_details %}
+    {% set row_details = value_row.vars.row_details %}
+
+    <tr id="{{ row_details.id }}" data-testid="kreyu-{{ row_details.id }}" hidden>
+        <td colspan="{{ column_count }}" {% with { attr: table_body_row_details_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>
+            {% if row_details.url is not null %}
+                <turbo-frame id="{{ row_details.id }}--frame" src="{{ row_details.url }}" loading="lazy" target="_top">
+                    {{- block('action_modal_loading', theme) -}}
+                </turbo-frame>
+            {% else %}
+                {{- include(row_details.template_path, row_details.template_vars) -}}
+            {% endif %}
+        </td>
     </tr>
 {% endblock %}
 

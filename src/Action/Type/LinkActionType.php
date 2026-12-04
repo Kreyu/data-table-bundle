@@ -11,7 +11,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class LinkActionType extends AbstractActionType
 {
-    use ResolvesRowActionCeditorlosuresTrait;
+    use ResolvesRowActionClosuresTrait;
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {

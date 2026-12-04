@@ -380,6 +380,27 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
+Directions are `'asc'`, `'desc'` or `'none'`, in any case. PHP's `\SortDirection` and Doctrine's `Order` enums work too. Below PHP 8.6, `\SortDirection` comes from `symfony/polyfill-php86`, which the bundle installs:
+
+```php
+use Doctrine\Common\Collections\Order;
+
+$builder->setDefaultSortingData(new SortingData([
+    new SortingColumnData('id', Order::Descending),
+    new SortingColumnData('name', \SortDirection::Ascending),
+]));
+```
+
+`SortingColumnData::getDirection()` returns a `\SortDirection`, or `null` when the column isn't sorted (`'none'`). `getDirectionValue()` returns the string form, `'asc'`, `'desc'` or `'none'`:
+
+```php
+$direction = $sortingColumnData->getDirection();
+
+if ($direction === \SortDirection::Descending) {
+    // ...
+}
+```
+
 ::: tip The initial sorting can be performed on multiple columns!
 Although, with built-in themes, the user can perform sorting only by a single column.  
 :::

@@ -38,7 +38,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
             foreach ($sortingData->getColumns() as $sortingColumnData) {
                 $direction = $sortingColumnData->getDirection();
 
-                if ($direction === 'none') {
+                if ($direction === null) {
                     continue;
                 }
 
@@ -56,7 +56,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
                     continue;
                 }
 
-                $isAscending = $direction === 'asc';
+                $isAscending = $direction === \SortDirection::Ascending;
 
                 return $isAscending ? $comparison : -$comparison;
             }

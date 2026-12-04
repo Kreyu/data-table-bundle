@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Query;
 
+use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\OrderBy;
@@ -26,6 +27,10 @@ use PHPUnit\Framework\TestCase;
 
 class DoctrineOrmProxyQueryTest extends TestCase
 {
+    use VerifyDeprecations;
+
+    private const STRING_SORT_DIRECTION_DEPRECATION = 'https://github.com/doctrine/orm/issues/11313';
+
     public function testMagicCallMethod()
     {
         $queryBuilder = $this->createMock(QueryBuilder::class);
@@ -50,8 +55,10 @@ class DoctrineOrmProxyQueryTest extends TestCase
             ->createQueryBuilder()
             ->from(Product::class, 'product')
             ->leftJoin('product.category', 'category')
-            ->orderBy('product.id', 'ASC')
+            ->orderBy('product.id', \SortDirection::Ascending)
         ;
+
+        $this->expectNoDeprecationWithIdentifier(self::STRING_SORT_DIRECTION_DEPRECATION);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->sort(new SortingData([

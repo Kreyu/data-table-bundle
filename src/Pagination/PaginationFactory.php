@@ -14,6 +14,9 @@ class PaginationFactory implements PaginationFactoryInterface
             totalItemCount: $context->totalItemCount,
             itemNumberPerPage: $context->itemNumberPerPage,
             visiblePagesRange: $context->visiblePagesRange,
+            nextPageCursor: $context->nextPageCursor,
+            previousPageCursor: $context->previousPageCursor,
+            hasNextPage: $context->hasNextPage,
         );
     }
 }

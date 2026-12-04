@@ -6,9 +6,10 @@ site:
 page:
     index:
         title: Themes
-        intro: 'Pick a theme. Every page renders the same two tables from a SQLite database through Doctrine ORM:'
-        products_description: every built-in column type, header filters, the filter panel, global search, sorting, pagination, row, batch and global actions, CSV and XLSX export, personalization and column visibility groups.
+        intro: 'Pick a theme. Every page renders the same three tables from a SQLite database through Doctrine ORM:'
+        products_description: every built-in column type, header filters, the filter panel, global search, sorting, keyset pagination, row, batch and global actions, CSV and XLSX export, personalization and column visibility groups.
         products_by_category_description: rows grouped by category, with a header row above each group.
+        recent_products_description: keyset pagination without counting the rows, newest update first. Previous and next only.
 
 modal:
     close: Close
@@ -18,6 +19,8 @@ product:
         title: Products
     by_category_table:
         title: Products by category
+    recent_table:
+        title: Recently updated products
     column_group:
         overview: Overview
         details: Details

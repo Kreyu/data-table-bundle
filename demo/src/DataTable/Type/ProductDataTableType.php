@@ -51,7 +51,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Every built-in column type, header and panel filters, global search, every action type,
- * batch actions, CSV and XLSX export, personalization and two column visibility groups.
+ * batch actions, CSV and XLSX export, personalization, two column visibility groups and keyset pagination.
  */
 class ProductDataTableType extends AbstractDataTableType
 {
@@ -104,6 +104,7 @@ class ProductDataTableType extends AbstractDataTableType
             'personalization_enabled' => true,
             'exporting_enabled' => true,
             'per_page_choices' => self::PER_PAGE_CHOICES,
+            'keyset' => true,
             'column_visibility_groups' => [
                 self::GROUP_OVERVIEW => 'product.column_group.overview',
                 self::GROUP_DETAILS => 'product.column_group.details',

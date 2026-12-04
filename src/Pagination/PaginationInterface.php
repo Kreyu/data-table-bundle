@@ -13,11 +13,15 @@ interface PaginationInterface
 
     public function getCurrentPageItemCount(): int;
 
-    public function getTotalItemCount(): int;
+    public function getTotalItemCount(): ?int;
 
     public function getItemNumberPerPage(): ?int;
 
-    public function getPageCount(): int;
+    public function getPageCount(): ?int;
+
+    public function getNextPageCursor(): ?string;
+
+    public function getPreviousPageCursor(): ?string;
 
     public function hasPreviousPage(): bool;
 

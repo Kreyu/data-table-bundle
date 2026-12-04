@@ -107,6 +107,7 @@ If you leave a key out, it keeps its default name:
 | `personalization`         | `personalization_<name>`           |
 | `export`                  | `export_<name>`                    |
 | `column_visibility_group` | `column_visibility_group_<name>`   |
+| `cursor`                  | `cursor_<name>`                    |
 
 ```php
 $resolver->setDefaults([
@@ -120,7 +121,7 @@ $resolver->setDefaults([
 If your table is named `products`, it now reads `?p_products=2&size_products=50`.
 Keys you set here replace the same keys from the `defaults` configuration; the others still apply.
 
-The seven names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
+The eight names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
 The filtration, personalization and export names are also form names, so Symfony Form applies the same rule.
 If a name breaks a rule, building the table throws an `InvalidArgumentException`.
 
@@ -198,6 +199,23 @@ See [Replacing the pagination factory](../../docs/features/pagination.md#replaci
 
 How many page numbers the pagination shows on each side of the current page.
 See [Configuring the visible page range](../../docs/features/pagination.md#configuring-the-visible-page-range).
+
+### `keyset`
+
+- **type**: `bool` or `string[]`
+- **default**: `false`
+
+Doctrine ORM tables only. Previous and next links seek with a cursor instead of `OFFSET`.
+`true` → the entity identifier; `['createdAt', 'id']` → these non-nullable fields of the root entity. `[]` is rejected.
+See [Keyset pagination](../../docs/features/pagination.md#keyset-pagination).
+
+### `keyset_without_count`
+
+- **type**: `bool`
+- **default**: `false`
+
+With `keyset` on, skips the `COUNT` query: no total, no page numbers, no last-page link. Does nothing while `keyset` is `false`.
+See [Skipping the count](../../docs/features/pagination.md#skipping-the-count).
 
 ### `filtration_enabled`
 

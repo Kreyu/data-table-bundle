@@ -70,7 +70,7 @@
        },
   ```
 
-- **Rendering moved from `DataTableExtension` to `DataTableRendererInterface`.** The extension is `final`, takes the renderer as its only constructor argument and no longer has the render, URL and `setDataTableThemes()` methods. Inject the renderer instead:
+- **Rendering moved from `DataTableExtension` to `DataTableRendererInterface`.** The extension is `final`, takes the renderer and a `UrlQueryParametersResolverInterface` as constructor arguments and no longer has the render, URL and `setDataTableThemes()` methods. Inject the renderer instead:
 
   ```diff
   -public function __construct(private DataTableExtension $extension) {}
@@ -134,18 +134,22 @@
     +public function create(QueryBuilder $queryBuilder, Query $query, array $hints = []): OffsetPaginator
     ```
 
-  - `DoctrineOrmResultSetFactoryInterface::create(OffsetPaginator $paginator, Query $query, int $batchSize = 5000): ResultSet`
+  - `DoctrineOrmResultSetFactoryInterface::create(OffsetPaginator $paginator, Query $query, int $batchSize = 5000, bool $withCount = true): ResultSet`. `$withCount = false` reads one row more than the page instead of counting, and sets `hasNextPage` on the result set.
 
     ```diff
     -public function create(Paginator $paginator, int $batchSize = 5000): ResultSet
-    +public function create(OffsetPaginator $paginator, Query $query, int $batchSize = 5000): ResultSet
+    +public function create(OffsetPaginator $paginator, Query $query, int $batchSize = 5000, bool $withCount = true): ResultSet
     ```
 
   - Exports run the count query once per batch (`OffsetPaginator` always counts), instead of once per export.
 - **New interface methods.** Custom implementations of these interfaces must add them:
-  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`
-  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`
-  - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`
+  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`
+  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`, `getKeyset(): bool|array`, `isKeysetWithoutCount(): bool`, `getCursorParameterName(): string`
+  - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`, `setKeyset(bool|array $keyset): static`, `setKeysetWithoutCount(bool $keysetWithoutCount): static`
+  - `ResultSetInterface`: `getNextCursor(): ?string`, `getPreviousCursor(): ?string`, `hasNextPage(): ?bool` (`null` = derive it from the total)
+  - `PaginationInterface`: `getNextPageCursor(): ?string`, `getPreviousPageCursor(): ?string`
+  - `PaginatorFactoryInterface`: `createCursorPaginator(QueryBuilder $queryBuilder, Query $query, int $limit, array $hints = []): CursorPaginator`
+  - `DoctrineOrmResultSetFactoryInterface`: `createFromCursorPage(CursorPage $page, bool $withCount): ResultSet`, `createFromCursorBatches(CursorPaginator $paginator, Query $query, CursorPage $firstBatch): ResultSet`
   - `DataTableTypeInterface` and `ResolvedDataTableTypeInterface`: `createDefaultQuery()`
   - `DataTableTypeExtensionInterface`: `buildExportView()`
   - `ResolvedExporterTypeInterface`: `export()`
@@ -278,8 +282,92 @@
   +Until %date%: up to %date%
   ```
 
+- **`PaginationInterface::getTotalItemCount()` and `getPageCount()` return `?int`.** They return `null` on tables with `keyset_without_count`. Custom implementations change the return types:
+
+  ```diff
+  -public function getTotalItemCount(): int
+  +public function getTotalItemCount(): ?int
+
+  -public function getPageCount(): int
+  +public function getPageCount(): ?int
+  ```
+
+- **`PaginationContext::$totalItemCount` is `?int`, and the context has `nextPageCursor`, `previousPageCursor` and `hasNextPage`.** Pagination factories that build their own `PaginationInterface` must pass them on. Otherwise keyset links load by offset, and tables with `keyset_without_count` show no next link:
+
+  ```diff
+   return new CustomPagination(
+       currentPageNumber: $context->currentPageNumber,
+       currentPageItemCount: $context->currentPageItemCount,
+       totalItemCount: $context->totalItemCount,
+       itemNumberPerPage: $context->itemNumberPerPage,
+       visiblePagesRange: $context->visiblePagesRange,
+  +    nextPageCursor: $context->nextPageCursor,
+  +    previousPageCursor: $context->previousPageCursor,
+  +    hasNextPage: $context->hasNextPage,
+   );
+  ```
+
+- **`page_count` and `total_item_count` are `null` on tables with `keyset_without_count`.** App themes that override `pagination_widget`, `pagination_controls`, `pagination_counters` or `pagination_counters_message` and read them must handle `null`. `base` shows the controls when there's a previous or next page, and the page numbers and last-page link only with a page count:
+
+  ```diff
+   {% block pagination_widget %}
+  -    {% if page_count > 1 %}
+  +    {% if has_previous_page or has_next_page %}
+           {{ block('pagination_controls', theme) }}
+       {% endif %}
+   {% endblock %}
+  ```
+
+- **The bundle's URLs drop the `cursor_<name>`, `_kreyu_hash` and `_kreyu_expiration` query parameters.** Sort, filter and page links built on a page that has your own parameters with these names lose them. Rename those parameters.
+- **The `Kreyu\Bundle\DataTableBundle\Sorting\Direction` and `SortDirection` enums are removed.** Nothing in the bundle read them. Pass the direction as a string, or as PHP's `\SortDirection` or Doctrine's `Order`:
+
+  ```diff
+  -new SortingColumnData('id', Direction::DESC->value);
+  +new SortingColumnData('id', 'desc');
+  ```
+
+- **`SortingColumnData::setDirection()` takes `mixed`, and invalid directions throw an `InvalidArgumentException`.** The constructor and `setDirection()` accept `'asc'`, `'desc'` and `'none'` in any case, `\SortDirection`, `Order` and `null` (same as `'none'`). Subclasses that override `setDirection()` must widen the parameter:
+
+  ```diff
+  -public function setDirection(string $direction): void
+  +public function setDirection(mixed $direction): void
+  ```
+
+- **Built-in themes target the table's Turbo frame by its id instead of `_self`.** The id comes from the new `turbo_frame_id` view variable and `DataTableInterface::getTurboFrameId()`. App themes that render their own `<turbo-frame>` or `data-turbo-frame` must use it, so `isRequestFromTurboFrame()` matches the request:
+
+  ```diff
+  -<turbo-frame id="kreyu_data_table_{{ name }}">
+  +<turbo-frame id="{{ turbo_frame_id }}">
+
+  -<a href="{{ path }}" data-turbo-frame="_self">
+  +<a href="{{ path }}" data-turbo-frame="{{ data_table.vars.turbo_frame_id }}">
+  ```
+
+- **Actions in an `ActionsColumnType`'s `actions` option are row actions.** The profiler panel lists them under row actions instead of failing. Their HTML ids and test ids contain `--row-action--` instead of `--global-action--`, and daisyUI and Tailwind style them as row actions. Update selectors that target them #216:
+
+  ```diff
+  -page.getByTestId('kreyu-products--global-action--delete--3--confirmation-trigger')
+  +page.getByTestId('kreyu-products--row-action--delete--3--confirmation-trigger')
+  ```
+
+- **The filter form keeps the current page with `should_reset_to_first_page: false`, and keeps the sorting.** It sent only the page, per-page limit and column group before, so the page fell back to the first one and the sorting was lost. Nothing to edit.
+- **`SortingColumnData::getDirection()` returns `?\SortDirection` instead of `'asc'`, `'desc'` or `'none'`.** `null` means the column isn't sorted. Compare against the enum, or call the new `getDirectionValue()` for the string:
+
+  ```diff
+  -if ($sortingColumnData->getDirection() === 'desc') {
+  +if ($sortingColumnData->getDirection() === \SortDirection::Descending) {
+  ```
+
+  ```diff
+  -$parameters[$name] = $sortingColumnData->getDirection();
+  +$parameters[$name] = $sortingColumnData->getDirectionValue();
+  ```
+
+- **The bundle requires `symfony/polyfill-php86`.** It provides `\SortDirection` below PHP 8.6. Nothing to edit.
+
 ## Features
 
+- **[Feature]** Keyset pagination for Doctrine ORM tables with the `keyset` option: previous and next links carry a signed cursor (`cursor_<name>`, renamed with `parameter_names.cursor`) and seek with `WHERE` instead of `OFFSET`. `keyset_without_count` also skips the `COUNT` query and shows "Showing 26 - 50" with first, previous and next links. New translation key `Showing %current_page_first_item_index% - %current_page_last_item_index%`; new view variables `cursor_parameter_name`, `next_page_cursor` and `previous_page_cursor` #175
 - **[Feature]** Symfony 8, PHP 8.5 and Twig 4 support
 - **[Feature]** Column header filters: set a column's `filter` and `filter_options` options to render a filter in its header (https://github.com/Kreyu/data-table-bundle/pull/239)
 - **[Feature]** Column visibility groups: the `column_visibility_groups` option on data tables and columns (https://github.com/Kreyu/data-table-bundle/pull/241)
@@ -319,6 +407,8 @@
 - **[Feature]** `has_active_non_search_filters` view variable and `FiltrationData::hasActiveFiltersExcept()`
 - **[Feature]** Date filter chips are formatted in the current locale
 - **[Feature]** Personalization supports dotted column names (`author.name`)
+- **[Feature]** Sort directions accept PHP's `\SortDirection` and Doctrine's `Order` enums besides `'asc'`, `'desc'` and `'none'` in any case: in `SortingColumnData`, `setDirection()`, `SortingColumnData::fromArray()` and `SortingData::fromArray()`
+- **[Feature]** Row action closures get the table's query parameters (filters, sorting, page, items per page, column visibility group) as a second argument, so links can bring the user back to the same table state #188
 
 ## Bugfixes
 
@@ -408,6 +498,11 @@
 - **[Bugfix]** Exporting a table without an exportable column throws a `LogicException` that names the table. It wrote a file of empty lines without a header before
 - **[Bugfix]** Bootstrap 5, Tabler and daisyUI: header filter selects are wide enough for their options, such as the "contains" operator, in every locale
 - **[Bugfix]** Bootstrap 5 and Tabler: the personalization lists and items have the same `data-testid` attributes as in the other themes
+- **[Bugfix]** Entity filters match entities whose identifier is a `Uuid` or `Ulid`. The filter bound the identifier as text, so a binary identifier column matched no rows #208
+- **[Bugfix]** Sorting Doctrine ORM tables no longer triggers the Doctrine ORM deprecation "Passing string as $order to addOrderBy() is deprecated" #260
+- **[Bugfix]** Submitting the filter form, the per-page select or the column group select keeps the page's other query parameters (`?tab=x`, other tables' state) and the table's sorting. The filter form kept only the page, per-page limit and column group before. The themes read the parameters from the new `data_table_url_query_parameters()` Twig function #243
+- **[Bugfix]** Links and forms in built-in themes target the table's own Turbo frame, from the new `turbo_frame_id` view variable, instead of `_self`. Turbo's hover prefetch sent `Turbo-Frame: _self`, so `isRequestFromTurboFrame()` returned `false` and the server rendered the whole page #245
+- **[Bugfix]** With the profiler on, a table runs its items and count queries once instead of twice #174
 
 ## Deprecations
 

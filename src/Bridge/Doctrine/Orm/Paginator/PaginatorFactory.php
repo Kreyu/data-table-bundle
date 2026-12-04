@@ -10,6 +10,7 @@ use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\CountWalker;
+use Doctrine\ORM\Tools\Pagination\CursorPaginator;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 
 class PaginatorFactory implements PaginatorFactoryInterface
@@ -19,45 +20,27 @@ class PaginatorFactory implements PaginatorFactoryInterface
      */
     public function create(QueryBuilder $queryBuilder, Query $query, array $hints = []): OffsetPaginator
     {
-        $rootEntity = current($queryBuilder->getRootEntities());
+        $fetchJoinCollection = $this->shouldFetchJoinCollection($queryBuilder);
 
-        if (false === $rootEntity) {
-            throw new \RuntimeException('There are no root entities defined in the query.');
-        }
+        $this->applyHints($queryBuilder, $query, $hints);
 
-        $identifierFieldNames = $queryBuilder
-            ->getEntityManager()
-            ->getClassMetadata($rootEntity)
-            ->getIdentifierFieldNames()
-        ;
+        return new OffsetPaginator($fetchJoinCollection, $this->resolveUseOutputWalkers($queryBuilder));
+    }
 
-        $hasSingleIdentifierName = 1 === \count($identifierFieldNames);
-        /** @var array<string, list<Join>> $joinParts */
-        $joinParts = $queryBuilder->getDQLPart('join');
-        $hasJoins = \count($joinParts) > 0;
+    /**
+     * @param array<string, mixed> $hints
+     */
+    public function createCursorPaginator(
+        QueryBuilder $queryBuilder,
+        Query $query,
+        int $limit,
+        array $hints = [],
+    ): CursorPaginator {
+        $queryProducesDuplicates = $this->shouldFetchJoinCollection($queryBuilder);
 
-        if (!$hasJoins) {
-            $query->setHint(CountWalker::HINT_DISTINCT, false);
-        }
+        $this->applyHints($queryBuilder, $query, $hints);
 
-        /** @var mixed $value */
-        foreach ($hints as $name => $value) {
-            $query->setHint($name, $value);
-        }
-
-        // Paginator with fetchJoinCollection doesn't work with composite primary keys
-        // https://github.com/doctrine/orm/issues/2910
-        // To stay safe fetch join only when we have single primary key and joins
-        $fetchJoinCollection = $hasSingleIdentifierName && $hasJoins;
-
-        // it is only safe to disable output walkers for really simple queries
-        $useOutputWalkers = null;
-
-        if ($this->canDisableOutputWalkers($queryBuilder)) {
-            $useOutputWalkers = false;
-        }
-
-        return new OffsetPaginator($fetchJoinCollection, $useOutputWalkers);
+        return new CursorPaginator($limit, $queryProducesDuplicates, $this->resolveUseOutputWalkers($queryBuilder));
     }
 
     /**
@@ -156,5 +139,63 @@ class PaginatorFactory implements PaginatorFactoryInterface
         }
 
         return false;
+    }
+
+    /**
+     * @invariant Fetch-join only with a single identifier: it breaks on composite keys (doctrine/orm#2910).
+     */
+    private function shouldFetchJoinCollection(QueryBuilder $queryBuilder): bool
+    {
+        $rootEntity = current($queryBuilder->getRootEntities());
+
+        if ($rootEntity === false) {
+            throw new \RuntimeException('There are no root entities defined in the query.');
+        }
+
+        $identifierFieldNames = $queryBuilder
+            ->getEntityManager()
+            ->getClassMetadata($rootEntity)
+            ->getIdentifierFieldNames()
+        ;
+
+        $hasSingleIdentifierName = \count($identifierFieldNames) === 1;
+
+        return $hasSingleIdentifierName && $this->hasJoins($queryBuilder);
+    }
+
+    /**
+     * @param array<string, mixed> $hints
+     */
+    private function applyHints(QueryBuilder $queryBuilder, Query $query, array $hints): void
+    {
+        $hasJoins = $this->hasJoins($queryBuilder);
+
+        if (!$hasJoins) {
+            $query->setHint(CountWalker::HINT_DISTINCT, false);
+        }
+
+        /** @var mixed $value */
+        foreach ($hints as $name => $value) {
+            $query->setHint($name, $value);
+        }
+    }
+
+    private function hasJoins(QueryBuilder $queryBuilder): bool
+    {
+        /** @var array<string, list<Join>> $joinParts */
+        $joinParts = $queryBuilder->getDQLPart('join');
+
+        return \count($joinParts) > 0;
+    }
+
+    private function resolveUseOutputWalkers(QueryBuilder $queryBuilder): ?bool
+    {
+        $canDisableOutputWalkers = $this->canDisableOutputWalkers($queryBuilder);
+
+        if ($canDisableOutputWalkers) {
+            return false;
+        }
+
+        return null;
     }
 }

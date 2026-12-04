@@ -300,8 +300,8 @@
     {% set attr = attr|default({})|merge({ class: ('join-item btn btn-sm ' ~ attr.class|default(''))|trim }) %}
     {% set disabled_attr = disabled_attr|default({})|merge({ class: (attr.class ~ ' btn-disabled ' ~ disabled_attr.class|default(''))|trim }) %}
 
-    <nav class="order-last flex w-full justify-center-safe overflow-x-auto sm:order-none sm:w-auto" aria-label="{{ 'Pagination'|trans }}">
-        <div class="join max-sm:[&>:first-child]:hidden max-sm:[&>:last-child]:hidden">{{ parent() }}</div>
+    <nav class="order-last -m-1 flex w-full justify-center-safe overflow-x-auto p-1 sm:order-none sm:w-auto" aria-label="{{ 'Pagination'|trans }}">
+        <div class="join max-sm:[&>:first-child]:hidden {{ page_count is null ? '' : 'max-sm:[&>:last-child]:hidden' }}">{{ parent() }}</div>
     </nav>
 {% endblock %}
 

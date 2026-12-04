@@ -3956,6 +3956,9 @@
                                     },
                                     "column_visibility_group": {
                                         "$ref": "#/$defs/types/scalar"
+                                    },
+                                    "cursor": {
+                                        "$ref": "#/$defs/types/scalar"
                                     }
                                 },
                                 "additionalProperties": false

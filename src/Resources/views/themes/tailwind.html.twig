@@ -317,7 +317,7 @@
     {% set disabled_attr = disabled_attr|default({})|merge({ class: _self.page_item_class('disabled') }) %}
 
     <nav class="order-last flex w-full justify-center-safe overflow-x-auto sm:order-none sm:w-auto" aria-label="{{ 'Pagination'|trans }}">
-        <div class="inline-flex overflow-hidden rounded-md border-y border-e border-neutral-300 shadow-xs max-sm:[&>:first-child]:hidden max-sm:[&>:last-child]:hidden dark:border-neutral-700">{{ parent() }}</div>
+        <div class="inline-flex overflow-hidden rounded-md border-y border-e border-neutral-300 shadow-xs max-sm:[&>:first-child]:hidden {{ page_count is null ? '' : 'max-sm:[&>:last-child]:hidden' }} dark:border-neutral-700">{{ parent() }}</div>
     </nav>
 {% endblock %}
 

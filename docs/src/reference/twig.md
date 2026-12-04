@@ -106,6 +106,21 @@ In this case, the pagination view is extracted from the data table view "paginat
 **Usage**: `data_table_pagination_url(data_table_view, page)`
 
 Returns the URL of the given page number. The URL keeps the current filters, sorting, per-page limit and column group.
+On [keyset](../docs/features/pagination.md#keyset-pagination) tables, the URLs of the previous and next page also carry the signed cursor. Other bundle URLs never carry it.
+
+### `data_table_url_query_parameters`
+
+**Usage**: `data_table_url_query_parameters(data_table_view, except = [])`
+
+Returns the query parameters a request back to the table must carry: the current request's query, with the table's state on top.
+Query parameters the table doesn't own (`?tab=x`, other tables' state) stay in. The keyset cursor and its signature are left out.
+Built-in themes render them as hidden inputs in the filter form and the select forms, so submitting a form keeps them.
+
+Pass the names of parameters your form sends itself in `except`, so they aren't sent twice:
+
+```twig
+{% set parameters = data_table_url_query_parameters(data_table, except: [data_table.vars.per_page_parameter_name]) %}
+```
 
 ### `data_table_column_sort_url`
 
@@ -194,7 +209,7 @@ Override one block to change one part:
 | `action_bar_title`                                 | Title `<h2>`.                                                                                             |
 | `action_bar_toolbar`                               | Toolbar: column group select, search, global actions, export and personalization.                         |
 | `column_visibility_group_selector`                 | Column group select. Only with two or more column visibility groups.                                      |
-| `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. |
+| `select_form`                                      | Form with one `<select>` that submits on change. Renders the column group select and the per-page select. Reads `choices`, `selected_choice`, `select_attr` and `form_attr`. Keeps the [`data_table_url_query_parameters`](#data-table-url-query-parameters) as hidden inputs. |
 | `action_search`                                    | Inputs of the search filters, then `action_search_submit`. Each input has `data-testid="kreyu-search-input"`. |
 | `action_search_submit`                             | Search button (`data-testid="kreyu-search-submit"`). Submits the filter form. Its content is `action_search_submit_icon`: "Search" in `base`, a magnifier icon in the other themes. |
 | `action_export`                                    | Export button and its dialog with the export form.                                                        |
@@ -322,6 +337,7 @@ The following variables are common to every data table type:
 | `themes`                         | Themes to apply for the data table.                                                                                                    |
 | `form_themes`                    | From the [`form_themes`](types/data-table.md#form-themes) option. Applied after the theme's own form themes in every form of the table. |
 | `name`                           | Name of the data table.                                                                                                                |
+| `turbo_frame_id`                 | `id` of the table's `<turbo-frame>`: `kreyu_data_table_<name>`. Built-in themes set it as `data-turbo-frame` on the table's links and forms. |
 | `title`                          | Title of the data table                                                                                                                |
 | `title_translation_parameters`   | Parameters used in title translation.                                                                                                  |
 | `translation_domain`             | Translation domain used in translatable strings in the data table.  If `false`, the translation is disabled.                           |
@@ -342,6 +358,7 @@ The following variables are common to every data table type:
 | `personalization_parameter_name` | Name of the parameter that holds the personalization form data.                                                                        |
 | `export_parameter_name`          | Name of the parameter that holds the export form data.                                                                                 |
 | `column_visibility_group_parameter_name` | Name of the parameter that holds the selected column visibility group.                                                         |
+| `cursor_parameter_name`          | Name of the parameter that holds the signed [keyset](../docs/features/pagination.md#keyset-pagination) cursor.                         |
 | `column_visibility_groups`       | Column visibility groups, name → label. Rendered by the `column_visibility_group_selector` block when there are two or more.          |
 | `column_visibility_group`        | Name of the selected column visibility group; `null` if the table defines none.                                                        |
 | `has_active_filters`             | If at least one filter is active, this value will equal `true`.                                                                        |
@@ -361,7 +378,7 @@ The following variables are common to every data table type:
 | `filtration_form`                | Holds an instance of the filtration form view.                                                                                         |
 | `personalization_form`           | Holds an instance of the personalization form view.                                                                                    |
 | `export_form`                    | Holds an instance of the export form view.                                                                                             |
-| `url_query_parameters`           | Query parameters of the current state: filters, page, per-page limit, sorting and column group. Empty while `async_deferred` is `true`. The bundle's URLs and select forms keep them. |
+| `url_query_parameters`           | Query parameters of the current state: filters, page, per-page limit, sorting and column group. Empty while `async_deferred` is `true`. The bundle's URLs and forms keep them; see [`data_table_url_query_parameters`](#data-table-url-query-parameters). |
 | `data_table`                     | Data table view itself.                                                                                                                |
 
 **While `async_deferred` is `true`, the table renders the `async_placeholder` block** instead of its content.
@@ -370,6 +387,40 @@ The following variables are common to every data table type:
 ```twig
 {% block async_placeholder %}
     <p class="loading">{{ 'Loading'|trans({}, 'KreyuDataTable') }}</p>
+{% endblock %}
+```
+
+### Pagination variables
+
+The `pagination` view of a data table, available in the `pagination_*` blocks:
+
+| Variable                        | Usage                                                                                                  |
+|---------------------------------|--------------------------------------------------------------------------------------------------------|
+| `data_table`                    | Data table view. Pass it to `data_table_pagination_url()`.                                             |
+| `page_parameter_name`           | Name of the parameter that holds the current page number.                                              |
+| `current_page_number`           | Current page number, from 1.                                                                           |
+| `current_page_item_count`       | Number of rows on the current page.                                                                    |
+| `total_item_count`              | Number of rows on all pages. `null` with [`keyset_without_count`](types/data-table.md#keyset-without-count). |
+| `item_number_per_page`          | Per-page limit; `null` = all rows.                                                                     |
+| `page_count`                    | Number of pages. `null` with `keyset_without_count`.                                                   |
+| `has_previous_page`             | `true` above page 1.                                                                                   |
+| `has_next_page`                 | `true` if a next page exists. Also set without the count.                                              |
+| `first_visible_page_number`     | First page number link. Equals `current_page_number` when `page_count` is `null`.                      |
+| `last_visible_page_number`      | Last page number link. Equals `current_page_number` when `page_count` is `null`.                       |
+| `current_page_first_item_index` | Position of the page's first row, from 1.                                                              |
+| `current_page_last_item_index`  | Position of the page's last row.                                                                       |
+| `next_page_cursor`              | Cursor of the next page on [keyset](../docs/features/pagination.md#keyset-pagination) tables; `null` otherwise. |
+| `previous_page_cursor`          | Cursor of the previous page on keyset tables; `null` otherwise. Links to page 1 don't use it.          |
+
+**Theme blocks that read `page_count` or `total_item_count` must handle `null`.** `base` then shows `Showing %current_page_first_item_index% - %current_page_last_item_index%`, hides the page numbers and the last-page link, and shows the controls when `has_previous_page or has_next_page`:
+
+```twig
+{% block pagination_counters_message %}
+    {% if total_item_count is null %}
+        {{ current_page_first_item_index }}–{{ current_page_last_item_index }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
 {% endblock %}
 ```
 

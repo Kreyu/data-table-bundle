@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\DataTable\Theme;
 use App\DataTable\Type\ProductDataTableType;
 use App\DataTable\Type\ProductsByCategoryDataTableType;
+use App\DataTable\Type\RecentProductsDataTableType;
 use App\Repository\ProductRepository;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\DataTableTurboResponseTrait;
@@ -56,11 +57,24 @@ class ThemeController extends AbstractController
             return $this->createDataTableTurboResponse($productsByCategory);
         }
 
+        $recentProducts = $this->createNamedDataTable(
+            RecentProductsDataTableType::NAME,
+            RecentProductsDataTableType::class,
+            $this->productRepository->createWithCategoryQueryBuilder(),
+            ['themes' => $theme->getDataTableThemes(), 'form_themes' => $theme->getFormThemes()],
+        );
+        $recentProducts->handleRequest($request);
+
+        if ($recentProducts->isRequestFromTurboFrame()) {
+            return $this->createDataTableTurboResponse($recentProducts);
+        }
+
         return $this->render('theme.html.twig', [
             'theme' => $theme,
             'themes' => Theme::cases(),
             'products' => $products->createView(),
             'productsByCategory' => $productsByCategory->createView(),
+            'recentProducts' => $recentProducts->createView(),
         ]);
     }
 }

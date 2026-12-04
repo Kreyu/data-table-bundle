@@ -514,12 +514,17 @@ class DataTable implements DataTableInterface
         $this->dispatch(DataTableEvents::PRE_PAGINATE, $event = new DataTablePaginationEvent($this, $data));
 
         $data = $event->getPaginationData();
+        $data->setKeyset($this->config->getKeyset());
+        $data->setWithoutCount($this->isCountSkipped());
 
         $this->query->paginate($data);
         $this->originalQuery->paginate($data);
 
         if ($persistence && $this->config->isPaginationPersistenceEnabled()) {
-            $this->setPersistenceData(PersistenceContext::Pagination, $data);
+            $persistedData = clone $data;
+            $persistedData->setCursor(null);
+
+            $this->setPersistenceData(PersistenceContext::Pagination, $persistedData);
         }
 
         $this->setPaginationData($data);
@@ -689,13 +694,18 @@ class DataTable implements DataTableInterface
     {
         $resultSet = $this->getResultSet();
         $currentPageItemCount = $resultSet->getCurrentPageItemCount();
-        $totalItemCount = $resultSet->getTotalItemCount();
+        $hasNextPage = $resultSet->hasNextPage();
+        $isNextPageKnown = $hasNextPage !== null;
+        $isCountSkipped = $isNextPageKnown && $this->isCountSkipped();
+        $totalItemCount = $isCountSkipped ? null : $resultSet->getTotalItemCount();
 
         if ($currentPageItemCount === null) {
             throw new RuntimeException('The result set must provide the current page item count to paginate.');
         }
 
-        if ($totalItemCount === null) {
+        $isTotalMissing = !$isCountSkipped && $totalItemCount === null;
+
+        if ($isTotalMissing) {
             throw new RuntimeException('The result set must provide the total item count to paginate.');
         }
 
@@ -711,10 +721,14 @@ class DataTable implements DataTableInterface
                 totalItemCount: $totalItemCount,
                 itemNumberPerPage: $this->paginationData?->getPerPage(),
                 visiblePagesRange: $visiblePagesRange,
+                nextPageCursor: $resultSet->getNextCursor(),
+                previousPageCursor: $resultSet->getPreviousCursor(),
+                hasNextPage: $hasNextPage,
             ));
         } catch (CurrentPageOutOfRangeException) {
             $this->paginationData ??= new PaginationData();
             $this->paginationData->setPage(1);
+            $this->paginationData->setCursor(null);
 
             $this->resultSet = null;
 
@@ -918,9 +932,14 @@ class DataTable implements DataTableInterface
         return $this;
     }
 
+    public function getTurboFrameId(): string
+    {
+        return 'kreyu_data_table_'.$this->getName();
+    }
+
     public function isRequestFromTurboFrame(): bool
     {
-        return null !== $this->turboFrameId && 'kreyu_data_table_'.$this->getName() === $this->turboFrameId;
+        return $this->turboFrameId === $this->getTurboFrameId();
     }
 
     public function isDeferred(): bool
@@ -1057,6 +1076,13 @@ class DataTable implements DataTableInterface
         $this->resultSet = null;
     }
 
+    private function isCountSkipped(): bool
+    {
+        $isKeysetEnabled = $this->config->getKeyset() !== false;
+
+        return $isKeysetEnabled && $this->config->isKeysetWithoutCount();
+    }
+
     private function getInitialPaginationData(): ?PaginationData
     {
         if (!$this->config->isPaginationEnabled()) {
@@ -1108,14 +1134,14 @@ class DataTable implements DataTableInterface
             return $data;
         }
 
-        $groupDirection = 'asc';
+        $groupDirection = \SortDirection::Ascending;
         $groupPath = strtr($groupBy, ['?' => '']);
 
         foreach ($data->getColumns() as $sortingColumn) {
             $propertyPath = strtr((string) $sortingColumn->getPropertyPath(), ['?' => '']);
             $direction = $sortingColumn->getDirection();
             $isGroupColumn = $propertyPath === $groupPath;
-            $isCleared = $direction === 'none';
+            $isCleared = $direction === null;
 
             if ($isGroupColumn && !$isCleared) {
                 $groupDirection = $direction;

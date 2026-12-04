@@ -126,6 +126,13 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setPaginationFactory(?PaginationFactoryInterface $paginationFactory): static;
 
+    /**
+     * @param bool|list<string> $keyset
+     */
+    public function setKeyset(bool|array $keyset): static;
+
+    public function setKeysetWithoutCount(bool $keysetWithoutCount): static;
+
     public function setGroupBy(string|callable|null $groupBy): static;
 
     public function setAsync(bool $async): static;

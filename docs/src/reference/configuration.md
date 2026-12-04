@@ -43,6 +43,8 @@ kreyu_data_table:
       personalization: personalization_{name}
       export: export_{name}
       column_visibility_group: column_visibility_group_{name}
+      # signed cursor of keyset pagination links
+      cursor: cursor_{name}
     sorting:
       enabled: true
       persistence_enabled: false
@@ -125,6 +127,8 @@ return static function (ContainerConfigurator $container): void {
                 'personalization' => 'personalization_{name}',
                 'export' => 'export_{name}',
                 'column_visibility_group' => 'column_visibility_group_{name}',
+                // signed cursor of keyset pagination links
+                'cursor' => 'cursor_{name}',
             ],
             'sorting' => [
                 'enabled' => true,

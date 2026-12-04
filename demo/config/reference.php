@@ -1001,6 +1001,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             personalization?: scalar|Param|null,
  *             export?: scalar|Param|null,
  *             column_visibility_group?: scalar|Param|null,
+ *             cursor?: scalar|Param|null,
  *         },
  *         sorting?: array{
  *             enabled?: bool|Param, // Default: true

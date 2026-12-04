@@ -32,6 +32,7 @@ Column group: Groupe de colonnes
 # Pagination
 Pagination: Pagination
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Affichage de %current_page_first_item_index% - %current_page_last_item_index% parmi %total_item_count%
+Showing %current_page_first_item_index% - %current_page_last_item_index%: Affichage de %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Éléments par page
 
 # Export

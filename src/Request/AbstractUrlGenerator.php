@@ -12,27 +12,27 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 abstract class AbstractUrlGenerator
 {
+    private readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver;
+
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly UrlGeneratorInterface $urlGenerator,
-    ) {}
+        ?UrlQueryParametersResolverInterface $urlQueryParametersResolver = null,
+    ) {
+        $this->urlQueryParametersResolver = $urlQueryParametersResolver ?? new UrlQueryParametersResolver(
+            $requestStack,
+        );
+    }
 
     /**
      * @return array<array-key, mixed>
      */
     protected function getUrlParameters(DataTableView $dataTableView): array
     {
-        $request = $this->getCurrentRequest();
-
         /** @var array<string, mixed> $routeParameters */
-        $routeParameters = $request->attributes->get('_route_params', []);
+        $routeParameters = $this->getCurrentRequest()->attributes->get('_route_params', []);
 
-        $queryParameters = $request->query->all();
-
-        /** @var array<array-key, mixed> $urlQueryParameters */
-        $urlQueryParameters = $dataTableView->vars['url_query_parameters'] ?? [];
-
-        return array_replace_recursive([...$routeParameters, ...$queryParameters], $urlQueryParameters);
+        return [...$routeParameters, ...$this->urlQueryParametersResolver->resolve($dataTableView)];
     }
 
     /**
@@ -54,17 +54,20 @@ abstract class AbstractUrlGenerator
     }
 
     /**
-     * @param array<array-key, mixed> $parameters
+     * @param array<array-key, mixed>          $parameters
+     * @param UrlGeneratorInterface::ABSOLUTE_* $referenceType
      */
-    protected function generateUrl(array $parameters): string
-    {
+    protected function generateUrl(
+        array $parameters,
+        int $referenceType = UrlGeneratorInterface::ABSOLUTE_PATH,
+    ): string {
         $route = $this->getCurrentRequest()->attributes->getString('_route');
 
         if ($route === '') {
             throw new LogicException('Unable to generate URL, the current request has no "_route" attribute.');
         }
 
-        return $this->urlGenerator->generate($route, $parameters);
+        return $this->urlGenerator->generate($route, $parameters, $referenceType);
     }
 
     private function getCurrentRequest(): Request

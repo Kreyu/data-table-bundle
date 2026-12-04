@@ -4,22 +4,49 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
+use Doctrine\ORM\Query\AST\IdentificationVariableDeclaration;
+use Doctrine\ORM\Query\AST\OrderByItem;
+use Doctrine\ORM\Query\AST\PathExpression;
+use Doctrine\ORM\Query\AST\SelectExpression;
+use Doctrine\ORM\Query\AST\SelectStatement;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\CursorPage;
+use Doctrine\ORM\Tools\Pagination\CursorPaginator;
+use Doctrine\ORM\Tools\Pagination\Exception\InvalidCursor;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
+use Symfony\Component\Uid\Ulid;
+use Symfony\Component\Uid\UuidV6;
+use Symfony\Component\Uid\UuidV7;
 
 /**
  * @mixin QueryBuilder
  */
 class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 {
+    private const KEYSET_IDENTIFIER_TYPES = [Types::INTEGER, Types::SMALLINT, Types::BIGINT, 'ulid'];
+    private const KEYSET_IDENTIFIER_CLASSES = [UuidV7::class, UuidV6::class, Ulid::class];
+
     private int $uniqueParameterId = 0;
     private int $batchSize = 5000;
+    private int $page = 1;
+    private ?string $cursor = null;
+
+    /**
+     * @var bool|list<string>
+     */
+    private bool|array $keyset = false;
+
+    private bool $withoutCount = false;
     private PaginatorFactoryInterface $paginatorFactory;
     private AliasResolverInterface $aliasResolver;
     private DoctrineOrmResultSetFactoryInterface $resultSetFactory;
@@ -49,7 +76,9 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
         $this->queryBuilder->resetDQLPart('orderBy');
 
         foreach ($sortingData->getColumns() as $sortCriterion) {
-            if ('none' === $sortCriterion->getDirection()) {
+            $direction = $sortCriterion->getDirection();
+
+            if ($direction === null) {
                 continue;
             }
 
@@ -57,7 +86,7 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 
             $this->queryBuilder->addOrderBy(
                 $this->getAliasResolver()->resolve($queryPath, $this->queryBuilder),
-                $sortCriterion->getDirection(),
+                $direction,
             );
         }
     }
@@ -68,16 +97,25 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
             ->setFirstResult($paginationData->getOffset())
             ->setMaxResults($paginationData->getPerPage())
         ;
+
+        $this->page = $paginationData->getPage();
+        $this->cursor = $paginationData->getCursor();
+        $this->keyset = $paginationData->getKeyset();
+        $this->withoutCount = $paginationData->isWithoutCount();
     }
 
     public function getResult(): ResultSetInterface
     {
-        $query = $this->queryBuilder->getQuery();
-        $query->setHydrationMode($this->hydrationMode);
+        if ($this->keyset === false) {
+            $query = $this->queryBuilder->getQuery();
+            $query->setHydrationMode($this->hydrationMode);
 
-        $paginator = $this->getPaginatorFactory()->create($this->queryBuilder, $query, $this->hints);
+            $paginator = $this->getPaginatorFactory()->create($this->queryBuilder, $query, $this->hints);
 
-        return $this->getResultSetFactory()->create($paginator, $query, $this->batchSize);
+            return $this->getResultSetFactory()->create($paginator, $query, $this->batchSize);
+        }
+
+        return $this->getKeysetResult();
     }
 
     public function getQueryBuilder(): QueryBuilder
@@ -158,5 +196,386 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
     public function setResultSetFactory(DoctrineOrmResultSetFactoryInterface $resultSetFactory): void
     {
         $this->resultSetFactory = $resultSetFactory;
+    }
+
+    private function getKeysetResult(): ResultSetInterface
+    {
+        $queryBuilder = $this->createKeysetQueryBuilder();
+
+        $query = $queryBuilder->getQuery();
+        $query->setHydrationMode($this->hydrationMode);
+
+        $isKeysetEligible = $this->isKeysetEligible($query);
+
+        if (!$isKeysetEligible) {
+            return $this->getOffsetResult($queryBuilder, $query);
+        }
+
+        $perPage = $query->getMaxResults();
+
+        if ($perPage === null) {
+            $paginator = $this->getPaginatorFactory()->createCursorPaginator(
+                $queryBuilder,
+                $query,
+                $this->batchSize,
+                $this->hints,
+            );
+
+            return $this->getResultSetFactory()->createFromCursorBatches(
+                $paginator,
+                $query,
+                $paginator->paginate($query),
+            );
+        }
+
+        $isJumpPage = $this->cursor === null && $this->page !== 1;
+
+        if ($isJumpPage) {
+            return $this->getOffsetResult($queryBuilder, $query);
+        }
+
+        $paginator = $this->getPaginatorFactory()->createCursorPaginator($queryBuilder, $query, $perPage, $this->hints);
+        $page = $this->paginateFromCursor($paginator, $query);
+
+        return $this->getResultSetFactory()->createFromCursorPage($page, !$this->withoutCount);
+    }
+
+    private function getOffsetResult(QueryBuilder $queryBuilder, Query $query): ResultSetInterface
+    {
+        $paginator = $this->getPaginatorFactory()->create($queryBuilder, $query, $this->hints);
+
+        return $this->getResultSetFactory()->create($paginator, $query, $this->batchSize, !$this->withoutCount);
+    }
+
+    private function createKeysetQueryBuilder(): QueryBuilder
+    {
+        $queryBuilder = clone $this->queryBuilder;
+
+        $rootAlias = current($queryBuilder->getRootAliases());
+        $rootEntity = current($queryBuilder->getRootEntities());
+
+        if ($rootAlias === false) {
+            throw new LogicException('Keyset pagination requires a root entity in the query.');
+        }
+
+        if ($rootEntity === false) {
+            throw new LogicException('Keyset pagination requires a root entity in the query.');
+        }
+
+        $metadata = $queryBuilder->getEntityManager()->getClassMetadata($rootEntity);
+        $orderedFieldNames = $this->getOrderedFieldNames($queryBuilder->getQuery(), $rootAlias);
+        $lastOrderedIndex = array_key_last($orderedFieldNames);
+        $lastOrderedFieldName = $lastOrderedIndex === null ? null : $orderedFieldNames[$lastOrderedIndex];
+        $keysetColumns = $this->getKeysetColumns($metadata);
+        $isTotalOrder = $this->containsUniqueNonNullableField($metadata, $orderedFieldNames);
+
+        if ($isTotalOrder) {
+            return $queryBuilder;
+        }
+
+        foreach ($keysetColumns as $column) {
+            $isOrdered = \in_array($column, $orderedFieldNames, strict: true);
+
+            if ($isOrdered) {
+                continue;
+            }
+
+            $queryBuilder->addOrderBy($rootAlias.'.'.$column, \SortDirection::Ascending);
+            $lastOrderedFieldName = $column;
+        }
+
+        $isLastOrderedFieldUnique = $this->isUniqueField($metadata, $lastOrderedFieldName);
+
+        if ($isLastOrderedFieldUnique) {
+            return $queryBuilder;
+        }
+
+        $identifierFieldName = $this->getIdentifierFieldName($metadata);
+
+        $queryBuilder->addOrderBy($rootAlias.'.'.$identifierFieldName, \SortDirection::Ascending);
+
+        return $queryBuilder;
+    }
+
+    /**
+     * @return list<string|null>
+     */
+    private function getOrderedFieldNames(Query $query, string $rootAlias): array
+    {
+        $ast = $query->getAST();
+
+        if (!$ast instanceof SelectStatement) {
+            return [];
+        }
+
+        $orderByClause = $ast->orderByClause;
+
+        if ($orderByClause === null) {
+            return [];
+        }
+
+        $fieldNames = [];
+
+        foreach ($orderByClause->orderByItems as $orderByItem) {
+            $fieldNames[] = $this->getRootFieldName($orderByItem, $rootAlias);
+        }
+
+        return $fieldNames;
+    }
+
+    private function getRootFieldName(OrderByItem $orderByItem, string $rootAlias): ?string
+    {
+        if (!$orderByItem->expression instanceof PathExpression) {
+            return null;
+        }
+
+        if ($orderByItem->expression->identificationVariable !== $rootAlias) {
+            return null;
+        }
+
+        return $orderByItem->expression->field;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return list<string>
+     */
+    private function getKeysetColumns(ClassMetadata $metadata): array
+    {
+        if ($this->keyset === true) {
+            $identifierFieldName = $this->getIdentifierFieldName($metadata);
+            $isSortableIdentifier = $this->isSortableIdentifier($metadata, $identifierFieldName);
+
+            if (!$isSortableIdentifier) {
+                throw new LogicException(sprintf(
+                    'Keyset pagination can\'t order by identifier "%s" of "%s": its order isn\'t sortable. Type the property as UuidV7, or set "keyset" to columns that end with a unique one, e.g. ["createdAt", "id"].',
+                    $identifierFieldName,
+                    $metadata->getName(),
+                ));
+            }
+
+            return [$identifierFieldName];
+        }
+
+        $keysetColumns = $this->keyset;
+
+        if ($keysetColumns === false) {
+            return [];
+        }
+
+        foreach ($keysetColumns as $column) {
+            $isNonNullableField = $this->isNonNullableField($metadata, $column);
+
+            if (!$isNonNullableField) {
+                throw new LogicException(sprintf(
+                    'Keyset pagination can\'t order by "%s" of "%s": it isn\'t a non-nullable field of that entity. Set "keyset" to its non-nullable fields that end with a unique one, e.g. ["createdAt", "id"].',
+                    $column,
+                    $metadata->getName(),
+                ));
+            }
+        }
+
+        return $keysetColumns;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function getIdentifierFieldName(ClassMetadata $metadata): string
+    {
+        $identifierFieldNames = $metadata->getIdentifierFieldNames();
+        $identifierFieldCount = \count($identifierFieldNames);
+
+        if ($identifierFieldCount !== 1) {
+            throw new LogicException(sprintf(
+                'Keyset pagination can\'t order by the identifier of "%s": it\'s composite. Set "keyset" to columns that end with a unique one, e.g. ["createdAt", "id"].',
+                $metadata->getName(),
+            ));
+        }
+
+        return $identifierFieldNames[0];
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function isSortableIdentifier(ClassMetadata $metadata, string $identifierFieldName): bool
+    {
+        $typeName = $metadata->getTypeOfField($identifierFieldName);
+        $isSortableType = \in_array($typeName, self::KEYSET_IDENTIFIER_TYPES, strict: true);
+
+        if ($isSortableType) {
+            return true;
+        }
+
+        $propertyType = $metadata->getPropertyAccessor($identifierFieldName)?->getUnderlyingReflector()->getType();
+
+        if (!$propertyType instanceof \ReflectionNamedType) {
+            return false;
+        }
+
+        $propertyClassName = $propertyType->getName();
+
+        foreach (self::KEYSET_IDENTIFIER_CLASSES as $sortableClass) {
+            $isSortableClass = is_a($propertyClassName, $sortableClass, allow_string: true);
+
+            if ($isSortableClass) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function isUniqueField(ClassMetadata $metadata, ?string $fieldName): bool
+    {
+        if ($fieldName === null) {
+            return false;
+        }
+
+        $hasField = $metadata->hasField($fieldName);
+
+        if (!$hasField) {
+            return false;
+        }
+
+        $isIdentifier = $metadata->isIdentifier($fieldName);
+
+        if ($isIdentifier) {
+            return true;
+        }
+
+        return $metadata->isUniqueField($fieldName);
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     * @param list<string|null>     $fieldNames
+     */
+    private function containsUniqueNonNullableField(ClassMetadata $metadata, array $fieldNames): bool
+    {
+        foreach ($fieldNames as $fieldName) {
+            $isUniqueField = $this->isUniqueField($metadata, $fieldName);
+            $isNonNullableField = $this->isNonNullableField($metadata, $fieldName);
+            $isUniqueNonNullableField = $isUniqueField && $isNonNullableField;
+
+            if ($isUniqueNonNullableField) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function isNonNullableField(ClassMetadata $metadata, ?string $fieldName): bool
+    {
+        if ($fieldName === null) {
+            return false;
+        }
+
+        $hasField = $metadata->hasField($fieldName);
+
+        if (!$hasField) {
+            return false;
+        }
+
+        return !$metadata->isNullable($fieldName);
+    }
+
+    private function isKeysetEligible(Query $query): bool
+    {
+        if ($this->hydrationMode !== AbstractQuery::HYDRATE_OBJECT) {
+            return false;
+        }
+
+        $ast = $query->getAST();
+
+        if (!$ast instanceof SelectStatement) {
+            return false;
+        }
+
+        $orderByClause = $ast->orderByClause;
+
+        if ($orderByClause === null) {
+            return false;
+        }
+
+        /** @var list<IdentificationVariableDeclaration> $declarations */
+        $declarations = $ast->fromClause->identificationVariableDeclarations;
+        $declarationCount = \count($declarations);
+
+        if ($declarationCount !== 1) {
+            return false;
+        }
+
+        $rangeVariableDeclaration = $declarations[0]->rangeVariableDeclaration;
+
+        if ($rangeVariableDeclaration === null) {
+            return false;
+        }
+
+        /** @var list<SelectExpression> $selectExpressions */
+        $selectExpressions = $ast->selectClause->selectExpressions;
+
+        foreach ($selectExpressions as $selectExpression) {
+            $isEntitySelectExpression = $this->isEntitySelectExpression($selectExpression);
+
+            if (!$isEntitySelectExpression) {
+                return false;
+            }
+        }
+
+        $rootAlias = $rangeVariableDeclaration->aliasIdentificationVariable;
+        $metadata = $query->getEntityManager()->getClassMetadata($rangeVariableDeclaration->abstractSchemaName);
+
+        foreach ($orderByClause->orderByItems as $orderByItem) {
+            $isKeysetOrderByItem = $this->isKeysetOrderByItem($orderByItem, $rootAlias, $metadata);
+
+            if (!$isKeysetOrderByItem) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isEntitySelectExpression(SelectExpression $selectExpression): bool
+    {
+        if ($selectExpression->hiddenAliasResultVariable) {
+            return true;
+        }
+
+        return \is_string($selectExpression->expression);
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function isKeysetOrderByItem(OrderByItem $orderByItem, string $rootAlias, ClassMetadata $metadata): bool
+    {
+        $fieldName = $this->getRootFieldName($orderByItem, $rootAlias);
+
+        return $this->isNonNullableField($metadata, $fieldName);
+    }
+
+    /**
+     * @param CursorPaginator<mixed> $paginator
+     *
+     * @return CursorPage<mixed>
+     */
+    private function paginateFromCursor(CursorPaginator $paginator, Query $query): CursorPage
+    {
+        try {
+            return $paginator->paginate($query, $this->cursor);
+        } catch (InvalidCursor) {
+            return $paginator->paginate($query);
+        }
     }
 }

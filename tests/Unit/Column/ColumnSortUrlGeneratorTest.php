@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGenerator;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ class ColumnSortUrlGeneratorTest extends TestCase
     private const DATA_TABLE_NAME = 'users';
     private const PAGE_PARAMETER_NAME = 'page_'.self::DATA_TABLE_NAME;
     private const SORT_PARAMETER_NAME = 'sort_'.self::DATA_TABLE_NAME;
+    private const CURSOR_PARAMETER_NAME = 'cursor_'.self::DATA_TABLE_NAME;
 
     private Request $request;
     private RequestStack $requestStack;
@@ -168,6 +170,29 @@ class ColumnSortUrlGeneratorTest extends TestCase
             ->method('generate')
             ->with(self::ROUTE_NAME, [
                 self::PAGE_PARAMETER_NAME => 1,
+            ])
+        ;
+
+        $this->generate($dataTableView);
+    }
+
+    public function testItDropsCursorAndSignatureParameters(): void
+    {
+        $this->request->query->add([
+            'action' => 'list',
+            self::CURSOR_PARAMETER_NAME => 'cursor-after-page-1',
+            PaginationUrlGenerator::SIGNATURE_HASH_PARAMETER => 'hash',
+            PaginationUrlGenerator::SIGNATURE_EXPIRATION_PARAMETER => '1700000000',
+        ]);
+
+        $dataTableView = $this->createDataTableView();
+        $dataTableView->vars['cursor_parameter_name'] = self::CURSOR_PARAMETER_NAME;
+
+        $this->urlGenerator
+            ->expects($this->once())
+            ->method('generate')
+            ->with(self::ROUTE_NAME, [
+                'action' => 'list',
             ])
         ;
 

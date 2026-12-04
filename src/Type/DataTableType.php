@@ -81,6 +81,8 @@ final class DataTableType implements DataTableTypeInterface
             'exporting_form_factory' => $builder->setExportFormFactory(...),
             'request_handler' => $builder->setRequestHandler(...),
             'pagination_factory' => $builder->setPaginationFactory(...),
+            'keyset' => $builder->setKeyset(...),
+            'keyset_without_count' => $builder->setKeysetWithoutCount(...),
             'group_by' => $builder->setGroupBy(...),
             'async' => $builder->setAsync(...),
             'async_loading' => $builder->setAsyncLoading(...),
@@ -272,6 +274,8 @@ final class DataTableType implements DataTableTypeInterface
                 'per_page_choices' => $this->defaults['pagination']['per_page_choices'] ?? [10, 25, 50, 100],
                 'pagination_factory' => $this->defaults['pagination']['pagination_factory'] ?? null,
                 'page_visible_range' => $this->defaults['pagination']['page_visible_range'] ?? 3,
+                'keyset' => false,
+                'keyset_without_count' => false,
             ])
             ->setAllowedTypes('pagination_enabled', 'bool')
             ->setAllowedTypes('pagination_persistence_enabled', 'bool')
@@ -283,6 +287,12 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('pagination_factory', ['null', PaginationFactoryInterface::class])
             ->setAllowedTypes('page_visible_range', 'int')
             ->setAllowedValues('page_visible_range', static fn (int $value): bool => $value >= 0)
+            ->setAllowedTypes('keyset', ['bool', 'string[]'])
+            ->setAllowedValues('keyset', static fn (bool|array $value): bool => $value !== [])
+            ->setNormalizer('keyset', static fn (Options $options, bool|array $value): bool|array => is_array($value)
+                ? array_values($value)
+                : $value)
+            ->setAllowedTypes('keyset_without_count', 'bool')
         ;
     }
 
@@ -408,6 +418,7 @@ final class DataTableType implements DataTableTypeInterface
             'personalization_parameter_name' => $config->getPersonalizationParameterName(),
             'export_parameter_name' => $config->getExportParameterName(),
             'column_visibility_group_parameter_name' => $config->getColumnVisibilityGroupParameterName(),
+            'cursor_parameter_name' => $config->getCursorParameterName(),
             'column_visibility_groups' => $config->getColumnVisibilityGroups(),
         ];
     }
@@ -419,6 +430,7 @@ final class DataTableType implements DataTableTypeInterface
     {
         return [
             'data_table' => $view,
+            'turbo_frame_id' => $dataTable->getTurboFrameId(),
             'async_deferred' => $dataTable->isDeferred(),
             'exporters' => $dataTable->getExporters(),
             'column_visibility_group' => $dataTable->getColumnVisibilityGroup(),
@@ -915,7 +927,7 @@ final class DataTableType implements DataTableTypeInterface
         $parameters = [];
 
         foreach ($sortingData->getColumns() as $sortingColumnData) {
-            $parameters[$sortingColumnData->getName()] = $sortingColumnData->getDirection();
+            $parameters[$sortingColumnData->getName()] = $sortingColumnData->getDirectionValue();
         }
 
         return $parameters;

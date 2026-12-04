@@ -22,6 +22,8 @@ use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvi
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolver;
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactoryInterface;
@@ -81,7 +83,14 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.request_handler.http_foundation', HttpFoundationRequestHandler::class)
+        ->args([service('kreyu_data_table.pagination.uri_signer')])
         ->alias(RequestHandlerInterface::class, 'kreyu_data_table.request_handler.http_foundation')
+    ;
+
+    $services
+        ->set('kreyu_data_table.request.url_query_parameters_resolver', UrlQueryParametersResolver::class)
+        ->args([service('request_stack')])
+        ->alias(UrlQueryParametersResolverInterface::class, 'kreyu_data_table.request.url_query_parameters_resolver')
     ;
 
     $services

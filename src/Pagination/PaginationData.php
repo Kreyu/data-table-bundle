@@ -9,6 +9,15 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class PaginationData
 {
+    private ?string $cursor = null;
+
+    /**
+     * @var bool|list<string>
+     */
+    private bool|array $keyset = false;
+
+    private bool $withoutCount = false;
+
     public function __construct(
         private int $page = PaginationInterface::DEFAULT_PAGE,
         private ?int $perPage = PaginationInterface::DEFAULT_PER_PAGE,
@@ -54,6 +63,42 @@ class PaginationData
     public function setPerPage(?int $perPage): void
     {
         $this->perPage = $perPage;
+    }
+
+    public function getCursor(): ?string
+    {
+        return $this->cursor;
+    }
+
+    public function setCursor(?string $cursor): void
+    {
+        $this->cursor = $cursor;
+    }
+
+    /**
+     * @return bool|list<string>
+     */
+    public function getKeyset(): bool|array
+    {
+        return $this->keyset;
+    }
+
+    /**
+     * @param bool|list<string> $keyset
+     */
+    public function setKeyset(bool|array $keyset): void
+    {
+        $this->keyset = $keyset;
+    }
+
+    public function isWithoutCount(): bool
+    {
+        return $this->withoutCount;
+    }
+
+    public function setWithoutCount(bool $withoutCount): void
+    {
+        $this->withoutCount = $withoutCount;
     }
 
     public function getOffset(): int

@@ -12,4 +12,10 @@ interface ResultSetInterface extends \IteratorAggregate, \Countable
     public function getCurrentPageItemCount(): ?int;
 
     public function getTotalItemCount(): ?int;
+
+    public function getNextCursor(): ?string;
+
+    public function getPreviousCursor(): ?string;
+
+    public function hasNextPage(): ?bool;
 }

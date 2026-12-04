@@ -31,6 +31,7 @@ interface DataTableConfigInterface
     public const PERSONALIZATION_PARAMETER = 'personalization';
     public const EXPORT_PARAMETER = 'export';
     public const COLUMN_VISIBILITY_GROUP_PARAMETER = 'column_visibility_group';
+    public const CURSOR_PARAMETER = 'cursor';
 
     public function getEventDispatcher(): EventDispatcherInterface;
 
@@ -121,6 +122,13 @@ interface DataTableConfigInterface
 
     public function getPaginationFactory(): ?PaginationFactoryInterface;
 
+    /**
+     * @return bool|list<string>
+     */
+    public function getKeyset(): bool|array;
+
+    public function isKeysetWithoutCount(): bool;
+
     public function getGroupBy(): string|callable|null;
 
     public function getRequestHandler(): ?RequestHandlerInterface;
@@ -160,4 +168,6 @@ interface DataTableConfigInterface
     public function getExportParameterName(): string;
 
     public function getColumnVisibilityGroupParameterName(): string;
+
+    public function getCursorParameterName(): string;
 }

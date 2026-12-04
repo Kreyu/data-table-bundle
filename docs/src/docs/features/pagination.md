@@ -377,6 +377,118 @@ Setting `page_visible_range` to `0` shows only the current page number (the firs
 controls remain). The value must be `0` or greater.
 :::
 
+## Keyset pagination
+
+Turn on keyset pagination for large Doctrine ORM tables. The previous and next links then carry a cursor, and the database seeks to the page with `WHERE` instead of skipping rows with `OFFSET`. Deep pages load as fast as the first one.
+
+::: code-group
+```php [For data table type]
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'keyset' => ['createdAt', 'id'],
+        ]);
+    }
+}
+```
+
+```php [For specific data table]
+use App\DataTable\Type\ProductDataTableType;
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+
+class ProductController extends AbstractController
+{
+    use DataTableFactoryAwareTrait;
+
+    public function index()
+    {
+        $dataTable = $this->createDataTable(
+            type: ProductDataTableType::class,
+            query: $query,
+            options: [
+                'keyset' => ['createdAt', 'id'],
+            ],
+        );
+    }
+}
+```
+:::
+
+| `keyset`              | Orders the pages by                                                                                                   |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `false` (default)     | Nothing extra. Pages load by `OFFSET`.                                                                                |
+| `true`                | The entity identifier. Accepted for `integer`, `smallint`, `bigint` and `ulid` columns, and for properties typed `UuidV7`, `UuidV6` or `Ulid`. |
+| `['createdAt', 'id']` | These non-nullable fields of the root entity.                                                                         |
+
+The table's sorting comes first. The bundle appends the keyset fields the sorting doesn't use yet, in ascending order, then the identifier if the last field isn't unique, so no two rows tie.
+To show the newest rows first, sort by `createdAt` descending, for example with a [default sorting](sorting.md#default-sorting).
+
+Users see the same table as before: page numbers, the last-page link, the "Showing 26 - 50 of 1 000" counter and the per-page select stay. The cursor travels in the `cursor_<name>` query parameter; rename it with [`parameter_names`](../../reference/types/data-table.md#parameter-names). "Export all pages" reads the rows in cursor batches.
+
+::: warning Keyset fields must be non-nullable fields of the root entity
+Otherwise the table throws a `LogicException` when it loads its rows, with the field and the entity in the message. The same happens for `true` on a composite identifier or one whose order isn't sortable.
+:::
+
+::: warning `true` doesn't accept a plain `Uuid` identifier
+The mapping doesn't say which UUID version the property holds. If your ids are version 7 UUIDs, Symfony's default since 7.0, type the property as `UuidV7`:
+
+```diff
+     #[ORM\Id]
+     #[ORM\Column(type: UuidType::NAME)]
+-    private Uuid $id;
++    private UuidV7 $id;
+```
+
+Otherwise, list fields that end with a unique one: `'keyset' => ['createdAt', 'id']`.
+:::
+
+::: tip
+Doctrine turns the query cache off for every keyset page, so it parses the DQL on each request.
+The page number counts the clicks from page 1. Rows added or deleted in the meantime shift the rows against the page number and the counter.
+:::
+
+### Pages that load by offset
+
+Only previous and next links carry a cursor. These requests load by `OFFSET`, as without `keyset`:
+
+| Request                                                              | Why                                                                       |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------|
+| Page number link, last-page link                                     | No cursor points at that page.                                            |
+| Previous and next links of such a page                               | Cursor links come back once the user returns to page 1.                   |
+| Page restored from [persistence](#saving-applied-pagination)         | Persistence saves the page number, not the cursor.                        |
+| Edited or expired link                                               | The bundle drops a cursor whose signature doesn't match. See below.       |
+| Sorting by a related, nullable or computed column                    | Keyset can't seek on it. The next request with another sorting uses cursors again. |
+| Queries with array hydration or scalar `select` expressions          | Cursors are built from the root entity.                                   |
+
+Tables on array data (`ArrayProxyQuery`) ignore `keyset`: the rows are already in memory, so they're sliced as before and always counted.
+
+### Signed cursor links
+
+Cursor links are signed with a key derived from `kernel.secret`. If someone edits the URL, or the link is older than 1 day, the bundle drops the cursor and loads the page by its number.
+
+> Symfony 6.4's `UriSigner` can't expire links, so cursor links never expire there.
+
+### Skipping the count
+
+Set `keyset_without_count` to skip the `COUNT` query too:
+
+```php
+$resolver->setDefaults([
+    'keyset' => ['createdAt', 'id'],
+    'keyset_without_count' => true,
+]);
+```
+
+The footer then shows "Showing 26 - 50" without a total, the first, previous and next links, and no page numbers or last-page link. `keyset_without_count` does nothing while `keyset` is `false`.
+
+> On Doctrine ORM 3.7, [requests that load by offset](#pages-that-load-by-offset) still run the `COUNT` query. ORM 3.8 and newer skip it there too.
+
 ## Replacing the pagination factory
 
 The [`Pagination`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Pagination/Pagination.php)
@@ -412,6 +524,12 @@ class CustomPaginationFactory implements PaginationFactoryInterface
 ::: warning
 Do not catch `CurrentPageOutOfRangeException` inside the factory — the data table relies on it being
 thrown to reset an out-of-range page back to the first one.
+:::
+
+::: warning
+If you build your own `PaginationInterface`, pass on the context's `nextPageCursor`, `previousPageCursor` and `hasNextPage`.
+Without them, [keyset](#keyset-pagination) links load by offset, and tables with `keyset_without_count` show no next link.
+`totalItemCount` is `null` on those tables; return `null` from `getTotalItemCount()` and `getPageCount()` then.
 :::
 
 To swap the factory for a single data table type (or a specific data table), set the `pagination_factory`

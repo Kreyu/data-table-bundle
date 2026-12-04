@@ -14,11 +14,23 @@ class Pagination implements PaginationInterface
     public function __construct(
         private readonly int $currentPageNumber,
         private readonly int $currentPageItemCount,
-        private readonly int $totalItemCount,
+        private readonly ?int $totalItemCount,
         private readonly ?int $itemNumberPerPage = null,
         private readonly int $visiblePagesRange = self::SIDE_PAGE_LIMIT,
+        private readonly ?string $nextPageCursor = null,
+        private readonly ?string $previousPageCursor = null,
+        private readonly ?bool $hasNextPage = null,
     ) {
-        if ($totalItemCount > 0 && $this->isCurrentPageNumberOutOfRange()) {
+        $pageCount = $this->getPageCount();
+        $hasItems = $totalItemCount !== null && $totalItemCount > 0;
+
+        if (!$hasItems) {
+            return;
+        }
+
+        $isCurrentPageNumberOutOfRange = $this->isCurrentPageNumberOutOfRange($pageCount ?? 0);
+
+        if ($isCurrentPageNumberOutOfRange) {
             throw new CurrentPageOutOfRangeException();
         }
     }
@@ -33,7 +45,7 @@ class Pagination implements PaginationInterface
         return $this->currentPageItemCount;
     }
 
-    public function getTotalItemCount(): int
+    public function getTotalItemCount(): ?int
     {
         return $this->totalItemCount;
     }
@@ -43,8 +55,12 @@ class Pagination implements PaginationInterface
         return $this->itemNumberPerPage;
     }
 
-    public function getPageCount(): int
+    public function getPageCount(): ?int
     {
+        if ($this->totalItemCount === null) {
+            return null;
+        }
+
         $itemNumberPerPage = $this->itemNumberPerPage ?? 0;
 
         if ($itemNumberPerPage < 1) {
@@ -54,6 +70,16 @@ class Pagination implements PaginationInterface
         return (int) ceil($this->totalItemCount / $itemNumberPerPage);
     }
 
+    public function getNextPageCursor(): ?string
+    {
+        return $this->nextPageCursor;
+    }
+
+    public function getPreviousPageCursor(): ?string
+    {
+        return $this->previousPageCursor;
+    }
+
     public function hasPreviousPage(): bool
     {
         return $this->currentPageNumber > 1;
@@ -61,19 +87,35 @@ class Pagination implements PaginationInterface
 
     public function hasNextPage(): bool
     {
-        return $this->currentPageNumber < $this->getPageCount();
+        if ($this->hasNextPage !== null) {
+            return $this->hasNextPage;
+        }
+
+        return $this->currentPageNumber < ($this->getPageCount() ?? 0);
     }
 
     public function getFirstVisiblePageNumber(): int
     {
-        $leftSideAddition = max($this->visiblePagesRange - ($this->getPageCount() - $this->getCurrentPageNumber()), 0);
+        $pageCount = $this->getPageCount();
+
+        if ($pageCount === null) {
+            return $this->currentPageNumber;
+        }
+
+        $leftSideAddition = max($this->visiblePagesRange - ($pageCount - $this->getCurrentPageNumber()), 0);
 
         return max($this->getCurrentPageNumber() - $this->visiblePagesRange - $leftSideAddition, 1);
     }
 
     public function getLastVisiblePageNumber(): int
     {
-        return min($this->getFirstVisiblePageNumber() + ($this->visiblePagesRange * 2), $this->getPageCount());
+        $pageCount = $this->getPageCount();
+
+        if ($pageCount === null) {
+            return $this->currentPageNumber;
+        }
+
+        return min($this->getFirstVisiblePageNumber() + ($this->visiblePagesRange * 2), $pageCount);
     }
 
     public function getCurrentPageFirstItemIndex(): int
@@ -88,8 +130,8 @@ class Pagination implements PaginationInterface
         return $this->getCurrentPageFirstItemIndex() + $this->getCurrentPageItemCount() - 1;
     }
 
-    private function isCurrentPageNumberOutOfRange(): bool
+    private function isCurrentPageNumberOutOfRange(int $pageCount): bool
     {
-        return $this->currentPageNumber < 1 || $this->currentPageNumber > $this->getPageCount();
+        return $this->currentPageNumber < 1 || $this->currentPageNumber > $pageCount;
     }
 }

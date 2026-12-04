@@ -12,6 +12,9 @@ class ResultSet implements ResultSetInterface
         protected readonly \Iterator $iterator,
         protected ?int $currentPageItemCount = null,
         protected ?int $totalItemCount = null,
+        protected ?string $nextCursor = null,
+        protected ?string $previousCursor = null,
+        protected ?bool $hasNextPage = null,
     ) {}
 
     public function getIterator(): \Traversable
@@ -27,6 +30,21 @@ class ResultSet implements ResultSetInterface
     public function getTotalItemCount(): ?int
     {
         return $this->totalItemCount ??= $this->currentPageItemCount;
+    }
+
+    public function getNextCursor(): ?string
+    {
+        return $this->nextCursor;
+    }
+
+    public function getPreviousCursor(): ?string
+    {
+        return $this->previousCursor;
+    }
+
+    public function hasNextPage(): ?bool
+    {
+        return $this->hasNextPage;
     }
 
     public function count(): int

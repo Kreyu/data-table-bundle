@@ -72,6 +72,13 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     private ?PaginationFactoryInterface $paginationFactory = null;
 
     /**
+     * @var bool|list<string>
+     */
+    private bool|array $keyset = false;
+
+    private bool $keysetWithoutCount = false;
+
+    /**
      * @var string|callable|null
      */
     private mixed $groupBy = null;
@@ -705,6 +712,34 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this;
     }
 
+    public function getKeyset(): bool|array
+    {
+        return $this->keyset;
+    }
+
+    public function setKeyset(bool|array $keyset): static
+    {
+        $this->ensureNotLocked();
+
+        $this->keyset = $keyset;
+
+        return $this;
+    }
+
+    public function isKeysetWithoutCount(): bool
+    {
+        return $this->keysetWithoutCount;
+    }
+
+    public function setKeysetWithoutCount(bool $keysetWithoutCount): static
+    {
+        $this->ensureNotLocked();
+
+        $this->keysetWithoutCount = $keysetWithoutCount;
+
+        return $this;
+    }
+
     public function getGroupBy(): string|callable|null
     {
         return $this->groupBy;
@@ -941,6 +976,11 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->getParameterName('column_visibility_group');
     }
 
+    public function getCursorParameterName(): string
+    {
+        return $this->getParameterName('cursor');
+    }
+
     public function getDataTableConfig(): DataTableConfigInterface
     {
         $this->ensureNotLocked();
@@ -972,6 +1012,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
             'personalization' => static::PERSONALIZATION_PARAMETER,
             'export' => static::EXPORT_PARAMETER,
             'column_visibility_group' => static::COLUMN_VISIBILITY_GROUP_PARAMETER,
+            'cursor' => static::CURSOR_PARAMETER,
         ];
     }
 

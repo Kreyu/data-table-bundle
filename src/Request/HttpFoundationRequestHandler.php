@@ -14,6 +14,7 @@ use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
@@ -23,8 +24,9 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
 
     private readonly PropertyAccessorInterface $propertyAccessor;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ?UriSigner $uriSigner = null,
+    ) {
         $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
@@ -123,7 +125,29 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
             $perPageLimit = $defaultPerPage;
         }
 
-        $dataTable->paginate(new PaginationData(max(PaginationInterface::DEFAULT_PAGE, $pageNumber), $perPageLimit));
+        $paginationData = new PaginationData(max(PaginationInterface::DEFAULT_PAGE, $pageNumber), $perPageLimit);
+        $paginationData->setCursor($this->getSignedCursor($dataTable, $request));
+
+        $dataTable->paginate($paginationData);
+    }
+
+    protected function getSignedCursor(DataTableInterface $dataTable, Request $request): ?string
+    {
+        $isSigned = $this->uriSigner?->checkRequest($request) ?? false;
+
+        if (!$isSigned) {
+            return null;
+        }
+
+        $cursorParameterName = $dataTable->getConfig()->getCursorParameterName();
+        $cursor = $this->extractQueryParameter($request, $cursorParameterName);
+        $isStringCursor = is_string($cursor);
+
+        if (!$isStringCursor) {
+            return null;
+        }
+
+        return $cursor;
     }
 
     protected function personalize(DataTableInterface $dataTable, Request $request): void

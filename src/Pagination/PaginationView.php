@@ -28,6 +28,8 @@ class PaginationView
             'last_visible_page_number' => $pagination->getLastVisiblePageNumber(),
             'current_page_first_item_index' => $pagination->getCurrentPageFirstItemIndex(),
             'current_page_last_item_index' => $pagination->getCurrentPageLastItemIndex(),
+            'next_page_cursor' => $pagination->getNextPageCursor(),
+            'previous_page_cursor' => $pagination->getPreviousPageCursor(),
         ];
     }
 }

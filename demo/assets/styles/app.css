@@ -43,3 +43,11 @@
     margin: 0;
     font: 600 1.125rem/1.3 system-ui, sans-serif;
 }
+
+.demo-modal-title {
+    line-height: 2rem;
+}
+
+.demo-nowrap {
+    white-space: nowrap;
+}

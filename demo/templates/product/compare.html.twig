@@ -3,7 +3,7 @@
 {% block modal_title %}{{ 'product.compare.title'|trans({ '%count%': products|length }) }}{% endblock %}
 
 {% block modal_body %}
-    <table class="table" data-testid="product-comparison">
+    <table class="table" data-testid="kreyu-product-comparison">
         <thead>
             <tr>
                 <th scope="col">{{ 'product.field.name'|trans }}</th>
@@ -15,7 +15,7 @@
         </thead>
         <tbody>
             {% for product in products %}
-                <tr data-testid="product-comparison-row-{{ product.id }}">
+                <tr data-testid="kreyu-product-comparison-row-{{ product.id }}">
                     <td>{{ product.name }}</td>
                     <td>{{ product.category.name }}</td>
                     <td>{{ product.status.name }}</td>

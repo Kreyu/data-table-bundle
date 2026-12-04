@@ -131,6 +131,7 @@ class ProductDataTableType extends AbstractDataTableType
                 'label' => 'product.field.code',
                 'sort' => true,
                 'export' => true,
+                'value_attr' => ['class' => 'demo-nowrap'],
             ])
             ->addColumn('sku', TemplateColumnType::class, [
                 'label' => 'product.field.sku',

@@ -3,13 +3,13 @@
 {% block title %}{{ theme.label }}{% endblock %}
 
 {% block body %}
-    <h1 class="demo-title" data-testid="page-title">{{ theme.label }}</h1>
+    <h1 class="demo-title" data-testid="kreyu-page-title">{{ theme.label }}</h1>
 
-    <section class="demo-section" data-testid="products-section">
+    <section class="{{ theme.dataTableSectionClass }}" data-testid="kreyu-products-section">
         {{ data_table(products) }}
     </section>
 
-    <section class="demo-section" data-testid="products-by-category-section">
+    <section class="{{ theme.dataTableSectionClass }}" data-testid="kreyu-products-by-category-section">
         {{ data_table(productsByCategory) }}
     </section>
 {% endblock %}

@@ -80,6 +80,17 @@ enum Theme: string
     }
 
     /**
+     * Class of the section around each data table: the Bootstrap themes render their header and footer as parts of a ".card".
+     */
+    public function getDataTableSectionClass(): string
+    {
+        return match ($this) {
+            self::Bootstrap5, self::Tabler => 'card',
+            self::Base, self::Daisyui, self::Tailwind => 'demo-section',
+        };
+    }
+
+    /**
      * Name of an icon in the page's icon set: Tabler Icons on the Tabler page, Bootstrap Icons elsewhere.
      */
     public function getIconName(string $bootstrapIcon, string $tablerIcon): string

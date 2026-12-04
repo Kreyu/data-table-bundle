@@ -1,5 +1,5 @@
 {% if theme.usesBootstrapModals %}
-    <div class="modal-dialog modal-lg" data-testid="product-modal">
+    <div class="modal-dialog modal-lg" data-testid="kreyu-product-modal">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">{{ block('modal_title') }}</h5>
@@ -11,8 +11,8 @@
         </div>
     </div>
 {% else %}
-    <div data-testid="product-modal">
-        <h2 class="demo-section-title">{{ block('modal_title') }}</h2>
+    <div data-testid="kreyu-product-modal">
+        <h2 class="demo-section-title demo-modal-title">{{ block('modal_title') }}</h2>
         {{ block('modal_body') }}
     </div>
 {% endif %}

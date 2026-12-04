@@ -3,17 +3,17 @@
 {% block title %}{{ 'page.index.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1 class="demo-title" data-testid="page-title">{{ 'site.title'|trans }}</h1>
+    <h1 class="demo-title" data-testid="kreyu-page-title">{{ 'site.title'|trans }}</h1>
 
-    <section class="demo-section" data-testid="theme-list-section">
+    <section class="demo-section" data-testid="kreyu-theme-list-section">
         <p>{{ 'page.index.intro'|trans }}</p>
         <ul>
             <li><strong>{{ 'product.table.title'|trans }}</strong>: {{ 'page.index.products_description'|trans }}</li>
             <li><strong>{{ 'product.by_category_table.title'|trans }}</strong>: {{ 'page.index.products_by_category_description'|trans }}</li>
         </ul>
-        <ul data-testid="theme-list">
+        <ul data-testid="kreyu-theme-list">
             {% for listTheme in themes %}
-                <li data-testid="theme-list-item-{{ listTheme.value }}">
+                <li data-testid="kreyu-theme-list-item-{{ listTheme.value }}">
                     <a href="{{ path('theme', { theme: listTheme.value }) }}">{{ listTheme.label }}</a>
                 </li>
             {% endfor %}

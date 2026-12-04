@@ -6,10 +6,8 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFacto
 
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\ArrayParameterType;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Type;
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Proxy\DefaultProxyClassNameResolver;
 use Doctrine\ORM\Query\Parameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\LikePattern;
@@ -81,13 +79,13 @@ class ParameterFactory implements ParameterFactoryInterface
             return new Parameter($name, $value);
         }
 
-        $entityManager = $query->getQueryBuilder()->getEntityManager();
-        $identifierTypeName = $this->getIdentifierTypeName($entityManager, $entityClass);
+        $identifierTypeName = $this->getIdentifierTypeName($query, $entityClass);
 
         if ($identifierTypeName === null) {
             return new Parameter($name, $value);
         }
 
+        $entityManager = $query->getQueryBuilder()->getEntityManager();
         $unitOfWork = $entityManager->getUnitOfWork();
 
         /** @var list<object> $entityList */
@@ -107,7 +105,7 @@ class ParameterFactory implements ParameterFactoryInterface
             $entityList,
         );
 
-        $isBinary = $this->isBinaryType($connection, $identifierTypeName);
+        $isBinary = $this->isBinaryType($query, $identifierTypeName);
 
         if (!$isBinary) {
             return new Parameter($name, $databaseValues);
@@ -140,16 +138,16 @@ class ParameterFactory implements ParameterFactoryInterface
         return $classNames[0];
     }
 
-    private function isBinaryType(Connection $connection, string $typeName): bool
+    private function isBinaryType(DoctrineOrmProxyQueryInterface $query, string $typeName): bool
     {
-        $bindingType = $this->getType($connection, $typeName)->getBindingType();
+        $bindingType = $this->getType($query, $typeName)->getBindingType();
 
         return $bindingType === ParameterType::BINARY;
     }
 
-    private function getType(Connection $connection, string $typeName): Type
+    private function getType(DoctrineOrmProxyQueryInterface $query, string $typeName): Type
     {
-        $configuration = $connection->getConfiguration();
+        $configuration = $query->getQueryBuilder()->getEntityManager()->getConnection()->getConfiguration();
         $hasTypeProvider = method_exists($configuration, 'getTypeProvider');
 
         if ($hasTypeProvider) {
@@ -163,8 +161,9 @@ class ParameterFactory implements ParameterFactoryInterface
     /**
      * @param class-string $class
      */
-    private function getIdentifierTypeName(EntityManagerInterface $entityManager, string $class): ?string
+    private function getIdentifierTypeName(DoctrineOrmProxyQueryInterface $query, string $class): ?string
     {
+        $entityManager = $query->getQueryBuilder()->getEntityManager();
         $isTransient = $entityManager->getMetadataFactory()->isTransient($class);
 
         if ($isTransient) {

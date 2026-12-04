@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Event;
 
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
 final class DataTableBatchEvent extends DataTableEvent
 {
@@ -14,15 +13,9 @@ final class DataTableBatchEvent extends DataTableEvent
      */
     public function __construct(
         DataTableInterface $dataTable,
-        private readonly ProxyQueryInterface $query,
         private readonly iterable $items,
     ) {
         parent::__construct($dataTable);
-    }
-
-    public function getQuery(): ProxyQueryInterface
-    {
-        return $this->query;
     }
 
     /**

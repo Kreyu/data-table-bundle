@@ -372,7 +372,7 @@ Two events fire around each batch of rows:
 | `DataTableEvents::POST_BATCH` | Every row of the batch is exported; the next batch isn't loaded. |
 
 Both dispatch a [`DataTableBatchEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableBatchEvent.php).
-`getItems()` returns the batch's items, and `getQuery()` returns the proxy query that loaded them.
+`getItems()` returns the batch's items, and `getDataTable()->getQuery()` returns the proxy query that loaded them.
 They fire for every data source. A page is one batch, so rendering a page fires them once too.
 
 ```php

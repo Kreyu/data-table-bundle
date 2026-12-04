@@ -131,19 +131,30 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
             ])
         ;
 
+        $firstBatchArticle = null;
+        $isFirstBatchArticleAliveAfterSecondBatch = null;
+
         $builder->addEventListener(DataTableEvents::POST_BATCH, function (DataTableBatchEvent $event) use (
             &$batchIds,
+            &$firstBatchArticle,
+            &$isFirstBatchArticleAliveAfterSecondBatch,
         ): void {
             $ids = [];
 
             /** @var mixed $article */
             foreach ($event->getItems() as $article) {
                 $ids[] = $article instanceof Article ? $article->getId() : null;
+                $firstBatchArticle ??= $article instanceof Article ? \WeakReference::create($article) : null;
             }
 
             $batchIds[] = $ids;
 
             $this->entityManager->clear();
+
+            if (\count($batchIds) === 2) {
+                gc_collect_cycles();
+                $isFirstBatchArticleAliveAfterSecondBatch = $firstBatchArticle?->get() !== null;
+            }
         });
 
         $dataTable = $builder->getDataTable();
@@ -158,6 +169,7 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
         $this->assertSame([range(1, end: 20), range(21, end: 40), range(41, end: 60)], $batchIds);
         // 20 rows of the batch + the look-ahead row Doctrine's CursorPaginator hydrates to detect the next page.
         $this->assertLessThanOrEqual(21, $maxManagedCount);
+        $this->assertFalse($isFirstBatchArticleAliveAfterSecondBatch);
     }
 
     protected function getProxyQueryFactories(): array

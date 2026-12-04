@@ -672,11 +672,11 @@ class DataTable implements DataTableInterface
     private function getBatchedItems(ResultSetInterface $resultSet): \Generator
     {
         foreach ($resultSet->getBatches() as $items) {
-            $this->dispatch(DataTableEvents::PRE_BATCH, new DataTableBatchEvent($this, $this->query, $items));
+            $this->dispatch(DataTableEvents::PRE_BATCH, new DataTableBatchEvent($this, $items));
 
             yield from $items;
 
-            $this->dispatch(DataTableEvents::POST_BATCH, new DataTableBatchEvent($this, $this->query, $items));
+            $this->dispatch(DataTableEvents::POST_BATCH, new DataTableBatchEvent($this, $items));
         }
     }
 

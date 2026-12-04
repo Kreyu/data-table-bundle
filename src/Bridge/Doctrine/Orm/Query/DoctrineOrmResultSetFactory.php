@@ -45,14 +45,21 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
             ));
         }
 
-        $firstBatch = $paginator->paginate($query, new Window($firstResult, $batchSize));
+        $firstWindow = new Window($firstResult, $batchSize);
+        $firstBatch = $paginator->paginate($query, $firstWindow);
+        $totalItemCount = $firstBatch->getTotalCount();
+
+        $fetchFirstBatch = $this->createFirstBatchFetcher(
+            $firstBatch,
+            static fn (): WindowPage => $paginator->paginate($query, $firstWindow),
+        );
 
         return $this->createBatchedResultSet(
             fn (): \Generator => $this->getBatches(
-                $firstBatch,
+                $fetchFirstBatch,
                 static fn (WindowPage $batch): WindowPage => $paginator->paginate($query, $batch->getNextWindow()),
             ),
-            $firstBatch->getTotalCount(),
+            $totalItemCount,
         );
     }
 
@@ -75,8 +82,13 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
 
     public function createFromCursorBatches(CursorPaginator $paginator, Query $query, CursorPage $firstBatch): ResultSet
     {
-        return $this->createBatchedResultSet(fn (): \Generator => $this->getBatches(
+        $fetchFirstBatch = $this->createFirstBatchFetcher(
             $firstBatch,
+            static fn (): CursorPage => $paginator->paginate($query),
+        );
+
+        return $this->createBatchedResultSet(fn (): \Generator => $this->getBatches(
+            $fetchFirstBatch,
             static fn (CursorPage $batch): CursorPage => $paginator->paginate($query, $batch->getNextCursor()),
         ));
     }
@@ -126,14 +138,34 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
     /**
      * @template TPage of Page<mixed>
      *
-     * @param TPage                 $firstBatch
+     * @param TPage            $firstBatch
+     * @param \Closure(): TPage $refetchFirstBatch
+     *
+     * @return \Closure(): TPage
+     */
+    private function createFirstBatchFetcher(Page $firstBatch, \Closure $refetchFirstBatch): \Closure
+    {
+        $prefetchedBatch = $firstBatch;
+
+        return static function () use (&$prefetchedBatch, $refetchFirstBatch): Page {
+            $batch = $prefetchedBatch ?? $refetchFirstBatch();
+            $prefetchedBatch = null;
+
+            return $batch;
+        };
+    }
+
+    /**
+     * @template TPage of Page<mixed>
+     *
+     * @param \Closure(): TPage      $fetchFirstBatch
      * @param \Closure(TPage): TPage $fetchNextBatch
      *
      * @return \Generator<int, array<int, mixed>>
      */
-    private function getBatches(Page $firstBatch, \Closure $fetchNextBatch): \Generator
+    private function getBatches(\Closure $fetchFirstBatch, \Closure $fetchNextBatch): \Generator
     {
-        $batch = $firstBatch;
+        $batch = $fetchFirstBatch();
         $position = 0;
 
         while (true) {

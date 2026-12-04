@@ -18,6 +18,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Util\ArrayUtil;
 use Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector;
@@ -116,25 +117,20 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
             ],
         );
 
-        $isPaginationEnabled = $dataTable->getConfig()->isPaginationEnabled();
-
-        if (!$isPaginationEnabled) {
-            $collectedData[$dataTableName]['total_count'] = $dataTable->isDeferred()
-                ? null
-                : iterator_count($dataTable->getItems());
-        }
-
         $this->data = $collectedData;
     }
 
     public function collectDataTableView(DataTableInterface $dataTable, DataTableView $view): void
     {
         $collectedData = $this->getCollectedData();
+        $valueRows = $this->dataExtractor->extractValueRows($view);
 
         $collectedData[$dataTable->getName()] += [
             'view_vars' => ArrayUtil::ksort($view->vars),
-            'value_rows' => $this->dataExtractor->extractValueRows($view),
+            'value_rows' => $valueRows,
         ];
+
+        $collectedData[$dataTable->getName()]['total_count'] = $this->getTotalCount($dataTable, $view, $valueRows);
 
         $this->data = $collectedData;
     }
@@ -182,7 +178,7 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
             $collectedData[$dataTableName]['columns'][$column->getName()] ??= [];
             $collectedData[$dataTableName]['columns'][$column->getName()] += [
-                'sort_direction' => $columnSortingData->getDirection(),
+                'sort_direction' => $columnSortingData->getDirectionValue(),
             ];
         }
 
@@ -196,9 +192,6 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
         $collectedData[$dataTableName]['page'] = $data->getPage();
         $collectedData[$dataTableName]['per_page'] = $data->getPerPage();
-        $collectedData[$dataTableName]['total_count'] = $dataTable->isDeferred()
-            ? null
-            : $dataTable->getPagination()->getTotalItemCount();
 
         $this->data = $collectedData;
     }
@@ -250,6 +243,7 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
         /** @var array<string, array<string, mixed>> $actionsData */
         $actionsData = $collectedData[$dataTableName][$actionsKey] ?? [];
+        $actionsData[$action->getName()] ??= $this->dataExtractor->extractActionConfiguration($action);
         $actionsData[$action->getName()]['view_vars'] = ArrayUtil::ksort($view->vars);
 
         $collectedData[$dataTableName][$actionsKey] = $actionsData;
@@ -305,5 +299,29 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
         /** @var CollectedData */
         return $this->data;
+    }
+
+    /**
+     * @param array<array-key, mixed> $valueRows
+     */
+    private function getTotalCount(DataTableInterface $dataTable, DataTableView $view, array $valueRows): ?int
+    {
+        $isPaginationEnabled = $dataTable->getConfig()->isPaginationEnabled();
+
+        if ($isPaginationEnabled) {
+            /** @var PaginationView|null $paginationView */
+            $paginationView = $view->vars['pagination'] ?? null;
+
+            /** @var int|null */
+            return $paginationView?->vars['total_item_count'];
+        }
+
+        $isDeferred = $dataTable->isDeferred();
+
+        if ($isDeferred) {
+            return null;
+        }
+
+        return count($valueRows);
     }
 }

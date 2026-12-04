@@ -603,10 +603,12 @@
 
 {% macro render_data_table_overview(data) %}
     <div class="metrics">
-        <div class="metric">
-            <span class="value">{{ data.total_count }}</span>
-            <span class="label">Total item count</span>
-        </div>
+        {% if data.total_count is not null %}
+            <div class="metric">
+                <span class="value">{{ data.total_count }}</span>
+                <span class="label">Total item count</span>
+            </div>
+        {% endif %}
 
         {% if data.resolved_options.seek('pagination_enabled').value %}
             <div class="metric-group">

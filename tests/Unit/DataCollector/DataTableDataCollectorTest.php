@@ -23,8 +23,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
+use Kreyu\Bundle\DataTableBundle\Pagination\Pagination;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
-use Kreyu\Bundle\DataTableBundle\Pagination\PaginationInterface;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
@@ -69,9 +70,6 @@ class DataTableDataCollectorTest extends TestCase
         $batchAction = $this->createActionMock('delete');
         $exporter = $this->createExporterMock('csv');
 
-        $config = $this->createMock(DataTableConfigInterface::class);
-        $config->method('isPaginationEnabled')->willReturn(true);
-
         $dataTable = $this->createDataTableMock('users');
         $dataTable->method('getColumns')->willReturn(['id' => $column]);
         $dataTable->method('getFilters')->willReturn(['name' => $filter]);
@@ -79,7 +77,6 @@ class DataTableDataCollectorTest extends TestCase
         $dataTable->method('getRowActions')->willReturn(['view' => $rowAction]);
         $dataTable->method('getBatchActions')->willReturn(['delete' => $batchAction]);
         $dataTable->method('getExporters')->willReturn(['csv' => $exporter]);
-        $dataTable->method('getConfig')->willReturn($config);
 
         $this->dataExtractor->method('extractDataTableConfiguration')->willReturn(['type_class' => 'App\\DataTable']);
         $this->dataExtractor->method('extractColumnConfiguration')->willReturn(['column_config' => true]);
@@ -104,24 +101,16 @@ class DataTableDataCollectorTest extends TestCase
         $this->assertSame(['exporter_config' => true], $this->getCollectedArray('users', 'exporters')['csv']);
     }
 
-    public function testCollectDataTableWithPaginationDisabledCollectsTotalCount(): void
+    public function testCollectDataTableViewWithPaginationDisabledCountsValueRows(): void
     {
-        $config = $this->createMock(DataTableConfigInterface::class);
-        $config->method('isPaginationEnabled')->willReturn(false);
+        $this->initializeCollectorWithDataTable('products', paginationEnabled: false);
 
-        $dataTable = $this->createDataTableMock('products');
-        $dataTable->method('getColumns')->willReturn([]);
-        $dataTable->method('getFilters')->willReturn([]);
-        $dataTable->method('getActions')->willReturn([]);
-        $dataTable->method('getRowActions')->willReturn([]);
-        $dataTable->method('getBatchActions')->willReturn([]);
-        $dataTable->method('getExporters')->willReturn([]);
-        $dataTable->method('getConfig')->willReturn($config);
-        $dataTable->method('getItems')->willReturn(new \ArrayIterator([1, 2, 3]));
+        $dataTable = $this->createDataTableMock('products', paginationEnabled: false);
+        $dataTable->expects($this->never())->method('getItems');
 
-        $this->dataExtractor->method('extractDataTableConfiguration')->willReturn([]);
+        $this->dataExtractor->method('extractValueRows')->willReturn([['row1'], ['row2'], ['row3']]);
 
-        $this->collector->collectDataTable($dataTable);
+        $this->collector->collectDataTableView($dataTable, new DataTableView());
 
         $this->assertSame(3, $this->getCollectedArray('products')['total_count']);
     }
@@ -130,17 +119,31 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('orders');
 
+        $paginationParentView = new DataTableView();
+        $paginationParentView->vars['page_parameter_name'] = 'page';
+
+        $paginationView = new PaginationView($paginationParentView, new Pagination(
+            currentPageNumber: 1,
+            currentPageItemCount: 2,
+            totalItemCount: 42,
+        ));
+
         $view = new DataTableView();
-        $view->vars = ['foo' => 'bar', 'baz' => 'qux'];
+        $view->vars = ['foo' => 'bar', 'baz' => 'qux', 'pagination' => $paginationView];
 
         $dataTable = $this->createDataTableMock('orders');
+        $dataTable->expects($this->never())->method('getItems');
+        $dataTable->expects($this->never())->method('getPagination');
+
         $this->dataExtractor->method('extractValueRows')->willReturn([['row1'], ['row2']]);
 
         $this->collector->collectDataTableView($dataTable, $view);
 
         $ordersData = $this->getCollectedArray('orders');
-        $this->assertSame(['baz' => 'qux', 'foo' => 'bar'], $ordersData['view_vars']);
+        $this->assertSame(['baz' => 'qux', 'foo' => 'bar', 'pagination' => $paginationView], $ordersData['view_vars']);
         $this->assertSame([['row1'], ['row2']], $ordersData['value_rows']);
+        $this->assertSame(42, $paginationView->vars['total_item_count']);
+        $this->assertSame($paginationView->vars['total_item_count'], $ordersData['total_count']);
     }
 
     public function testCollectColumnHeaderView(): void
@@ -261,11 +264,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users');
 
-        $pagination = $this->createMock(PaginationInterface::class);
-        $pagination->method('getTotalItemCount')->willReturn(100);
-
         $dataTable = $this->createDataTableMock('users');
-        $dataTable->method('getPagination')->willReturn($pagination);
+        $dataTable->expects($this->never())->method('getPagination');
 
         $paginationData = new PaginationData(3, 25);
 
@@ -274,7 +274,6 @@ class DataTableDataCollectorTest extends TestCase
         $usersData = $this->getCollectedArray('users');
         $this->assertSame(3, $usersData['page']);
         $this->assertSame(25, $usersData['per_page']);
-        $this->assertSame(100, $usersData['total_count']);
     }
 
     public function testCollectFilterView(): void
@@ -380,9 +379,6 @@ class DataTableDataCollectorTest extends TestCase
 
     public function testCollectDataTableMergesWithExistingData(): void
     {
-        $config = $this->createMock(DataTableConfigInterface::class);
-        $config->method('isPaginationEnabled')->willReturn(true);
-
         $dataTable = $this->createDataTableMock('users');
         $dataTable->method('getColumns')->willReturn([]);
         $dataTable->method('getFilters')->willReturn([]);
@@ -390,7 +386,6 @@ class DataTableDataCollectorTest extends TestCase
         $dataTable->method('getRowActions')->willReturn([]);
         $dataTable->method('getBatchActions')->willReturn([]);
         $dataTable->method('getExporters')->willReturn([]);
-        $dataTable->method('getConfig')->willReturn($config);
 
         $this->dataExtractor->method('extractDataTableConfiguration')->willReturn(['type_class' => 'App\\DataTable']);
 
@@ -477,10 +472,8 @@ class DataTableDataCollectorTest extends TestCase
         string $name,
         array $columns = [],
         array $filters = [],
+        bool $paginationEnabled = true,
     ): void {
-        $config = $this->createMock(DataTableConfigInterface::class);
-        $config->method('isPaginationEnabled')->willReturn(true);
-
         $columnMocks = [];
         foreach ($columns as $colName) {
             $columnMocks[$colName] = $this->createColumnMock($colName);
@@ -491,14 +484,14 @@ class DataTableDataCollectorTest extends TestCase
             $filterMocks[$filterName] = $this->createFilterMock($filterName);
         }
 
-        $dataTable = $this->createDataTableMock($name);
+        $dataTable = $this->createDataTableMock($name, $paginationEnabled);
+        $dataTable->expects($this->never())->method('getItems');
         $dataTable->method('getColumns')->willReturn($columnMocks);
         $dataTable->method('getFilters')->willReturn($filterMocks);
         $dataTable->method('getActions')->willReturn([]);
         $dataTable->method('getRowActions')->willReturn([]);
         $dataTable->method('getBatchActions')->willReturn([]);
         $dataTable->method('getExporters')->willReturn([]);
-        $dataTable->method('getConfig')->willReturn($config);
 
         $this->dataExtractor->method('extractDataTableConfiguration')->willReturn([]);
         $this->dataExtractor->method('extractColumnConfiguration')->willReturn([]);
@@ -509,10 +502,14 @@ class DataTableDataCollectorTest extends TestCase
         $this->collector->collectDataTable($dataTable);
     }
 
-    private function createDataTableMock(string $name): MockObject&DataTableInterface
+    private function createDataTableMock(string $name, bool $paginationEnabled = true): MockObject&DataTableInterface
     {
+        $config = $this->createMock(DataTableConfigInterface::class);
+        $config->method('isPaginationEnabled')->willReturn($paginationEnabled);
+
         $dataTable = $this->createMock(DataTableInterface::class);
         $dataTable->method('getName')->willReturn($name);
+        $dataTable->method('getConfig')->willReturn($config);
 
         return $dataTable;
     }

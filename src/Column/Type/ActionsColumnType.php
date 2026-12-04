@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\Action\ActionContext;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
@@ -136,6 +137,10 @@ final class ActionsColumnType extends AbstractColumnType
 
         $actionFactory = $column->getDataTable()->getConfig()->getActionFactory();
 
-        return $actionFactory->createNamed($name, $type, $typeOptions);
+        return $actionFactory
+            ->createNamedBuilder($name, $type, $typeOptions)
+            ->setContext(ActionContext::Row)
+            ->getAction()
+        ;
     }
 }

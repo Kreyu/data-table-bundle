@@ -10,7 +10,7 @@ This bundle can be installed at any moment during a project’s lifecycle.
 - Symfony 6.4.16 or a later 6.4 release, Symfony 7.4, or Symfony 8
 - Twig 3.28 or higher
 - Doctrine ORM 3.7 or higher, if you use the Doctrine ORM integration
-- OpenSpout 4, if you use the OpenSpout exporters
+- OpenSpout 4.23+ or 5.2+, if you use the OpenSpout exporters
 
 ## Download the bundle
 

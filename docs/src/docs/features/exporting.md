@@ -2,9 +2,9 @@
 
 Data tables can be _exported_ with [exporters](../components/exporters.md).
 
-::: warning OpenSpout exporters need OpenSpout 4
-Install it with `composer require openspout/openspout:^4.23`.
-OpenSpout 5 isn't supported, so Composer refuses to install it next to this bundle.
+::: tip OpenSpout exporters need OpenSpout 4.23+ or 5.2+
+Install it with `composer require openspout/openspout`.
+On OpenSpout 5, styles don't merge; see [OpenSpout 5 styles](#openspout-5-styles).
 :::
 
 ::: details Screenshots
@@ -267,7 +267,7 @@ class BoldHeaderXlsxExporterType extends AbstractExporterType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
-            'header_row_style' => (new Style())->setFontBold(),
+            'header_row_style' => new Style(fontBold: true), // OpenSpout 4: (new Style())->setFontBold()
         ]);
     }
 
@@ -288,6 +288,37 @@ $builder->addExporter('xlsx', BoldHeaderXlsxExporterType::class);
 Define `export()` in your type and return `null` where the parent type should export.
 If no type up to `ExporterType` returns a file, the export throws a `LogicException`.
 :::
+
+## OpenSpout 5 styles
+
+Nothing to do on OpenSpout 4. On OpenSpout 5, each cell gets one style, and styles don't merge:
+
+| Options set                                   | OpenSpout 4 | OpenSpout 5       |
+|-----------------------------------------------|-------------|-------------------|
+| `header_cell_style` and `header_row_style`    | merged      | cell style only   |
+| `value_cell_style` and `value_row_style`      | merged      | cell style only   |
+| a row or cell style and `default_row_style`   | merged      | row or cell style |
+
+`default_row_style` styles only the cells that get no other style.
+To keep the row's look in a styled cell, build the cell style from the row style:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\OpenSpout\Exporter\Type\XlsxExporterType;
+use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
+use OpenSpout\Common\Entity\Style\Color;
+use OpenSpout\Common\Entity\Style\Style;
+
+$headerStyle = new Style(fontBold: true, backgroundColor: Color::YELLOW);
+$highlightedHeaderStyle = $headerStyle->withFontColor(Color::RED);
+
+$builder->addExporter('xlsx', XlsxExporterType::class, [
+    'header_row_style' => $headerStyle,
+    'header_cell_style' => fn (ColumnHeaderView $view): ?Style => $view->vars['label'] === 'Price' ? $highlightedHeaderStyle : null,
+]);
+```
+
+OpenSpout 5 writes one style per `Style` object into the file.
+Callables return a shared instance, like `$highlightedHeaderStyle` above, instead of `new Style()` per cell.
 
 ## Large exports
 
@@ -376,12 +407,16 @@ Both dispatch a [`DataTableBatchEvent`](https://github.com/Kreyu/data-table-bund
 They fire for every data source. A page is one batch, so rendering a page fires them once too.
 
 ```php
+use App\Entity\Product;
 use Doctrine\ORM\EntityManagerInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 
+/**
+ * @extends AbstractDataTableType<Product>
+ */
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
@@ -398,6 +433,8 @@ class ProductDataTableType extends AbstractDataTableType
     }
 }
 ```
+
+With the `@extends` line, `$event->getItems()` yields `Product` in PHPStan, Psalm and Mago. PhpStorm needs a `@var` line; see [Typing rows](../usage.md#typing-rows).
 
 `isExporting()` is `true` once `handleRequest()` reads an export request.
 If you call `export()` without `handleRequest()`, call `setExportData()` first.

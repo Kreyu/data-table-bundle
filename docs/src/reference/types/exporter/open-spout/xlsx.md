@@ -14,7 +14,7 @@ The [`XlsxExporterType`](https://github.com/Kreyu/data-table-bundle/blob/main/sr
 - **type**: `OpenSpout\Common\Entity\Style\Style`
 - **default**: an unmodified instance of `Style` class
 
-Style applied to all rows.
+Style applied to all rows. On OpenSpout 5, it styles only the cells that get no row or cell style.
 
 ### `should_create_new_sheets_automatically`
 

@@ -35,12 +35,18 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
 
+// OpenSpout 4: (new Style())->setFontColor(Color::RED)
+$negativeStyle = new Style(fontColor: Color::RED);
+
 $builder
     ->addExporter('xlsx', XlsxExporterType::class, [
-        'header_row_style' => (new Style())->setFontBold(),
-        'value_cell_style' => function (ColumnValueView $view, array $options): ?Style {
-            return $view->vars['value'] < 0 ? (new Style())->setFontColor(Color::RED) : null;
+        'header_row_style' => new Style(fontBold: true),
+        'value_cell_style' => function (ColumnValueView $view, array $options) use ($negativeStyle): ?Style {
+            return $view->vars['value'] < 0 ? $negativeStyle : null;
         },
     ])
 ;
 ```
+
+On OpenSpout 5, a cell style replaces the row style, and neither merges with `default_row_style`.
+See [OpenSpout 5 styles](../../../../docs/features/exporting.md#openspout-5-styles).

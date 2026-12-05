@@ -88,20 +88,42 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         $headerRow = $useHeaders ? $view->headerRow : null;
 
         if ($headerRow !== null) {
-            $writer->addRow(new Row(
-                cells: $this->getHeaderRowCells($headerRow, $options),
-                style: $this->getStyle($headerRow, 'header_row_style', $options),
+            $writer->addRow($this->createRow(
+                $this->getHeaderRowCells($headerRow, $options),
+                $this->getStyle($headerRow, 'header_row_style', $options),
             ));
         }
 
         foreach ($view->valueRows as $valueRow) {
-            $writer->addRow(new Row(
-                cells: $this->getValueRowCells($valueRow, $options),
-                style: $this->getStyle($valueRow, 'value_row_style', $options),
+            $writer->addRow($this->createRow(
+                $this->getValueRowCells($valueRow, $options),
+                $this->getStyle($valueRow, 'value_row_style', $options),
             ));
         }
 
         $writer->close();
+    }
+
+    /**
+     * @param array<Cell> $cells
+     */
+    private function createRow(array $cells, ?Style $rowStyle): Row
+    {
+        $cellList = array_values($cells);
+
+        if ($this->isOpenSpout4()) {
+            // @mago-expect analysis:invalid-argument,possibly-null-argument
+            return new Row($cellList, $rowStyle);
+        }
+
+        if ($rowStyle === null) {
+            return new Row($cellList);
+        }
+
+        return new Row(array_map(
+            static fn (Cell $cell): Cell => $cell->style === null ? $cell->withStyle($rowStyle) : $cell,
+            $cellList,
+        ));
     }
 
     /**
@@ -144,16 +166,21 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         );
     }
 
-    protected function getStyle(mixed $view, string $optionName, array $options): Style
+    protected function getStyle(mixed $view, string $optionName, array $options): ?Style
     {
         /** @var Style|(callable(mixed, array<array-key, mixed>): (Style|null))|null $style */
         $style = $options[$optionName] ?? null;
 
         if (is_callable($style)) {
-            return $style($view, $options) ?? new Style();
+            return $style($view, $options);
         }
 
-        return $style ?? new Style();
+        return $style;
+    }
+
+    protected function isOpenSpout4(): bool
+    {
+        return method_exists(Row::class, 'setStyle');
     }
 
     protected function escapeFormulaText(string $value): string
@@ -169,7 +196,7 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         return [self::FORMULA_PREFIX];
     }
 
-    private function createCell(mixed $value, Style $style, array $options): Cell
+    private function createCell(mixed $value, ?Style $style, array $options): Cell
     {
         $cellValue = $this->getCellValue($value);
         /** @var bool $writeFormulas */

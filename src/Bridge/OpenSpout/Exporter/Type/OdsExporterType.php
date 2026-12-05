@@ -45,13 +45,23 @@ final class OdsExporterType extends AbstractOpenSpoutExporterType
         /** @var float|null $defaultRowHeight */
         $defaultRowHeight = $options['default_row_height'];
 
-        $writerOptions = new ODS\Options();
-        $writerOptions->DEFAULT_ROW_STYLE = $defaultRowStyle;
-        $writerOptions->SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY = $shouldCreateNewSheetsAutomatically;
-        $writerOptions->DEFAULT_COLUMN_WIDTH = $defaultColumnWidth;
-        $writerOptions->DEFAULT_ROW_HEIGHT = $defaultRowHeight;
+        // @mago-expect analysis:non-existent-property,invalid-property-write(3)
+        if ($this->isOpenSpout4()) {
+            $writerOptions = new ODS\Options();
+            $writerOptions->DEFAULT_ROW_STYLE = $defaultRowStyle;
+            $writerOptions->SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY = $shouldCreateNewSheetsAutomatically;
+            $writerOptions->DEFAULT_COLUMN_WIDTH = $defaultColumnWidth;
+            $writerOptions->DEFAULT_ROW_HEIGHT = $defaultRowHeight;
 
-        return $writerOptions;
+            return $writerOptions;
+        }
+
+        return new ODS\Options(
+            FALLBACK_STYLE: $defaultRowStyle,
+            SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY: $shouldCreateNewSheetsAutomatically,
+            DEFAULT_COLUMN_WIDTH: $defaultColumnWidth,
+            DEFAULT_ROW_HEIGHT: $defaultRowHeight,
+        );
     }
 
     protected function getExtension(): string

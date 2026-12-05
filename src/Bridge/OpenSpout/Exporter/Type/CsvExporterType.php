@@ -35,10 +35,10 @@ final class CsvExporterType extends AbstractOpenSpoutExporterType
 
     protected function getWriterOptions(array $options): CSV\Options
     {
-        /** @var string $fieldDelimiter */
+        /** @var non-empty-string $fieldDelimiter */
         $fieldDelimiter = $options['field_delimiter'];
 
-        /** @var string $fieldEnclosure */
+        /** @var non-empty-string $fieldEnclosure */
         $fieldEnclosure = $options['field_enclosure'];
 
         /** @var bool $shouldAddBom */
@@ -47,13 +47,23 @@ final class CsvExporterType extends AbstractOpenSpoutExporterType
         /** @var positive-int $flushThreshold */
         $flushThreshold = $options['flush_threshold'];
 
-        $writerOptions = new CSV\Options();
-        $writerOptions->FIELD_DELIMITER = $fieldDelimiter;
-        $writerOptions->FIELD_ENCLOSURE = $fieldEnclosure;
-        $writerOptions->SHOULD_ADD_BOM = $shouldAddBom;
-        $writerOptions->FLUSH_THRESHOLD = $flushThreshold;
+        // @mago-expect analysis:invalid-property-write(4)
+        if ($this->isOpenSpout4()) {
+            $writerOptions = new CSV\Options();
+            $writerOptions->FIELD_DELIMITER = $fieldDelimiter;
+            $writerOptions->FIELD_ENCLOSURE = $fieldEnclosure;
+            $writerOptions->SHOULD_ADD_BOM = $shouldAddBom;
+            $writerOptions->FLUSH_THRESHOLD = $flushThreshold;
 
-        return $writerOptions;
+            return $writerOptions;
+        }
+
+        return new CSV\Options(
+            FIELD_DELIMITER: $fieldDelimiter,
+            FIELD_ENCLOSURE: $fieldEnclosure,
+            SHOULD_ADD_BOM: $shouldAddBom,
+            FLUSH_THRESHOLD: $flushThreshold,
+        );
     }
 
     protected function getExtension(): string

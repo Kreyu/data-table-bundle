@@ -1,8 +1,8 @@
 php-version = "8.1"
 
 [source]
-paths = ["src", "tests"]
-includes = ["vendor"]
+paths = ["src", "tests/Types"]
+includes = ["vendor", "tests/Fixtures"]
 excludes = ["src/Resources/skeleton"]
 
 [formatter]

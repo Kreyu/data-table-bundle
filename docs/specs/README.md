@@ -1,41 +1,31 @@
-# Architecture Specs
+# Architecture notes
 
-Reverse-engineered **technical/architecture** specifications for `kreyu/data-table-bundle` —
-how the bundle is built internally, with file+line citations. Pinned to commit `2ace2d9`
-(2026-04-12), version `0.17`.
+These notes explain how the bundle works inside, for maintainers who already know Symfony Form.
+For usage, see the user docs in [`docs/src/`](../src/). If a note disagrees with `src/`, the code is right, so fix the note.
 
-> These describe **how it works**. For **how to use** the bundle, see the user-facing VitePress site
-> under [`docs/src/`](../src/). On disagreement, the code at the pinned commit wins.
+## Start here
 
-## Reading order
-
-1. [architecture-overview.md](architecture-overview.md) — *(Strategic)* what/why, subsystem map, lifecycle spine
-2. [type-system.md](type-system.md) — the shared type/resolved-type/extension/registry/factory/builder pattern (read before any component spec)
-3. [core-data-table.md](core-data-table.md) — `DataTable` runtime, request handling, views, events, parameter naming
+1. [architecture-overview.md](architecture-overview.md): subsystem map and request lifecycle
+2. [type-system.md](type-system.md): type, resolved type, extension, registry, factory and builder, shared by every component
+3. [core-data-table.md](core-data-table.md): `DataTable` runtime, request handling, views, events, parameter names
 
 ## Subsystems
-- [columns.md](columns.md)
-- [filters.md](filters.md)
-- [actions.md](actions.md)
-- [exporters.md](exporters.md)
-- [query-and-data-sources.md](query-and-data-sources.md) — ProxyQuery, ResultSet, pagination, sorting
-- [persistence.md](persistence.md)
-- [personalization.md](personalization.md)
-- [bridges.md](bridges.md) — Doctrine ORM, OpenSpout, PhpSpreadsheet
-- [infrastructure.md](infrastructure.md) — DI/config, Twig & theming, profiler, maker, events, exceptions
 
-## Proposals (forward-looking — not yet implemented)
-- [pagination-keyset.md](pagination-keyset.md) — keyset/cursor pagination design proposal (#175)
+| Note | Covers |
+|---|---|
+| [columns.md](columns.md) | Column types, value resolution, column options |
+| [filters.md](filters.md) | Filter types, handlers, operators, filter forms |
+| [actions.md](actions.md) | Global, row and batch actions, confirmation, URLs |
+| [exporters.md](exporters.md) | Export pipeline, exporter types, export form |
+| [query-and-data-sources.md](query-and-data-sources.md) | Proxy query, result set, offset pagination, sorting |
+| [pagination-keyset.md](pagination-keyset.md) | Keyset (cursor) pagination |
+| [persistence.md](persistence.md) | Per-user state storage |
+| [personalization.md](personalization.md) | Column order and visibility chosen by the user |
+| [bridges.md](bridges.md) | Doctrine ORM, OpenSpout, PhpSpreadsheet |
+| [infrastructure.md](infrastructure.md) | DI and config, Twig and theming, profiler, maker, exceptions |
 
-> Implemented since: replaceable pagination factory + adjustable page window (#219) —
-> documented in [query-and-data-sources.md](query-and-data-sources.md) §3a.
+## Conventions
 
-## Method note
-Each implementation spec carries Anti-Patterns and an Error-Handling Matrix derived from the code's
-guards. The "Invariants & Existing Tests" sections point to the **real** test suite under
-[`tests/`](../../tests/) rather than inventing greenfield test tables for already-tested code.
-
-## Maintenance
-Specs are pinned to a commit/version in each header. Re-pin and re-verify citations on minor releases;
-between versions, [`CHANGELOG.md`](../../CHANGELOG.md) is authoritative for what changed.
-Where a spec disagrees with the code at a later commit, the code wins — update the spec.
+- Citations name the file and the method (`src/DataTable.php`, `DataTable::personalize()`), never line numbers.
+- Each note ends with `Gotchas`, `Errors`, `Tests` and `Related` where they apply. `Tests` lists only test files that exist.
+- [`CHANGELOG.md`](../../CHANGELOG.md) records what changed between releases. These notes describe only the current code.

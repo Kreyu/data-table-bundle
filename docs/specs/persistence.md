@@ -1,88 +1,107 @@
-# Persistence (Implementation)
+# Persistence
 
-**Document type:** Implementation
-**Source pinned to:** commit `2ace2d9`, version `0.17`
+Stores each user's sorting, pagination, filtration and personalization between requests, so a table looks the same when they come back.
+Every context is off by default: `<context>.persistence_enabled: false` in the bundle config.
 
-Persistence stores a user's sorting, pagination, filtration, and personalization state between
-requests so a table restores on return.
+## Contexts
 
-## 1. What is persisted, keyed by what
+`PersistenceContext` (`src/Persistence/PersistenceContext.php`) has one case per stored object:
 
-`PersistenceContext` enum (`src/Persistence/PersistenceContext.php:7-13`): `Sorting`, `Pagination`,
-`Filtration`, `Personalization`. Each context persists its data object (`SortingData`,
-`PaginationData`, `FiltrationData`, `PersonalizationData`).
+| Case | Stored object | Written by |
+|---|---|---|
+| `Sorting` | `SortingData` | `DataTable::sort()` |
+| `Pagination` | `PaginationData`, with the cursor cleared | `DataTable::paginate()` |
+| `Filtration` | `FiltrationData` | `DataTable::filter()` via `applyFiltration()` |
+| `Personalization` | `PersonalizationData` | `DataTable::personalize()` |
 
-Storage key = `urlencode(table name + context prefix + subject identifier)`
-(`CachePersistenceAdapter::getCacheKey`, `src/Persistence/CachePersistenceAdapter.php:50-57`).
+Each context has its own `*_persistence_enabled`, `*_persistence_adapter` and `*_persistence_subject_provider` table options, defaulting to the bundle config.
 
-## 2. Adapter
+## Lifecycle
 
-`PersistenceAdapterInterface` (`src/Persistence/PersistenceAdapterInterface.php:9-14`):
-`read(dataTable, subject): mixed`, `write(dataTable, subject, data): void`.
+- **Read:** `DataTable::initialize()` calls `getInitial{Pagination,Sorting,Filtration,Personalization}Data()`. With persistence on, each reads the adapter first, then falls back to the config default, then to an empty or table-derived value.
+- **Apply without writing back:** `initialize()` applies that data with `$persistence = false`.
+- **Write:** `paginate()`, `sort()`, `filter()` and `personalize()` write through `DataTable::setPersistenceData()` when `$persistence` is `true` (the default) and the context's persistence is on.
+- **Type check on read:** `DataTable::assertPersistenceDataClass()` rejects a stored value of the wrong class.
 
-`CachePersistenceAdapter` (`src/Persistence/CachePersistenceAdapter.php`): backed by Symfony
-`CacheInterface`, one instance per context (prefix). When the cache is `TagAwareCacheInterface`,
-items are tagged `kreyu_data_table_persistence_<subjectId>` so `CachePersistenceClearer` can
-invalidate all of a subject's state at once; non-tag-aware caches degrade gracefully. The default
-cache pool, `kreyu_data_table.persistence.cache.default`, is a tagged filesystem pool registered in
-`prepend()` ([infrastructure.md](infrastructure.md) §DI).
+## Subject
 
-## 3. Subject (the "per user" key)
+The subject is the "per user" part of the key: `PersistenceSubjectInterface::getDataTablePersistenceIdentifier()`.
+`PersistenceSubjectProviderInterface::provide()` returns one or throws `PersistenceSubjectNotFoundException`.
 
-`PersistenceSubjectInterface` (`src/Persistence/PersistenceSubjectInterface.php`):
-`getDataTablePersistenceIdentifier(): string`. `PersistenceSubjectProviderInterface` resolves one,
-throwing `PersistenceSubjectNotFoundException` on failure.
+| Provider | Returns |
+|---|---|
+| `TokenStoragePersistenceSubjectProvider` | `PersistenceSubjectAggregate` of the logged-in user; the identifier comes from the user's `getDataTablePersistenceIdentifier()` if it implements `PersistenceSubjectInterface`, else from `UserInterface::getUserIdentifier()` |
+| `StaticPersistenceSubjectProvider` | Itself, with a fixed identifier (default `static`) |
 
-| Provider | Resolves to | Source |
-|----------|-------------|--------|
-| `TokenStoragePersistenceSubjectProvider` | the user if it implements `PersistenceSubjectInterface` (wrapped in `PersistenceSubjectAggregate`), else `UserInterface::getUserIdentifier()` | `src/Persistence/TokenStoragePersistenceSubjectProvider.php:17-36` |
-| `StaticPersistenceSubjectProvider` | a fixed identifier (default `static`) for anonymous contexts | `src/Persistence/StaticPersistenceSubjectProvider.php` |
+**Missing subjects skip persistence silently.** `DataTable::getPersistenceSubject()` catches `PersistenceSubjectNotFoundException` and returns `null`. Reads then return nothing and writes do nothing, so anonymous users get no persistence and no error.
 
-Each context can use a **different** provider (`DataTable::getPersistenceSubject`,
-`src/DataTable.php:1013-1030`).
+## Adapter
 
-## 4. Lifecycle wiring
+`PersistenceAdapterInterface` (`src/Persistence/PersistenceAdapterInterface.php`) has `read($dataTable, $subject)` and `write($dataTable, $subject, $data)`.
+Autoconfiguration tags implementations `kreyu_data_table.persistence.adapter`, but nothing reads that tag. Tables get adapters only through the `*_persistence_adapter` options.
 
-- **Read:** `initialize()` calls `getInitial{Pagination,Sorting,Filtration,Personalization}Data`;
-  when persistence is enabled and adapter+provider are configured, each reads from the adapter, else
-  uses the config default, else an empty value (`src/DataTable.php:130-157`, `898-961`). The applied
-  operation passes `persistence:false` so it doesn't write back what it read.
-- **Write:** each `paginate`/`sort`/`filter`/`personalize` writes via `setPersistenceData` when
-  `persistence:true` and the context's persistence is enabled
-  (`src/DataTable.php:526,555,590,615,985-995`).
+`CachePersistenceAdapter` (`src/Persistence/CachePersistenceAdapter.php`) stores data in a Symfony `CacheInterface`:
 
-Persistence is enabled per context in config (default **off**) — see [infrastructure.md](infrastructure.md)
-§Config tree. `DefaultConfigurationPass` defaults the adapter to the cache adapter and the provider to
-token-storage when those services exist (`src/DependencyInjection/DefaultConfigurationPass.php:16-34`).
+- The key is `urlencode()` of table name, adapter prefix and subject identifier, joined by `_`.
+- `write()` deletes the key, then stores the data through `CacheInterface::get()`.
+- On a `TagAwareCacheInterface`, items get the tag `kreyu_data_table_persistence_<subject id>` (`CachePersistenceAdapter::getTagName()`).
 
-## Anti-Patterns (DO NOT)
-| Don't | Do instead | Why |
-|-------|-----------|-----|
-| Enable persistence without an adapter + subject provider | Configure both (or let the compiler pass default them) | `RuntimeException` at read/write (`src/DataTable.php:1007,1027`) |
-| Write persisted state back during init | Apply initial data with `persistence:false` | Avoids redundant writes (`src/DataTable.php:138-152`) |
-| Assume `CachePersistenceClearer` works on any cache | Use a `TagAwareCacheInterface` pool | Clearing needs tags; else `LogicException` (`src/Persistence/CachePersistenceClearer.php:24`) |
-| Share cache keys across subjects | Rely on the subject-id in the key/tag | Isolation per subject (`src/Persistence/CachePersistenceAdapter.php:50-57`) |
+## Clearing
 
-## Error Handling Matrix
-| Condition | Detection | Response | Exception | Source |
-|-----------|-----------|----------|-----------|--------|
-| Persistence used while disabled | feature flag | abort | `RuntimeException` | `src/DataTable.php:976` |
-| Adapter null while enabled | null check | abort | `RuntimeException` | `src/DataTable.php:1007` |
-| Subject provider null while enabled | null check | abort | `RuntimeException` | `src/DataTable.php:1026` |
-| Subject cannot be resolved | provider | abort | `PersistenceSubjectNotFoundException` | `src/Persistence/TokenStoragePersistenceSubjectProvider.php:35` |
-| Clear on non-tag-aware cache | type check | abort | `LogicException` | `src/Persistence/CachePersistenceClearer.php:24` |
+`PersistenceClearerInterface::clear($subject)` drops everything stored for one subject.
 
-## Invariants & Existing Tests
-| Invariant | Test |
-|-----------|------|
-| Cache read/write/key | `tests/Unit/Persistence/CachePersistenceAdapterTest.php` |
-| Tag-based clearing | `tests/Unit/Persistence/CachePersistenceClearerTest.php` |
-| Subject providers | `tests/Unit/Persistence/{StaticPersistenceSubjectProviderTest,TokenStoragePersistenceSubjectProviderTest}.php` |
+- `ChainPersistenceClearer` is the `PersistenceClearerInterface` alias. It calls every service tagged `kreyu_data_table.persistence.clearer`.
+- `CachePersistenceClearer` invalidates the subject's tag on the default pool and throws `LogicException` if the pool isn't tag-aware.
+- Clearers aren't autoconfigured. Tag your own clearer by hand.
 
-## References
-| Topic | Location | Anchor |
-|-------|----------|--------|
-| When read/write happen in the lifecycle | [core-data-table.md](core-data-table.md) | §1, §5 |
-| Personalization data that is persisted | [personalization.md](personalization.md) | §1 |
-| Config tree & default cache pool | [infrastructure.md](infrastructure.md) | §DI |
-| Cache adapter | `src/Persistence/CachePersistenceAdapter.php` | `:31-71` |
+## Services and defaults
+
+| Service | What |
+|---|---|
+| `kreyu_data_table.persistence.cache.default` | Tagged filesystem cache pool, prepended in `KreyuDataTableExtension::prepend()` when FrameworkBundle is present |
+| `kreyu_data_table.persistence.adapter.cache` | Abstract `CachePersistenceAdapter` on that pool (`src/Resources/config/filtration.php`) |
+| `kreyu_data_table.{sorting,pagination,personalization}.persistence.adapter.cache` | Children with prefix = context name (`src/Resources/config/personalization.php`) |
+| `kreyu_data_table.filtration.persistence.adapter.cache` | Same, for filtration (`src/Resources/config/filtration.php`) |
+| `kreyu_data_table.persistence.subject_provider.token_storage` | `TokenStoragePersistenceSubjectProvider` (`src/Resources/config/core.php`) |
+| `kreyu_data_table.persistence.subject_provider.static` | `StaticPersistenceSubjectProvider` |
+
+`DefaultConfigurationPass` fills the bundle-level defaults, only for contexts with `persistence_enabled: true` in the bundle config:
+
+- adapter → `kreyu_data_table.<context>.persistence.adapter.cache`, if a `CacheInterface` service exists
+- subject provider → the `PersistenceSubjectProviderInterface` alias. The pass points that alias at the token storage provider when the app hasn't set it and `TokenStorageInterface` exists.
+
+## Gotchas
+
+| Don't | What happens |
+|---|---|
+| Turn on `*_persistence_enabled` per table while the bundle config leaves it off | The pass fills no adapter or provider, so the first read throws `RuntimeException` |
+| Expect an error when no user is logged in | The subject is `null` and persistence is skipped |
+| Clear persistence on a cache pool without tags | `CachePersistenceClearer::clear()` throws `LogicException` |
+| Expect the keyset cursor to be restored | `paginate()` stores `PaginationData` with the cursor set to `null` |
+
+## Errors
+
+| Condition | Exception | Where |
+|---|---|---|
+| Persistence read or written while the context is off | `RuntimeException` | `DataTable::ensurePersistenceEnabled()` |
+| Persistence on without an adapter | `RuntimeException` | `DataTable::getPersistenceAdapter()` |
+| Persistence on without a subject provider | `RuntimeException` | `DataTable::getPersistenceSubject()` |
+| Stored value has the wrong class | `RuntimeException` | `DataTable::assertPersistenceDataClass()` |
+| No subject found | `PersistenceSubjectNotFoundException`, caught | `TokenStoragePersistenceSubjectProvider::provide()` |
+| Clearing a cache without tags | `LogicException` | `CachePersistenceClearer::clear()` |
+
+## Tests
+
+| Invariant | Test file |
+|---|---|
+| Tag name, URL-encoded cache key | `tests/Unit/Persistence/CachePersistenceAdapterTest.php` |
+| Tag invalidation, non-tag-aware cache fails | `tests/Unit/Persistence/CachePersistenceClearerTest.php` |
+| User and `PersistenceSubjectInterface` users resolve, no user throws | `tests/Unit/Persistence/TokenStoragePersistenceSubjectProviderTest.php` |
+| Static identifier | `tests/Unit/Persistence/StaticPersistenceSubjectProviderTest.php` |
+
+## Related
+
+- [core-data-table.md](core-data-table.md)
+- [personalization.md](personalization.md)
+- [pagination-keyset.md](pagination-keyset.md)
+- [infrastructure.md](infrastructure.md)

@@ -1,212 +1,266 @@
-# Query, Data Sources, Pagination & Sorting (Implementation)
+# Query and data sources
 
-**Document type:** Implementation
-**Source pinned to:** commit `2ace2d9`, version `0.17`
+Sort and paginate any data source through one small proxy query, then build the page view from its result set.
 
-`ProxyQuery` is the seam between the data table and any data source. Pagination and
-sorting are specified here because they are applied **through** that seam.
-
-## 1. ProxyQuery abstraction
-
-`ProxyQueryInterface` (`src/Query/ProxyQueryInterface.php:10-17`) is intentionally minimal:
-
-```php
-sort(SortingData $sortingData): void;
-paginate(PaginationData $paginationData): void;
-getResult(): ResultSetInterface;
+```mermaid
+flowchart LR
+    data["array / QueryBuilder / ProxyQueryInterface"] --> factory["DataTableFactory::createProxyQuery()"]
+    factory --> query["ProxyQueryInterface"]
+    query -- "sort() / paginate()" --> query
+    query -- "getResult()" --> result["ResultSetInterface"]
+    result --> pagination["PaginationFactoryInterface::create()"]
+    pagination --> view["PaginationView"]
 ```
 
-Filtering is **not** here — filters apply themselves via handlers (see [filters.md](filters.md) §2).
-Each data source implements this interface; the first
-`ProxyQueryFactoryInterface` (`src/Query/ProxyQueryFactoryInterface.php`) whose `supports($data)`
-returns true picks one (`src/DataTableFactory.php:36-42`), in registration order (Doctrine before array, so a
-`QueryBuilder` is not mistaken for an array).
+## Proxy query
 
-| Source | ProxyQuery | Factory | `supports()` | Source |
-|--------|-----------|---------|--------------|--------|
-| PHP array | `ArrayProxyQuery` | `ArrayProxyQueryFactory` | `is_array($data)` | `src/Query/ArrayProxyQuery.php:11-72` |
-| Doctrine ORM | `DoctrineOrmProxyQuery` | `DoctrineOrmProxyQueryFactory` | `$data instanceof QueryBuilder` | [bridges.md](bridges.md) §Doctrine |
-
-`ArrayProxyQuery` sorts in memory with `usort` over `SortingData::getColumns()` using PropertyAccessor
-and slices via `array_slice` from `PaginationData::getOffset()` (`:25-61`).
-
-## 2. ResultSet
-
-`ResultSetInterface` (`src/Query/ResultSetInterface.php`) extends `IteratorAggregate` + `Countable`:
-`getIterator()` (current page items), `getCurrentPageItemCount()`, `getTotalItemCount()`. `ResultSet`
-(`src/Query/ResultSet.php`) falls back `totalItemCount ??= currentPageItemCount`. This lets each
-backend compute counts its own way (array eagerly; Doctrine via a `Paginator` COUNT — see
-[bridges.md](bridges.md)).
-
-## 3. Pagination
-
-`PaginationData` (`src/Pagination/PaginationData.php`): `page` (default 1), `perPage` (default 25 via
-`PaginationInterface::DEFAULT_PER_PAGE`); `getOffset() = perPage * (page - 1)`; `fromArray` validates
-page > 0 and perPage null-or-> 0.
-
-`DataTable::paginate` (`src/DataTable.php:511-533`): guard if disabled → `PRE_PAGINATE` →
-`query->paginate` → update `originalQuery` → persist (if enabled & `persistence:true`) → reset cached
-pagination/result set → `POST_PAGINATE`.
-
-`PaginationInterface` (`src/Pagination/Pagination.php`): `getPageCount` (ceil division),
-`has{Previous,Next}Page`, windowed `get{First,Last}VisiblePageNumber` (`SIDE_PAGE_LIMIT = 3`),
-1-indexed item boundaries. The constructor throws `CurrentPageOutOfRangeException` when the page is
-out of range with a non-empty result; `DataTable::createPagination` catches it and resets to page 1
-(`src/DataTable.php:687-695`). `PaginationView` flattens this for templates.
-
-Request: `HttpFoundationRequestHandler::paginate` skips entirely when no page parameter is present
-(`:77-98`).
-
-### 3a. Pagination factory & adjustable page window (#219)
-
-> **Status: Implemented** ([issue #219](https://github.com/Kreyu/data-table-bundle/issues/219)). §3a
-> describes the implemented design; line citations are against the working tree. Keyset (cursor)
-> pagination remains a separate proposal on the same `paginate(PaginationData)` seam — see
-> [pagination-keyset.md](pagination-keyset.md) (#175), which consumes the factory seam defined here.
->
-> **BC note:** adding `getPaginationFactory`/`setPaginationFactory` to `DataTableConfigInterface` and
-> `DataTableConfigBuilderInterface` breaks any *external* class that implements those interfaces directly
-> (the bundle's own `DataTableConfigBuilder` is updated). Release-note this for the next minor.
-
-**Problem (verified).** `Pagination` is instantiated in exactly one place — `new Pagination(...)` at
-`src/DataTable.php:681` — with no factory seam, and `SIDE_PAGE_LIMIT = 3` is a `public const`
-(`src/Pagination/Pagination.php:9`) used only by the view-window methods (`:64-74`). Users cannot adjust
-the window or substitute their own `Pagination` without forking `createPagination`.
-
-**Design.** New types under `src/Pagination/`:
+`src/Query/ProxyQueryInterface.php` has three methods:
 
 ```php
-final class PaginationContext { // factory's single named parameter object (DTO)
-    public function __construct(
-        public readonly int $currentPageNumber,
-        public readonly int $currentPageItemCount,
-        public readonly int $totalItemCount,
-        public readonly ?int $itemNumberPerPage,
-        public readonly int $visiblePagesRange,
-    ) {}
-}
-interface PaginationFactoryInterface { public function create(PaginationContext $context): PaginationInterface; }
-final class PaginationFactory implements PaginationFactoryInterface { /* returns new Pagination(...) */ }
+public function sort(SortingData $sortingData): void;
+public function paginate(PaginationData $paginationData): void;
+public function getResult(): ResultSetInterface;
 ```
 
-- `PaginationFactory::create` must let `Pagination`'s constructor `CurrentPageOutOfRangeException`
-  **propagate** — `DataTable::createPagination` depends on the throw to reset to page 1 (`:687-695`).
-- `Pagination::__construct` gains one **optional, trailing** param `int $visiblePagesRange = self::SIDE_PAGE_LIMIT`;
-  the two window methods read `$this->visiblePagesRange`. The const is retained, so all existing call
-  sites and constant-readers are unaffected (BC-safe for construction + the constant; subclasses that
-  override the window methods are unaffected unless they opt to read the new property). `PaginationInterface`
-  is untouched — the range stays a view-window detail.
-- `DataTable::createPagination` (`:676-696`) delegates:
-  `$factory = $this->config->getPaginationFactory() ?? new PaginationFactory();` then
-  `$factory->create(new PaginationContext(..., visiblePagesRange: $this->config->getOption('page_visible_range', 3)))`,
-  keeping the existing `CurrentPageOutOfRangeException` catch/reset loop unchanged.
-- The factory is an injected, overridable service → it gets a config member + `get/setPaginationFactory`
-  on `DataTableConfigInterface`/`DataTableConfigBuilder`, modelled on the **nested** feature-factory
-  members `filterFactory`/`exporterFactory` (setter throws if `locked`). `page_visible_range` is a plain
-  resolved option read via `getOption` (`src/DataTableConfigInterface.php:42`), mirroring `per_page_choices`
-  (`src/Type/DataTableType.php:176`) — no builder setter or config getter; default `3` = current behavior.
+Filtering isn't on it. Filters change the query through their handlers, see [filters.md](filters.md).
 
-**Wiring** (factory mirrors nested `filter_factory`/`exporter_factory`; `page_visible_range` mirrors
-`per_page_choices`):
+`DataTableFactory::createProxyQuery()` turns the factory's `$data` into a proxy query:
 
-| # | File / location | Change |
-|---|-----------------|--------|
-| 1 | `src/Type/DataTableType.php` `configureOptions` (`:160-200`) | Option `pagination_factory` default `$this->defaults['pagination']['pagination_factory'] ?? null`, `setAllowedTypes(['null', PaginationFactoryInterface::class])`. Option `page_visible_range` default `$this->defaults['pagination']['page_visible_range'] ?? 3`, `setAllowedTypes('int')`, `setAllowedValues(fn (int $v) => $v >= 0)`. |
-| 2 | `src/Type/DataTableType.php` `buildDataTable` `$setters` (`:43-71`) | Add **only** `'pagination_factory' => $builder->setPaginationFactory(...)`. Do **not** add `page_visible_range` (read at use-site, like `per_page_choices`). |
-| 3 | `src/DependencyInjection/Configuration.php` inside `arrayNode('pagination')` (`:74-94`) | `->scalarNode('pagination_factory')->defaultValue('kreyu_data_table.pagination.factory')->end()` and `->integerNode('page_visible_range')->defaultValue(3)->min(0)->end()`. |
-| 4 | `src/DependencyInjection/KreyuDataTableExtension.php` `$serviceReferenceNodes` (`:111-120`) | Add `'pagination_factory'` so the config string becomes a `Reference`. |
-| 5 | `src/Resources/config/pagination.php` (beside the existing `url_generator` block) | Register `kreyu_data_table.pagination.factory` → `PaginationFactory::class`; alias `PaginationFactoryInterface`. Not `core.php` (which holds no pagination services). |
+1. `null` → the type's `createDefaultQuery($options)`, resolved up the parent chain by `ResolvedDataTableType::createDefaultQuery()`.
+2. `ProxyQueryInterface` → used as is.
+3. Anything else → the first `ProxyQueryFactoryInterface` whose `supports($data)` returns true creates it.
+4. No factory matches → `UnexpectedTypeException`.
 
-No Twig change: `PaginationView` already exposes `first/last_visible_page_number` (`:27-28`), now reflecting
-the configured range.
+Factories are tagged `kreyu_data_table.proxy_query.factory` and reach `DataTableRegistry` through a `tagged_iterator` (`src/Resources/config/core.php`).
+Autoconfiguration adds the tag to any `ProxyQueryFactoryInterface`.
 
-**End-user surface (after the change):** per-table window via the `page_visible_range` option (or globally
-via `kreyu_data_table.defaults.pagination.page_visible_range`); decorate `PaginationFactoryInterface`
-(`#[AsDecorator('kreyu_data_table.pagination.factory')]`); or replace `Pagination` wholesale via a custom
-factory service set on the `pagination_factory` option / global default.
+| Data | Proxy query | Factory | `supports()` |
+|------|-------------|---------|--------------|
+| PHP array | `ArrayProxyQuery` | `ArrayProxyQueryFactory` | `is_array($data)` |
+| Doctrine `QueryBuilder` | `DoctrineOrmProxyQuery` | `DoctrineOrmProxyQueryFactory` | `$data instanceof QueryBuilder` |
 
-**Window algorithm (verified, asymmetric — NOT `current ± range`).** From `Pagination.php:64-74`:
-`leftSideAddition = max(range − (pageCount − current), 0)`; `first = max(current − range − leftSideAddition, 1)`;
-`last = min(first + range·2, pageCount)`. Anchors (`PaginationTest.php:90-130`, 25 pages, range 3):
-current=10 → 7..13; current=1 → 1..7; current=25 → 19..25.
+The Doctrine side lives in [bridges.md](bridges.md).
 
-**#219 tests to add:** `PaginationFactoryTest` (creates a configured `Pagination`; propagates
-`CurrentPageOutOfRangeException`); extend `PaginationTest` with the `visiblePagesRange` param (anchors
-above); extend `DataTableConfigBuilderTest` for the locked-`setPaginationFactory` guard; extend
-`DataTableTest` for default-factory + `page_visible_range` end-to-end.
+`src/Query/ArrayProxyQuery.php`:
 
-**#219 assumptions / open question:** the nested-feature-factory wiring (scalar node → `Reference` →
-option → builder setter → config getter) is the bundle's standard for an injectable overridable service
-(verified across `filter_factory`/`exporter_factory`/`request_handler` at `0ad7af1`). Final names are
-fixed: option `page_visible_range`, service id `kreyu_data_table.pagination.factory`. Open (cosmetic):
-whether to `@deprecate` `Pagination::SIDE_PAGE_LIMIT` — default is to keep it as the documented default.
+- `sort()` restarts from the original array, `usort`s it over `SortingData::getColumns()` with PropertyAccess, then re-applies the last pagination.
+- Columns whose direction is `null` are skipped in the comparison.
+- `paginate()` slices the sorted array with `array_slice()` from `PaginationData::getOffset()`, `getPerPage()` items long.
+- Pass `$totalItemCount` to the constructor for data that's already one page: `paginate()` then does nothing and the result reports that total.
 
-## 4. Sorting
+`DataTable` keeps two copies of the query: `query` and `originalQuery`.
+`sort()` and `paginate()` apply to both.
+`DataTable::applyFiltration()` replaces `query` with a clone of `originalQuery` and re-runs the filters, so sorting and pagination survive a new filter.
 
-`SortingColumnData` (`src/Sorting/SortingColumnData.php`): `name`, `direction` (`'asc'`|`'desc'`|`'none'`,
-lowercased, validated), lazy `propertyPath` (defaults to a `PropertyPath` of the name). `SortingData`
-(`src/Sorting/SortingData.php`) is an ordered map supporting multi-column sort; `fromArray` accepts
-column-data objects, nested arrays, or `name => direction` shorthand.
+## Result set
 
-`DataTable::sort` (`src/DataTable.php:535-562`): guard → `PRE_SORT` →
-`removeRedundantColumns` (drops columns not present or not `isSortable`) →
-`ensureValidPropertyPaths` (canonicalizes each to the column's configured sort path) →
-`query->sort` → persist → **reset pagination to page 1** → `POST_SORT`. This validation-at-application
-sanitizes request/persisted sort data before it reaches the query.
+`ResultSetInterface` (`src/Query/ResultSetInterface.php`) extends `IteratorAggregate` and `Countable`:
 
-> **Note (verified):** `src/Sorting/Direction.php` and `src/Sorting/SortDirection.php` define enums
-> that are **not used** anywhere — direction is handled as a string throughout (incl.
-> `ColumnSortUrlGenerator`, which matches on `'asc'`/`'desc'`). They appear vestigial. Removing them
-> is a candidate cleanup, tracked as an Open Question below rather than asserted as intent.
+| Method | Returns |
+|--------|---------|
+| `getIterator()` | Items of the current page |
+| `getBatches()` | Items split into batches; `ResultSet` defaults to one batch, the iterator |
+| `getCurrentPageItemCount()` | Items on this page, or `null` |
+| `getTotalItemCount()` | Items over all pages, or `null` |
+| `getNextCursor()`, `getPreviousCursor()`, `hasNextPage()` | Keyset pagination state, see [pagination-keyset.md](pagination-keyset.md) |
 
-## 5. State sourcing
-On `initialize()` each of pagination/sorting reads persisted state (if enabled), else the config
-default, else an empty value, and is applied with `persistence:false` (see
-[core-data-table.md](core-data-table.md) §1, [persistence.md](persistence.md) §4).
+`ResultSet` (`src/Query/ResultSet.php`):
 
-## Anti-Patterns (DO NOT)
-| Don't | Do instead | Why |
-|-------|-----------|-----|
-| Add filter methods to `ProxyQueryInterface` | Use filter handlers | Keeps the seam minimal (`src/Query/ProxyQueryInterface.php`) |
-| Trust request sort data as-is | Let `sort()` validate it | `removeRedundantColumns`/`ensureValidPropertyPaths` sanitize (`src/DataTable.php:547-548`) |
-| Hand-roll `Direction`/`SortDirection` enum usage | Use `'asc'`/`'desc'`/`'none'` strings | The enums are unused; strings are the contract (`src/Sorting/SortingColumnData.php:35`) |
-| Assume a page is always paginated | Page param may be absent → skipped | `HttpFoundationRequestHandler::paginate` returns early (`:93-95`) |
-| *(§3a #219)* `new Pagination(...)` directly | Go through `PaginationFactoryInterface::create` | The factory is the substitution seam (`src/DataTable.php:681`) |
-| *(§3a #219)* Make the factory catch `CurrentPageOutOfRangeException` | Let it propagate | `createPagination` resets to page 1 on the throw (`:687-695`) |
-| *(§3a #219)* Add a required param to `Pagination::__construct` | Add it optional + trailing with the const default | Keeps direct construction BC-safe |
-| *(§3a #219)* Wire `page_visible_range` as a service/config member | Read it as a plain option via `getOption` (like `per_page_choices`) | It is render-time data, not an injected service |
-| *(§3a #219)* Default the new config nodes to anything but current behavior | `page_visible_range = 3`, factory = shipped default service | Any other default silently changes every existing table |
+- `getTotalItemCount()` falls back to the current page count and stores it.
+- `count()` returns the current page count, else the total; with neither it throws `LogicException`.
 
-## Error Handling Matrix
-| Condition | Detection | Response | Exception | Source |
-|-----------|-----------|----------|-----------|--------|
-| Page out of range (non-empty) | constructor check | caught → reset page 1 | `CurrentPageOutOfRangeException` | `src/Pagination/Pagination.php`, caught `src/DataTable.php:687-695` |
-| Non-`ColumnInterface` in sort validation | `instanceof` | abort | `UnexpectedTypeException` | `src/Sorting/SortingData.php:55,83` |
-| Invalid page/perPage in `fromArray` | OptionsResolver | abort | validation exception | `src/Pagination/PaginationData.php:32-37` |
-| Invalid sort direction | OptionsResolver `allowedValues` | abort | validation exception | `src/Sorting/SortingColumnData.php:35` |
-| Non-factory tagged as proxy factory | `instanceof` | abort | `UnexpectedTypeException` | `src/DataTableRegistry.php:132-133` |
-| *(§3a #219)* `pagination_factory` neither null nor `PaginationFactoryInterface` | `OptionsResolver` allowed types | abort at build | options validation exception | §3a wiring row 1 |
-| *(§3a #219)* `page_visible_range` not int / negative | `OptionsResolver` allowed types + value | abort at build | options validation exception | §3a wiring row 1 |
-| *(§3a #219)* `pagination_factory` option user-set to null | `buildDataTable` skips setter (`src/Type/DataTableType.php:73-77`) | fall back to `new PaginationFactory()` | (handled) | §3a design |
+Each backend counts its own way: `ArrayProxyQuery` with `count()`, Doctrine with a `Paginator` count query.
 
-## Invariants & Existing Tests
-| Invariant | Test |
-|-----------|------|
-| Array proxy query sort/paginate/result | `tests/Unit/Query/{ArrayProxyQueryTest,ArrayProxyQueryFactoryTest,ResultSetTest}.php` |
-| Pagination math & out-of-range reset | `tests/Unit/Pagination/PaginationTest.php`, `PaginationUrlGeneratorTest.php` |
-| Doctrine proxy query / result set / paginator | `tests/Unit/Bridge/Doctrine/Orm/Query/*`, `Paginator/PaginatorFactoryTest.php` |
-| Custom proxy factory selection | `tests/Fixtures/DataTable/Query/*` + `tests/Unit/DataTableFactoryTest.php` |
-| *(§3a #219)* Factory creates configured `Pagination` from a context; propagates out-of-range; window-range param incl. edge/zero; BC default | `tests/Unit/Pagination/PaginationFactoryTest.php`, `tests/Unit/Pagination/PaginationTest.php` |
+`DataTable::getItems()` walks `getBatches()` lazily and dispatches `PRE_BATCH` and `POST_BATCH` around each batch.
+`DataTable::getResultSet()` caches the result until the next sort, paginate or filter.
 
-## Open Questions
-| Question | Why it matters | Blocks |
-|----------|----------------|--------|
-| Should the unused `Direction`/`SortDirection` enums be removed or wired in? | Dead code vs. intended future API; affects public surface | Nothing — descriptive only; a maintainer decision |
+## Pagination data
 
-## References
-| Topic | Location | Anchor |
-|-------|----------|--------|
-| Filters apply through handlers, not the query | [filters.md](filters.md) | §2 |
-| Doctrine proxy query internals | [bridges.md](bridges.md) | §Doctrine |
-| Persistence of pagination/sorting | [persistence.md](persistence.md) | §4 |
-| ProxyQuery interface | `src/Query/ProxyQueryInterface.php` | `:10-17` |
+`PaginationData` (`src/Pagination/PaginationData.php`) holds the request:
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `page` | `PaginationInterface::DEFAULT_PAGE` = 1 | Page number, 1-based |
+| `perPage` | `PaginationInterface::DEFAULT_PER_PAGE` = 25 | Items per page; `null` means all items |
+| `cursor` | `null` | Keyset cursor from a signed link |
+| `keyset` | `false` | Copied from the table's `keyset` option |
+| `withoutCount` | `false` | Set when keyset runs without a count query |
+
+`getOffset()` returns `perPage * (page - 1)`, or 0 when `perPage` is `null`.
+`DataTable::export()` uses `perPage: null` for the "include all" strategy.
+
+Nothing in `src/` calls `PaginationData::fromArray()`. Without `perPage` it returns `null` (all items), not 25.
+
+## Paginating
+
+`DataTable::paginate()` does nothing when pagination is disabled. Otherwise it:
+
+1. Dispatches `PRE_PAGINATE`; a listener can swap the data.
+2. Copies `keyset` and `withoutCount` from the config onto the data.
+3. Calls `paginate()` on `query` and `originalQuery`.
+4. Persists a clone without the cursor, if `$persistence` is true and pagination persistence is on.
+5. Stores the data and clears the cached `Pagination` and result set.
+6. Dispatches `POST_PAGINATE`.
+
+`HttpFoundationRequestHandler::paginate()` builds the data from the query string:
+
+- No page parameter → nothing happens, even when the per-page parameter is set.
+- Missing per-page → `getDefaultPaginationData()`'s `perPage`, else 25.
+- Per-page outside a non-empty `per_page_choices` → the same default.
+- Page below 1 → 1.
+- The cursor is read only from a URL that `UriSigner` accepts, see [pagination-keyset.md](pagination-keyset.md).
+
+## Pagination view model
+
+`DataTable::getPagination()` throws `RuntimeException` when pagination is disabled; otherwise it caches `DataTable::createPagination()`, which:
+
+1. Reads the result set and requires a current page count.
+2. Requires a total count, unless keyset skips the count.
+3. Builds a `PaginationContext` from the pagination data, the result set and the `page_visible_range` option.
+4. Calls the config's `PaginationFactoryInterface`, or `new PaginationFactory()` when none is set.
+5. On `CurrentPageOutOfRangeException`, sets page 1, drops the cursor, re-paginates without persistence and tries again.
+
+`PaginationFactory::create()` returns `new Pagination(...)` and lets the exception through.
+**Custom factories must let `CurrentPageOutOfRangeException` through**, or the reset to page 1 never happens.
+
+`Pagination::__construct()` throws `CurrentPageOutOfRangeException` when the total is above 0 and the page is below 1 or above the page count.
+With a `null` total, it skips that check.
+
+`Pagination` (`src/Pagination/Pagination.php`) computes the rest:
+
+- `getPageCount()` is `ceil(total / perPage)`, 1 when `perPage` is below 1 or `null`, and `null` when the total is `null`.
+- `hasNextPage()` uses the result set's `hasNextPage()` when it's known, else compares with the page count.
+- `getCurrentPageFirstItemIndex()` and `getCurrentPageLastItemIndex()` are 1-based.
+- `getNextPageCursor()` and `getPreviousPageCursor()` pass the result set's cursors through.
+
+The visible page window isn't `current ± range`. It shifts left near the last page:
+
+```php
+$leftSideAddition = max($range - ($pageCount - $current), 0);
+$first = max($current - $range - $leftSideAddition, 1);
+$last = min($first + $range * 2, $pageCount);
+```
+
+With 25 pages and range 3: page 10 shows 7–13, page 1 shows 1–7, page 25 shows 19–25.
+Range 0 shows only the current page.
+Without a page count, both ends are the current page.
+
+`PaginationView` (`src/Pagination/PaginationView.php`) copies all of this into `vars` for the templates.
+`PaginationUrlGenerator` builds page links and signs the ones that carry a cursor.
+
+### Configuration
+
+| Setting | Default | Read by |
+|---------|---------|---------|
+| `pagination_factory` option | `kreyu_data_table.defaults.pagination.pagination_factory` = `kreyu_data_table.pagination.factory` | `DataTableType::buildDataTable()` → `DataTableConfigBuilder::setPaginationFactory()` |
+| `page_visible_range` option | `kreyu_data_table.defaults.pagination.page_visible_range` = 3 | `DataTable::createPagination()` through `getOption()` |
+
+- `kreyu_data_table.pagination.factory` is `PaginationFactory`, aliased as `PaginationFactoryInterface` (`src/Resources/config/pagination.php`).
+- `KreyuDataTableExtension` turns the configured service id into a reference.
+- `page_visible_range` must be an int of 0 or more; `Pagination::SIDE_PAGE_LIMIT` (3) is the constructor default.
+- `setPaginationFactory()` throws once the config is locked.
+
+## Sorting data
+
+`SortingColumnData` (`src/Sorting/SortingColumnData.php`) holds one sorted column:
+
+- `name`.
+- `direction`: `?\SortDirection`, the PHP 8.6 global enum, from `symfony/polyfill-php86` on older PHP. `null` means "none".
+- `setDirection()` accepts `'asc'`, `'desc'` and `'none'` in any case, `\SortDirection`, Doctrine `Order` or `null`.
+- `getDirectionValue()` returns `'asc'`, `'desc'` or `'none'` for URLs and templates.
+- `propertyPath`: lazy, defaults to a `PropertyPath` of the name.
+
+`SortingData` (`src/Sorting/SortingData.php`) is an ordered map of these, keyed by name, so several columns sort at once.
+`SortingData::fromArray()` accepts `SortingColumnData` objects, nested arrays and `name => direction` pairs.
+It drops entries that fail validation instead of throwing.
+
+## Sorting
+
+`DataTable::sort()` does nothing when sorting is disabled. Otherwise it:
+
+1. Dispatches `PRE_SORT`; a listener can swap the data.
+2. `SortingData::removeRedundantColumns()` drops unknown and non-sortable columns.
+3. `SortingData::ensureValidPropertyPaths()` sets each column's `getSortPropertyPath()`.
+4. `DataTable::createQuerySortingData()` prepends a `__group_by` column when `group_by` is a property path. It sorts ascending, or in the user's direction for that path.
+5. Calls `sort()` on `query` and `originalQuery`.
+6. Persists the data without `__group_by`, if `$persistence` is true and sorting persistence is on.
+7. Stores the data and clears the cached `Pagination` and result set.
+8. Dispatches `POST_SORT`.
+
+The page number stays as it was.
+
+`HttpFoundationRequestHandler::sort()` passes the sort parameter's array to `SortingData::fromArray()` and skips a missing or empty one.
+
+## State sourcing
+
+`DataTable::initialize()` runs once, from `createView()` or `createExportView()`, after the request is handled.
+It fills in only what the request didn't set, applied with `persistence: false`:
+
+| State | Source, first match wins |
+|-------|--------------------------|
+| Pagination | Persisted data, if pagination persistence is on → `getDefaultPaginationData()` → `new PaginationData()` |
+| Sorting | Persisted data, if sorting persistence is on → `getDefaultSortingData()` → empty `SortingData` when `group_by` is a property path → none |
+
+Set the defaults with the builder's `setDefaultPaginationData()` and `setDefaultSortingData()`.
+
+Pagination applies before sorting. See [core-data-table.md](core-data-table.md) and [persistence.md](persistence.md).
+
+## Gotchas
+
+| Don't | What happens |
+|-------|--------------|
+| Add filter methods to `ProxyQueryInterface` | Filters already change the query through handlers; the interface stays at three methods. |
+| Write a proxy query without a deep `__clone()` | `DataTableBuilder` and filtration clone the query; a shared inner builder leaks filters across copies. |
+| Call `$query->sort()` directly | You skip `removeRedundantColumns()` and `ensureValidPropertyPaths()`, so request data reaches the query unchecked. |
+| Compare `getDirection()` with `'asc'` | It returns `\SortDirection` or `null`. Use `getDirectionValue()` for strings. |
+| Expect sorting or filtering to go back to page 1 | The page stays; only an out-of-range page resets, inside `createPagination()`. |
+| Send only the per-page parameter | `HttpFoundationRequestHandler::paginate()` ignores it without a page parameter. |
+| Catch `CurrentPageOutOfRangeException` in a pagination factory | `createPagination()` never resets to page 1. |
+| Paginate an `ArrayProxyQuery` built with `$totalItemCount` | `paginate()` does nothing; the array must already be the page. |
+
+## Errors
+
+| Condition | Exception | Where |
+|-----------|-----------|-------|
+| No proxy query factory supports the data | `UnexpectedTypeException` | `DataTableFactory::createProxyQuery()` |
+| No data and no default query | `BadMethodCallException` | `DataTableBuilder::getDataTable()` |
+| Tagged service isn't a `ProxyQueryFactoryInterface` | `UnexpectedTypeException` | `DataTableRegistry::setProxyQueryFactories()` |
+| `ArrayProxyQueryFactory::create()` gets a non-array | `UnexpectedTypeException` | `ArrayProxyQueryFactory::create()` |
+| Result set has neither page count nor total | `LogicException` | `ResultSet::count()` |
+| Pagination is disabled | `RuntimeException` | `DataTable::getPagination()` |
+| Result set has no current page count | `RuntimeException` | `DataTable::createPagination()` |
+| Result set has no total and the count isn't skipped | `RuntimeException` | `DataTable::createPagination()` |
+| Page out of range with items | `CurrentPageOutOfRangeException`, caught and reset to page 1 | `Pagination::__construct()`, `DataTable::createPagination()` |
+| Invalid sort direction | `InvalidArgumentException` | `SortingColumnData::setDirection()` |
+| Invalid sort direction in `fromArray()` | `InvalidOptionsException`, dropped by `SortingData::fromArray()` | `SortingColumnData::fromArray()` |
+| Non-column passed for sort validation | `UnexpectedTypeException` | `SortingData::removeRedundantColumns()` |
+| Page below 1 or per-page below 1 | `InvalidOptionsException` | `PaginationData::fromArray()` |
+| Page missing | `TypeError` from the `int` allowed-values closure | `PaginationData::fromArray()` |
+| `pagination_factory` isn't `null` or a `PaginationFactoryInterface` | `InvalidOptionsException` | `DataTableType::configureOptions()` |
+| `page_visible_range` isn't an int of 0 or more | `InvalidOptionsException` | `DataTableType::configureOptions()` |
+
+## Tests
+
+| Invariant | Test file |
+|-----------|-----------|
+| Array sort and paginate in either order; pre-paginated data | `tests/Unit/Query/ArrayProxyQueryTest.php` |
+| Array factory `supports()` | `tests/Unit/Query/ArrayProxyQueryFactoryTest.php` |
+| Total falls back to page count; `count()` | `tests/Unit/Query/ResultSetTest.php` |
+| Page count, window, item indexes, out-of-range throw, visible range | `tests/Unit/Pagination/PaginationTest.php` |
+| Factory lets out-of-range through | `tests/Unit/Pagination/PaginationFactoryTest.php` |
+| Custom `pagination_factory` is used | `tests/Unit/Type/DataTableTypeTest.php` |
+| Page links keep route and query parameters | `tests/Unit/Pagination/PaginationUrlGeneratorTest.php` |
+| Factory selection, passed-in proxy query, type default query | `tests/Unit/DataTableFactoryTest.php` |
+| Malformed sort entries dropped; per-page fallback; signed cursor | `tests/Unit/Request/HttpFoundationRequestHandlerTest.php` |
+| Filtering after sorting keeps the sort | `tests/Unit/DataTableTest.php` |
+| Doctrine proxy query, result set, paginator | `tests/Unit/Bridge/Doctrine/Orm/Query/`, `tests/Unit/Bridge/Doctrine/Orm/Paginator/PaginatorFactoryTest.php` |
+
+No test covers the reset to page 1 in `DataTable::createPagination()`.
+
+## Related
+
+- [core-data-table.md](core-data-table.md)
+- [filters.md](filters.md)
+- [bridges.md](bridges.md)
+- [persistence.md](persistence.md)
+- [pagination-keyset.md](pagination-keyset.md)

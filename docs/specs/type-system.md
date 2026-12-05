@@ -1,143 +1,161 @@
-# Shared Type System (Implementation)
+# Type system
 
-**Document type:** Implementation
-**Source pinned to:** commit `2ace2d9`, version `0.17`
+Turns a type class into a populated builder for data tables, columns, filters, actions and exporters, the way Symfony Form resolves form types.
+This page covers only where the bundle differs from Form; the component specs cover their own types, options and view variables.
 
-Five subsystems — data tables, columns, filters, actions, exporters — share one type-system design.
-This document specifies it **once**. The per-subsystem specs reference this and only document their
-own type list, options, and view variables. (Single-source-of-truth: do not restate this machinery
-in those specs.)
+## Pieces
 
-## 1. The five roles
+Each component has the same set of classes. Data-table names are shown; the others swap the prefix (`Column`, `Filter`, `Action`, `Exporter`) and live in `src/<Component>/`.
 
-| Role | Purpose | Example (data table) |
-|------|---------|----------------------|
-| **Type** | Stateless definition: declares options, builds the component & its view | `DataTableType`, `AbstractDataTableType` |
-| **Resolved type** | Type + parent chain + extensions, with a cached `OptionsResolver` | `ResolvedDataTableType` |
-| **Type extension** | Cross-cutting decorator applied to one or more named types | `DataTableTypeExtensionInterface` |
-| **Registry** | Resolves & caches resolved types; detects circular `getParent()` | `DataTableRegistry` |
-| **Factory** | Public entry point: name → builder → instance | `DataTableFactory` |
-| **Builder → Config → Instance** | Mutable build → locked immutable config → runtime object | `DataTableBuilder` → config → `DataTable` |
+| Role | Data table | Form counterpart |
+|---|---|---|
+| Type | `DataTableTypeInterface`, `AbstractDataTableType`, root `DataTableType` | `FormTypeInterface`, `AbstractType`, `FormType` |
+| Type extension | `DataTableTypeExtensionInterface`, `AbstractDataTableTypeExtension` | `FormTypeExtensionInterface` |
+| Resolved type | `ResolvedDataTableType`, built by `ResolvedDataTableTypeFactory` | `ResolvedFormType` |
+| Registry | `DataTableRegistry`, all five sharing `TypeRegistryTrait` | `FormRegistry` |
+| Factory | `DataTableFactory` | `FormFactory` |
+| Builder, config, instance | `DataTableBuilder` → `DataTableConfigInterface` → `DataTable` | `FormBuilder` → `FormConfigInterface` → `Form` |
 
-## 2. Type contract
-
-Every `*TypeInterface` exposes the same shape (names vary per subsystem):
-
-```php
-buildX(XBuilderInterface $builder, array $options): void;   // configure the component
-buildView(XView $view, X $component, array $options): void; // populate template vars
-configureOptions(OptionsResolver $resolver): void;          // declare + constrain options
-getParent(): ?string;                                       // FQCN of parent type, or null at root
-getBlockPrefix()/getName(): string;                         // identity / Twig block prefix
+```mermaid
+flowchart LR
+    Factory["DataTableFactory::createNamedBuilder()"] --> Registry["DataTableRegistry::getType()"]
+    Registry --> Resolved[ResolvedDataTableType]
+    Resolved -->|"createBuilder()"| Builder[DataTableBuilder]
+    Factory -->|"buildDataTable()"| Builder
+    Builder -->|"getDataTable()"| Table[DataTable]
+    Table -->|"createView()"| View[DataTableView]
 ```
 
-- `DataTableTypeInterface` (`src/Type/DataTableTypeInterface.php:12-37`) also has
-  `buildExportView()`.
-- `ColumnTypeInterface` (`src/Column/Type/ColumnTypeInterface.php:13-33`) adds header/value and
-  export-header/export-value build methods.
-- `FilterTypeInterface` (`src/Filter/Type/FilterTypeInterface.php:13-27`),
-  `ActionTypeInterface` (`src/Action/Type/ActionTypeInterface.php:12-26`),
-  `ExporterTypeInterface` (`src/Exporter/Type/ExporterTypeInterface.php:13-27`).
+## Type contracts
 
-`Abstract*Type` base classes provide no-op defaults and derive their name/block-prefix from the FQCN
-via `StringUtil::fqcnToShortName()`, and return the subsystem root type from `getParent()`
-(e.g. `src/Type/AbstractDataTableType.php:31-39`). Root types (`DataTableType`, `ColumnType`,
-`FilterType`, `ActionType`, `ExporterType`) return `null` from `getParent()`.
+Every type has `configureOptions()` and `getParent(): ?string`, which returns a type class or `null`.
+The rest differs per component:
 
-## 3. Resolved type — the triple-delegation pattern
+| Component | Build method | View methods | Identity | Extra |
+|---|---|---|---|---|
+| Data table | `buildDataTable()` | `buildView()`, `buildExportView()` | `getName()` | `createDefaultQuery()` |
+| Column | `buildColumn()` | `buildHeaderView()`, `buildValueView()`, `buildExportHeaderView()`, `buildExportValueView()` | `getBlockPrefix()` | |
+| Filter | `buildFilter()` | `buildView()`, which also receives `FilterData` | `getBlockPrefix()` | |
+| Action | `buildAction()` | `buildView()` | `getBlockPrefix()` | |
+| Exporter | `buildExporter()` | none | `getName()` | `export()` |
 
-`Resolved*Type` wraps an inner type, an array of extensions, and an optional resolved parent
-(`src/Type/ResolvedDataTableType.php:18-127`). Every `build*` call delegates in a fixed order:
+- `Abstract*Type` classes implement every method as a no-op, and `getParent()` returns the component's root type.
+- Their name or block prefix comes from `StringUtil::fqcnToShortName()` with the suffixes `<Component>Type` and `Type`: `App\DataTable\ProductDataTableType` becomes `product`.
+- Root types (`DataTableType`, `ColumnType`, `FilterType`, `ActionType`, `ExporterType`) return `null` from `getParent()`.
+- Built-in types are `final`. Share behavior through `getParent()`.
 
-```
-1. parent resolved type   (if any)   →
-2. inner type                         →
-3. each extension (registration order)
-```
+## Resolved types
 
-`getOptionsResolver()` (`src/Type/ResolvedDataTableType.php:109-126`) clones the parent's resolver
-(or creates a fresh one at the root), then calls `configureOptions()` on the inner type and each
-extension, and **caches** the result. `createBuilder()` resolves the passed options through this
-resolver and wraps `OptionsResolver` exceptions with the offending type's name
-(`src/Type/ResolvedDataTableType.php:55-64`).
+Build and view methods delegate like `ResolvedFormType`: parent first, then the inner type, then each extension in order.
+`getOptionsResolver()` clones the parent's resolver, lets the inner type and the extensions configure it, and caches it.
 
-The same pattern recurs in `ResolvedColumnType`, `ResolvedFilterType`, `ResolvedActionType`,
-`ResolvedExporterType`.
+Where the bundle differs:
 
-## 4. Block-prefix hierarchy (Twig theming hook)
+- `ResolvedDataTableType::createDefaultQuery()` asks the inner type first and the parent only when that returns `null`. Extensions aren't asked.
+- `ResolvedExporterType::export()` asks the inner type first, then walks up the parents until one returns an `ExportFile`. Extensions aren't asked. If even the root returns `null`, it throws `LogicException`.
+- Exporter extensions have only `buildExporter()` and `configureOptions()`.
+- Filter extensions' `buildView()` gets no `FilterData`: `ResolvedFilterType::buildView()` passes `$view, $filter, $options` to them.
+- `createBuilder()` rethrows `OptionsResolver` exceptions as the same class. The message names the type, and for columns, filters, actions and exporters also the builder name.
 
-Resolved types can produce their block-prefix hierarchy by walking the parent chain
-(e.g. `src/Action/Type/ResolvedActionType.php:32-50`): `ButtonActionType` → `['button','link','action']`.
-If a component sets the `block_prefix` option, it is prepended. Twig resolves the first theme block that
-matches any prefix — this makes per-type template overrides work
-(see [infrastructure.md](infrastructure.md) §Theming).
+## Block prefixes
 
-## 5. Registry — resolution & circular detection
+Only actions pick their Twig block through a prefix chain:
 
-`getType(fqcn)` memoizes resolved types (`src/DataTableRegistry.php:60-97`). `resolveType()`:
-tracks the in-flight chain in `$checkedTypes`, throws `LogicException` (full path) on a cycle,
-recursively resolves the parent, attaches extensions grouped by extended type FQCN, and builds the
-resolved type via a `Resolved*TypeFactory`. Type/extension/factory objects are validated with
-`UnexpectedTypeException`.
+1. `ResolvedActionType::getBlockPrefixHierarchy()` returns the type's prefix and then each parent's, without duplicates: `ButtonActionType` gives `button`, `link`, `action`.
+2. `ActionType::buildView()` puts the `block_prefix` option in front, if set, and stores the list as the `block_prefixes` view variable.
+3. `DataTableRenderer::getDecoratedViewContext()` renders the first `action_<prefix>_control` block that the table's themes define. The root prefix `action` maps to `action_control`.
 
-Extensions are grouped by `getExtendedTypes()` (each extension lists the type FQCNs it targets) at
-registration (`src/DataTableRegistry.php:112-125`).
+`ColumnType::getColumnBlockPrefixes()` writes the same chain into the columns' `block_prefixes` variable.
+Columns still render from the template in their `template` option, found by `ColumnTemplateResolver` (see [columns.md](columns.md)).
+Data tables and filters have no prefix chain.
 
-## 6. Factory — public entry point
+## Registry
 
-`create(type, data, options)` → `createBuilder` → `getDataTable()`
-(`src/DataTableFactory.php:17-52`). `createNamedBuilder` resolves the type via the registry, calls
-`Resolved*Type::createBuilder`, then immediately invokes `type->buildDataTable(builder, options)` so
-the returned builder is already populated. For data tables only, the factory first wraps the raw
-`$data` into a `ProxyQuery` using the first registered `ProxyQueryFactory` whose `supports()` returns
-true (see [query-and-data-sources.md](query-and-data-sources.md)).
+`TypeRegistryTrait` (`src/TypeRegistryTrait.php`, `@internal`) holds the lookup for all five registries.
+Each registry's `getType()` calls `TypeRegistryTrait::getResolvedType()` with a label, the type and extension interfaces, and a closure that resolves the parent through `getType()` and calls its `Resolved*TypeFactory`.
 
-## 7. Registration via DI (autoconfiguration)
+- Types come from a PSR container keyed by type class. They're built on the first `getType()`; `hasType()` asks only the container.
+- Extensions arrive grouped by extended type class and are used as given. Sorting and grouping happen at compile time (see [registration](#registration)).
+- Extensions follow the registry key, not the instance class. A decorated type keeps the extensions of the class it replaces.
+- The registry checks every type and extension instance against its interface and throws `UnexpectedTypeException` on a mismatch.
+- `$checkedTypes` tracks the chain being resolved. A type that reappears throws `LogicException`: `Circular reference detected for data table type "X" (A > B > X).`
+- There's no `FormExtensionInterface` layer and no type guessers. The registry is the only lookup.
+- `DataTableRegistry` also holds the proxy query factories and rejects anything that isn't a `ProxyQueryFactoryInterface`.
 
-`KreyuDataTableExtension` maps each interface to a tag
-(`src/DependencyInjection/KreyuDataTableExtension.php:29-42`); registries consume
-`tagged_iterator(...)`. Implementing a type/extension interface registers it — see
-[infrastructure.md](infrastructure.md) §DI.
+## Factory
 
-## Assumptions
-| Assumption | If wrong, then… |
-|------------|-----------------|
-| The five subsystems keep identical delegation semantics. Verified for data-table, column, filter, action, exporter resolved types at the pinned commit. | If a subsystem diverges, document the difference in its own spec. |
+`*Factory::createNamedBuilder()` resolves the type, calls `createBuilder()` on it, then calls the build method with the builder's resolved options.
+The builder comes back populated; `create()` and `createNamed()` call `getDataTable()`, `getColumn()` and so on, on it.
 
-## Anti-Patterns (DO NOT)
-| Don't | Do instead | Why |
-|-------|-----------|-----|
-| `new SomeColumnType()` / instantiate types directly in app code | Add via builder/options (`addColumn('x', SomeType::class, [...])`) | Types must be resolved through the registry so parents + extensions apply (`src/DataTableFactory.php:45-49`) |
-| Mutate a builder after reading its config | Build fully, then read once | Builders lock and throw `BadMethodCallException` (`src/DataTableConfigBuilder.php:860-867`) |
-| Create a type whose `getParent()` cycles back to itself | Keep parent chains acyclic | Registry throws `LogicException` with the path (`src/DataTableRegistry.php:79-82`) |
-| Use PHP `extends` to share built-in type behavior | Use `getParent()` composition | Built-in types are `final` since 0.17 (CHANGELOG.md) |
-| Assume extension order is arbitrary | Treat extensions as ordered after the inner type | Delegation is parent → inner → extensions in registration order (`src/Type/ResolvedDataTableType.php:76-96`) |
+- `createBuilder()` without a name uses `getName()` for data tables and exporters, and `getBlockPrefix()` for columns, filters and actions.
+- `DataTableFactory::createNamedBuilder()` sets the query before `buildDataTable()` runs. It takes `$data`, or `createDefaultQuery()` when `$data` is `null`, and turns it into a `ProxyQueryInterface` in `DataTableFactory::createProxyQuery()`:
+  - `null` stays `null`, and the table has no query.
+  - `ProxyQueryInterface` passes through.
+  - Anything else goes to the first proxy query factory whose `supports()` returns true. If none does, it throws `UnexpectedTypeException`.
 
-## Error Handling Matrix
-| Condition | Detection | Response | Exception | Source |
-|-----------|-----------|----------|-----------|--------|
-| Unknown type FQCN | Registry lookup miss | Abort resolution | `InvalidArgumentException` | `src/DataTableRegistry.php:77` |
-| Circular `getParent()` | `$checkedTypes` tracker | Abort with path | `LogicException` | `src/DataTableRegistry.php:81` |
-| Non-type passed as type | `instanceof` check | Abort | `UnexpectedTypeException` | `src/DataTableRegistry.php:105` |
-| Invalid option value/type | `OptionsResolver` in `createBuilder` | Abort, wrapped w/ type name | bundle `ExceptionInterface` | `src/Type/ResolvedDataTableType.php:57-61` |
-| Builder used after lock | `locked` flag | Reject mutation | `BadMethodCallException` | `src/DataTableConfigBuilder.php:860-867` |
+## Registration
 
-## Invariants & Existing Tests
-Reverse-engineered spec of existing, tested code — pointers to the real suite rather than invented
-greenfield tests (recorded reason: padding invented tests for tested code violates the no-fluff rule).
+Nothing to do when adding a type or an extension: implement the interface and autoconfiguration tags it.
 
-| Invariant | Test |
-|-----------|------|
-| Registry resolves types and rejects cycles / same-parent | `tests/Unit/DataTableRegistryTest.php`, `tests/Unit/Column/ColumnRegistryTest.php`, `tests/Unit/Filter/FilterRegistryTest.php`, `tests/Unit/Action/ActionRegistryTest.php`, `tests/Unit/Exporter/ExporterRegistryTest.php` |
-| Factory builds populated builders | `tests/Unit/DataTableFactoryTest.php`, `tests/Unit/Column/ColumnFactoryTest.php`, `tests/Unit/Filter/FilterFactoryTest.php`, `tests/Unit/Action/ActionFactoryTest.php`, `tests/Unit/Exporter/ExporterFactoryTest.php` |
-| Config builders lock after read | `tests/Unit/DataTableConfigBuilderTest.php`, `tests/Unit/Column/ColumnConfigBuilderTest.php`, `tests/Unit/Filter/FilterConfigBuilderTest.php`, `tests/Unit/Action/ActionConfigBuilderTest.php`, `tests/Unit/Exporter/ExporterConfigBuilderTest.php` |
-| Recursive/same-parent fixtures exist per subsystem | `tests/Fixtures/*/Type/Recursive*`, `tests/Fixtures/*/Type/*WithSameParentType.php` |
+- `KreyuDataTableExtension::$autoconfiguration` maps each type and extension interface to a tag, such as `kreyu_data_table.column.type` and `kreyu_data_table.column.type_extension`. It also tags `PersistenceAdapterInterface` and `ProxyQueryFactoryInterface`.
+- `RegisterTypesPass` (`src/DependencyInjection/RegisterTypesPass.php`, before optimization) fills the first two arguments of each registry service (`kreyu_data_table.registry`, `kreyu_data_table.column.registry` and so on):
+  - Argument 0 is a service locator of the tagged types, keyed by the definition's class. `RegisterTypesPass::findDefinitionClass()` follows `ChildDefinition` parents.
+  - Argument 1 holds the tagged extensions, sorted by tag `priority` and grouped by their class's static `getExtendedTypes()` in `TypeExtensionUtil::groupByExtendedType()`. Each group is a lazy `IteratorArgument`.
+- With `kernel.debug`, `src/Resources/config/debug.php` decorates every `Resolved*TypeFactory` with a profiler proxy from `src/DataCollector/Proxy/`.
 
-## References
-| Topic | Location | Anchor |
-|-------|----------|--------|
-| Overview & subsystem map | [architecture-overview.md](architecture-overview.md) | §3 |
-| Core lifecycle that consumes resolved types | [core-data-table.md](core-data-table.md) | §1 |
-| DI tags & autoconfiguration | [infrastructure.md](infrastructure.md) | §DI |
-| Resolved data-table type | `src/Type/ResolvedDataTableType.php` | `:18-127` |
-| Registry | `src/DataTableRegistry.php` | `:60-138` |
+## Row generics
+
+Only the data-table side carries the row type `TData`:
+
+- `DataTableTypeInterface` and `AbstractDataTableType` declare `@template TData = mixed` and pass it to `DataTableBuilderInterface`, `DataTableInterface` and `DataTableView`.
+- `DataTableFactoryInterface` and `DataTableFactoryAwareTrait` take `class-string<DataTableTypeInterface<TData>>` and return a builder or table of `TData`. So `createDataTable(UserDataTableType::class)` gives `DataTableInterface<User>`.
+- Resolved types, registries and the column, filter, action and exporter types carry no `TData`.
+- Every new link gets a `Mago\confirm()` case in `tests/Types/`.
+
+## Gotchas
+
+| Don't | What happens |
+|---|---|
+| Instantiate a type with `new` and use it directly | Parents and extensions never run; only the registry applies them |
+| Extend a built-in type in PHP | Fatal error, since built-in types are `final`; use `getParent()` |
+| Read `FilterData` in a filter extension's `buildView()` | It isn't passed; only the type's own `buildView()` gets it |
+| Expect an exporter extension to change the export | `export()` runs only on the type and its parents |
+| Tag a type service whose class can't be resolved | `RegisterTypesPass` throws at container compile time |
+
+## Errors
+
+| Condition | Exception | Where |
+|---|---|---|
+| Unknown type class | `InvalidArgumentException` | `TypeRegistryTrait::getResolvedType()` |
+| Circular or self `getParent()` | `LogicException` with the chain | `TypeRegistryTrait::getResolvedType()` |
+| Type or extension doesn't implement the component's interface | `UnexpectedTypeException` | `TypeRegistryTrait::requireInstanceOf()` |
+| Invalid option | Same `OptionsResolver` exception, message prefixed with the type | `Resolved*Type::createBuilder()` |
+| No exporter type up to the root returns a file | `LogicException` | `ResolvedExporterType::export()` |
+| No proxy query factory supports the data | `UnexpectedTypeException` | `DataTableFactory::createProxyQuery()` |
+| Proxy query factory of the wrong class | `UnexpectedTypeException` | `DataTableRegistry::setProxyQueryFactories()` |
+| Setter called on a config from `get*Config()` | `BadMethodCallException` | `LockableBuilderTrait::ensureNotLocked()` |
+| Tagged type or extension service without a class | DI `InvalidArgumentException` | `RegisterTypesPass::getServiceClass()` |
+
+## Tests
+
+| Invariant | Test file |
+|---|---|
+| Registry resolves types, parents and extensions, rejects cycles and invalid types, builds types lazily, keeps extensions of decorated types | `tests/Unit/DataTableRegistryTest.php`, `tests/Unit/Column/ColumnRegistryTest.php`, `tests/Unit/Filter/FilterRegistryTest.php`, `tests/Unit/Action/ActionRegistryTest.php`, `tests/Unit/Exporter/ExporterRegistryTest.php` |
+| Factory returns populated builders, names them, and turns data into a proxy query | `tests/Unit/DataTableFactoryTest.php`, `tests/Unit/Column/ColumnFactoryTest.php`, `tests/Unit/Filter/FilterFactoryTest.php`, `tests/Unit/Action/ActionFactoryTest.php`, `tests/Unit/Exporter/ExporterFactoryTest.php` |
+| Configs from a builder reject setters | `tests/Unit/DataTableConfigBuilderTest.php`, `tests/Unit/Column/ColumnConfigBuilderTest.php`, `tests/Unit/Filter/FilterConfigBuilderTest.php` |
+| `fqcnToShortName()` naming | `tests/Unit/Util/StringUtilTest.php` |
+| `TData` reaches builders, queries, tables and events | `tests/Types/` |
+| Recursive and same-parent type fixtures | `tests/Fixtures/*/Type/Recursive*.php`, `tests/Fixtures/*/Type/*WithSameParentType.php` |
+
+<!-- UNVERIFIED: no test covers RegisterTypesPass (priority sorting, grouping by getExtendedTypes(), class-less services). -->
+
+## Related
+
+- [architecture-overview.md](architecture-overview.md)
+- [core-data-table.md](core-data-table.md)
+- [columns.md](columns.md)
+- [filters.md](filters.md)
+- [actions.md](actions.md)
+- [exporters.md](exporters.md)
+- [query-and-data-sources.md](query-and-data-sources.md)
+- [infrastructure.md](infrastructure.md)

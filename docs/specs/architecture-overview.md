@@ -1,106 +1,75 @@
-# DataTableBundle — Architecture Overview (Strategic)
+# Architecture overview
 
-**Document type:** Strategic
-**Source pinned to:** commit `2ace2d9` (2026-04-12), package version `0.17`
+Find where each part of the bundle lives and how a table goes from type class to rendered view.
 
-> These specs describe **how the bundle is built internally** (architecture, contracts, data flow,
-> extension points), reverse-engineered from the source with file+line citations. They are distinct
-> from the user-facing usage documentation under [`docs/src/`](../src/) (VitePress site), which
-> describes **how to use** the bundle. When the two disagree, the code at the pinned commit wins.
+These specs describe how the bundle is built. Usage docs live in [`docs/src/`](../src/). Where a spec and the code disagree, the code wins.
 
-## 1. What this bundle is
+## Form component mapping
 
-`kreyu/data-table-bundle` helps you build data tables in Symfony applications. Data tables are
-defined with a **type class** (exactly as Symfony forms are), then created, hydrated from a data
-source, sorted/filtered/paginated/personalized, rendered with Twig, and optionally exported.
+The bundle ports Symfony Form's architecture to tables. Data tables, columns, filters, actions and exporters all use the same type machinery, specified once in [type-system.md](type-system.md).
 
-**Implementation Implication:** every user-facing concept (data table, column, filter, action,
-exporter) is modeled with the *same* type-system machinery — define once as a type class, reuse
-everywhere. That shared machinery is specified once in [type-system.md](type-system.md) and not
-repeated per subsystem.
-
-## 2. Why the architecture looks the way it does
-
-The bundle is a deliberate port of the Symfony Form component's architecture to the table domain.
-
-| Form component | This bundle | Specified in |
-|----------------|-------------|--------------|
+| Form component | This bundle | Spec |
+|----------------|-------------|------|
 | `FormTypeInterface` / `AbstractType` | `DataTableTypeInterface` / `AbstractDataTableType` | [type-system.md](type-system.md) |
-| `ResolvedFormType` | `ResolvedDataTableType` (+ Column/Filter/Action/Exporter variants) | [type-system.md](type-system.md) |
+| `ResolvedFormType` | `ResolvedDataTableType`, plus `ResolvedColumnType`, `ResolvedFilterType`, `ResolvedActionType`, `ResolvedExporterType` | [type-system.md](type-system.md) |
+| `FormTypeExtensionInterface` | `DataTableTypeExtensionInterface`, plus one per component | [type-system.md](type-system.md) |
+| `FormRegistry` / `FormFactory` | `DataTableRegistry` / `DataTableFactory` | [type-system.md](type-system.md) |
 | `FormBuilder` → `Form` | `DataTableBuilder` → `DataTable` | [core-data-table.md](core-data-table.md) |
 | `FormView` | `DataTableView` | [core-data-table.md](core-data-table.md) |
-| `FormRegistry` / `FormFactory` | `DataTableRegistry` / `DataTableFactory` | [type-system.md](type-system.md) |
 
-**Implementation Implication:** mutable **builder** phase → immutable **config** → runtime
-**instance** → **view** is the spine of every subsystem. Builders lock themselves once read; types
-resolve through a registry with circular-reference detection; extensions decorate types.
+Every subsystem follows the same spine: mutable builder → locked config → runtime object → view.
 
-As of `0.17`, all built-in type classes are `final`; behavior is shared through `getParent()`
-composition, **not** PHP inheritance (CHANGELOG.md, version 0.17).
+**Share behavior through `getParent()`, never PHP inheritance.** Every built-in type is `final`.
 
-## 3. Subsystem map
+## Subsystem map
 
-| Subsystem | Responsibility | Spec |
-|-----------|----------------|------|
-| Type system | Shared type/resolved-type/extension/registry/factory/builder pattern | [type-system.md](type-system.md) |
+| Subsystem | What it owns | Spec |
+|-----------|--------------|------|
+| Type system | Types, resolved types, extensions, registries, factories, builders | [type-system.md](type-system.md) |
 | Core data table | `DataTable` runtime, lifecycle, request handling, views, events | [core-data-table.md](core-data-table.md) |
-| Columns | Header/value cell definitions, value resolution, formatting | [columns.md](columns.md) |
-| Filters | Filter types, operators, filter forms, query application via handlers | [filters.md](filters.md) |
-| Actions | Global / batch / row actions, confirmation modals, contexts | [actions.md](actions.md) |
-| Exporters | Export pipeline, `ExportFile`, strategy | [exporters.md](exporters.md) |
-| Query & data sources | `ProxyQuery` abstraction, `ResultSet`, pagination, sorting | [query-and-data-sources.md](query-and-data-sources.md) |
-| Persistence | Per-subject state storage (sorting/pagination/filtration/personalization) | [persistence.md](persistence.md) |
-| Personalization | Column order/visibility model and form | [personalization.md](personalization.md) |
-| Bridges | Doctrine ORM, OpenSpout, PhpSpreadsheet integrations | [bridges.md](bridges.md) |
-| Infrastructure | DI/config, Twig & theming, profiler, maker, events, exceptions | [infrastructure.md](infrastructure.md) |
+| Columns | Header and value cells, value resolution, formatting | [columns.md](columns.md) |
+| Filters | Filter types, operators, filtration form, query handlers | [filters.md](filters.md) |
+| Actions | Global, batch and row actions, confirmation modals | [actions.md](actions.md) |
+| Exporters | Export pipeline, `ExportFile`, `ExportStrategy` | [exporters.md](exporters.md) |
+| Query and data sources | `ProxyQueryInterface`, `ResultSetInterface`, sorting, offset pagination | [query-and-data-sources.md](query-and-data-sources.md) |
+| Keyset pagination | `keyset` option, signed cursor links, Doctrine cursor paginator | [pagination-keyset.md](pagination-keyset.md) |
+| Persistence | Per-subject storage of sorting, pagination, filtration and personalization | [persistence.md](persistence.md) |
+| Personalization | Column order and visibility, personalization form | [personalization.md](personalization.md) |
+| Bridges | Doctrine ORM, OpenSpout and PhpSpreadsheet integrations | [bridges.md](bridges.md) |
+| Infrastructure | DI config, Twig and themes, profiler, maker, events, exceptions | [infrastructure.md](infrastructure.md) |
 
-## 4. End-to-end request lifecycle (the spine)
+## Request lifecycle
 
+```mermaid
+flowchart TD
+    controller["Controller: DataTableFactoryAwareTrait::createDataTable(type, query, options)"]
+    controller --> resolve["DataTableFactory::createNamedBuilder(): registry resolves the type with its parents and extensions"]
+    resolve --> builder["ResolvedDataTableType::createBuilder(): OptionsResolver runs"]
+    builder --> proxy["Query wrapped in a ProxyQuery by the first ProxyQueryFactory whose supports() accepts it"]
+    proxy --> build["type buildDataTable(): columns, filters, actions and exporters added"]
+    build --> assemble["DataTableBuilder::getDataTable(): auto-added components, everything resolved, DataTable built"]
+    assemble --> handle["DataTable::handleRequest(): HttpFoundationRequestHandler"]
+    handle --> exporting{"DataTable::isExporting()"}
+    exporting -- yes --> export["DataTable::export() returns ExportFile"]
+    exporting -- no --> view["DataTable::createView(): initialize() runs, view built, Twig theme renders it"]
 ```
-Controller
-  └─ DataTableFactoryAwareTrait::createDataTable(TypeClass, data)
-       └─ DataTableFactory::create → createNamedBuilder
-            ├─ data wrapped into a ProxyQuery (first ProxyQueryFactory that supports() it)
-            ├─ registry resolves the type (parents + extensions)
-            ├─ ResolvedDataTableType::createBuilder (OptionsResolver runs)
-            └─ type->buildDataTable(builder, options)   ← columns/filters/actions/exporters added
-       └─ builder->getDataTable()                       ← auto-columns added, components resolved, DataTable built
-  └─ dataTable->handleRequest(request)
-       └─ filter → sort → personalize → paginate → export → turbo   (HttpFoundationRequestHandler)
-  └─ if dataTable->isExporting(): return file(dataTable->export())
-  └─ else: render(view = dataTable->createView())       ← initialize() runs, view built, Twig themes render
-```
 
-Source: `src/DataTableFactory.php:17-52`, `src/DataTableBuilder.php:718-779`,
-`src/Request/HttpFoundationRequestHandler.php:25-41`, `src/DataTable.php:130-157`.
-Full detail in [core-data-table.md](core-data-table.md).
+- **Query.** `DataTableFactory::createNamedBuilder()` uses `ResolvedDataTableType::createDefaultQuery()` when no data is passed. Data that no factory supports throws `UnexpectedTypeException`.
+- **Auto-added components.** `DataTableBuilder::getDataTable()` adds the batch checkbox column, the actions column, the search filter and a header filter for each column with a `filter` option.
+- **Request order.** `HttpFoundationRequestHandler::handleRequest()` runs filter → sort → personalize → column visibility group → paginate → export → Turbo frame.
+- **Cursor.** `HttpFoundationRequestHandler::getSignedCursor()` reads the cursor parameter only from a URL that `UriSigner` accepts. `PaginationUrlGenerator` signs those links.
+- **Initialization.** `DataTable::initialize()` fills each state the request didn't set from persistence, else from the configured defaults.
+- **Keyset.** `DataTable::paginate()` copies the `keyset` option onto `PaginationData`. `DoctrineOrmProxyQuery::getResult()` then pages by cursor, and falls back to offset for page jumps without a cursor or queries keyset can't handle.
+- **Pagination object.** `DataTable::getPagination()` builds it lazily from the result set's counts and cursors. Under `keyset_without_count`, the total count is skipped.
 
-## 5. Cross-cutting invariants (true in every subsystem)
+Details: [core-data-table.md](core-data-table.md), [pagination-keyset.md](pagination-keyset.md).
 
-1. **Builder locking.** Every `*ConfigBuilder` throws `BadMethodCallException` once turned into a
-   config object; mutation after lock is a bug the code refuses to commit.
-2. **Circular-type detection.** Every registry throws `LogicException` when a type's `getParent()`
-   chain forms a cycle, reporting the full path.
-3. **Deferred resolution.** Builders store columns/filters/actions/exporters as
-   `[type, options]` pairs and resolve them only at assembly time.
-4. **Immutable views.** `HeaderRowView` / `ValueRowView` reject `offsetSet`/`offsetUnset`.
-5. **Feature gating.** Pagination, sorting, filtration, personalization, exporting each guard their
-   public methods with `RuntimeException` when the feature is disabled.
+## Invariants
 
-## 6. References
+These hold in every subsystem. Break one and the code throws.
 
-### Implementation detail lives in the linked specs
-| Topic | Location |
-|-------|----------|
-| Shared type machinery, anti-patterns, error matrix | [type-system.md](type-system.md) |
-| Lifecycle, events, request handling, parameter naming | [core-data-table.md](core-data-table.md) |
-| Each component subsystem | columns / filters / actions / exporters / query-and-data-sources / persistence / personalization `.md` |
-| DI config tree, Twig functions, themes, profiler, maker | [infrastructure.md](infrastructure.md) |
-| User-facing usage & reference | [`docs/src/`](../src/) (VitePress) |
-
-### Open Questions
-| Question | Why it matters | Blocks |
-|----------|----------------|--------|
-| None blocking. The specs are descriptive of existing code at the pinned commit. | — | — |
-
-*Strategic overview only. Implementation specs live in the linked documents.*
+- **Configs are locked.** Each `*ConfigBuilder::get*Config()` returns a locked clone; calling a builder method on it throws `BadMethodCallException` from `LockableBuilderTrait::ensureNotLocked()`.
+- **Type cycles fail.** Every registry resolves types through `TypeRegistryTrait`. A `getParent()` cycle throws `LogicException` listing the whole chain.
+- **Components resolve late.** `DataTableBuilder` stores columns, filters, actions and exporters as `[type, options]` pairs and resolves them in `getDataTable()`.
+- **Row views can't be set by offset.** `HeaderRowView::offsetSet()` and `ValueRowView::offsetSet()` throw. `offsetUnset()` removes the cell, as in `FormView`.
+- **Disabled features are skipped, or throw on direct use.** `DataTable::sort()`, `paginate()`, `filter()` and `personalize()` return without effect when their feature is off. `getPagination()`, `export()` and the `create*FormBuilder()` methods throw `RuntimeException`.

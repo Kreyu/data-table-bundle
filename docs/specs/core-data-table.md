@@ -1,154 +1,298 @@
-# Core Data Table (Implementation)
+# Core data table
 
-**Document type:** Implementation
-**Source pinned to:** commit `2ace2d9`, version `0.17`
+`DataTable` is the runtime that applies sorting, filtering, pagination and personalization to a query and turns it into a `DataTableView`; this page covers it with its builder, config, factory, request handling, views, events and controller helpers.
 
-Specifies the runtime spine: `DataTable`, its builder/config, factory, registry, views, request
-handling, lifecycle events, and parameter naming. The shared type machinery is in
-[type-system.md](type-system.md) and not repeated here.
+It maps onto Symfony Form: `DataTableBuilder` → `DataTable` is `FormBuilder` → `Form`, `DataTableView` is `FormView`.
+Shared type machinery (registry, resolved types, extensions) is in [type-system.md](type-system.md).
 
-## 1. Lifecycle
+## Lifecycle
 
-| Stage | Entry | What happens | Source |
-|-------|-------|--------------|--------|
-| Create | `DataTableFactory::create` | wrap data into `ProxyQuery`, resolve type, create builder, `buildDataTable()` | `src/DataTableFactory.php:17-52` |
-| Assemble | `DataTableBuilder::getDataTable` | auto-add batch checkbox / actions column / search filter; resolve all components; build `DataTable` with a clone of the query | `src/DataTableBuilder.php:718-779` |
-| Initialize | `DataTable::initialize` | apply persisted/default pagination → sorting → filtration → personalization (all with `persistence:false`); fire `PRE/POST_INITIALIZE` | `src/DataTable.php:130-157` |
-| Handle request | `DataTable::handleRequest` | delegate to the configured `RequestHandlerInterface` | `src/DataTable.php:830-837` |
-| Build view | `DataTable::createView` | initialize if needed, `type->buildView()` | `src/DataTable.php:839-852` |
-| Export | `DataTable::export` | clone table, optionally re-paginate to all, pick exporter, write file | `src/DataTable.php:623-655` |
-
-`getDataTable()` requires a query — it throws `BadMethodCallException` if none was set
-(`src/DataTableBuilder.php:725`). `__clone()` deep-clones config and query
-(`src/DataTable.php:124-128`); `originalQuery` keeps the unfiltered query
-(`src/DataTable.php:121`) so filtering can reset to it.
-
-## 2. Public contract (`DataTableInterface`, `src/DataTableInterface.php:30-222`)
-
-- **Components:** `getColumns` (priority-sorted), `getVisibleColumns`, `getHiddenColumns`,
-  `getExportableColumns`, plus `get/has/add/removeColumn|Filter|Action|BatchAction|RowAction|Exporter`.
-  `getX(name)` on a missing component throws `OutOfBoundsException`.
-- **Operations:** `sort(SortingData)`, `filter(FiltrationData)`, `paginate(PaginationData)`,
-  `personalize(PersonalizationData)`, `export(?ExportData): ExportFile`.
-- **State:** `get/set{Sorting|Pagination|Filtration|Personalization|Export}Data`.
-- **Data:** `getItems(): iterable`, `getPagination(): PaginationInterface`.
-- **Forms:** `create{Filtration|Personalization|Export}FormBuilder(?DataTableView)`.
-- **Render:** `isExporting`, `hasActiveFilters`, `handleRequest`, `createView`, `createExportView`,
-  `setTurboFrameId`, `isRequestFromTurboFrame`.
-
-`DataTableBuilderInterface` (`src/DataTableBuilderInterface.php:19-199`) extends the config builder
-and adds deferred `create*/add*/remove*` for each component, the auto-add toggles, search-handler
-config, and `get/setQuery` + `getDataTable`. Reserved names/priorities:
-
-| Constant | Value | Source |
-|----------|-------|--------|
-| `BATCH_CHECKBOX_COLUMN_NAME` | `__batch` | `src/DataTableBuilderInterface.php:21` |
-| `BATCH_CHECKBOX_COLUMN_PRIORITY` | `1000` | `:23` |
-| `ACTIONS_COLUMN_NAME` | `__actions` | `:25` |
-| `SEARCH_FILTER_NAME` | `__search` | `:32` |
-
-## 3. Request handling
-
-`HttpFoundationRequestHandler::handle` (`src/Request/HttpFoundationRequestHandler.php:25-41`) requires
-a Symfony `Request` (else `UnexpectedTypeException`) and processes, **in this fixed order**:
-
-```
-filter → sort → personalize → paginate → export → turbo
+```mermaid
+flowchart TD
+    factory[DataTableFactory::createNamedBuilder] --> build[type->buildDataTable]
+    build --> get[DataTableBuilder::getDataTable]
+    get --> handle[DataTable::handleRequest]
+    handle --> view[DataTable::createView]
+    view --> init[DataTable::initialize]
+    init --> buildView[DataTableType::buildView]
+    handle -.->|isExporting| export[DataTable::export]
 ```
 
-- **filter / personalize / export** build their form, read the parameter from query **then**
-  POST (`getRequestParameter`, `:134-145`), submit, and on valid submission call the matching data
-  table operation (`:43-58`, `:100-115`, `:117-132`).
-- **sort** reads the nested `[sort_<name>]` array via PropertyAccessor and applies
-  `SortingData::fromArray` (`:60-75`).
-- **paginate** reads page & per-page; per-page falls back to the default or
-  `PaginationInterface::DEFAULT_PER_PAGE`; **if no page param is present, pagination is skipped**
-  (`:77-98`).
-- **turbo** sets the frame id from the `Turbo-Frame` header (`:152-155`).
+| Stage | Entry | What happens |
+|-------|-------|--------------|
+| Create | `DataTableFactory::createNamedBuilder()` | Resolves the type, creates the builder, wraps the data in a proxy query, then runs `buildDataTable()` down the type chain. |
+| Assemble | `DataTableBuilder::getDataTable()` | Builds `DataTable` with a clone of the query and a locked config, auto-adds components, then resolves every deferred column, filter, action and exporter. |
+| Handle request | `DataTable::handleRequest()` | Passes the request to the config's `RequestHandlerInterface`. |
+| Initialize | `DataTable::initialize()` | Applies initial pagination, sorting, filtration and personalization, each without writing persistence. Runs once. |
+| Build view | `DataTable::createView()` | Initializes if needed, then calls the type's `createView()` and `buildView()`. |
+| Export | `DataTable::export()` | Exports a clone of the table; see [exporters.md](exporters.md). |
 
-### Parameter naming
-Parameter names are `"{prefix}_{tableName}"` (`getParameterName`,
-`src/DataTableConfigBuilder.php:870-873`). Prefixes (`src/DataTableConfigInterface.php:25-30`):
-`page`, `limit` (per-page), `sort`, `filter`, `personalization`, `export`. For a table named
-`product`, pagination uses `?page_product=2&limit_product=50`.
+`DataTableFactory::createBuilder()` names the table after the type's `getName()`.
+`DataTableFactory::createProxyQuery()` passes a `ProxyQueryInterface` through, else asks each registered proxy query factory `supports()`; see [query-and-data-sources.md](query-and-data-sources.md).
+Null data falls back to the type's `createDefaultQuery()`; if that is null too, the builder has no query and `getDataTable()` throws.
 
-## 4. Views
+## Builder and config
 
-| View | Role | Source |
-|------|------|--------|
-| `DataTableView` | top-level vars + header row, non-personalized header row, lazy value rows, pagination, filters, actions | `src/DataTableView.php:11-35` |
-| `HeaderRowView` | column header cells; `ArrayAccess`/`Countable`; rejects writes | `src/HeaderRowView.php:9-54` |
-| `ValueRowView` | per-row value cells; carries `index`, original `data`, optional `origin` (export) | `src/ValueRowView.php:9-58` |
-| `RowIterator` | wraps a generator; re-creates it on `rewind()` so rows iterate repeatedly | `src/RowIterator.php:7-48` |
+`DataTableBuilderInterface` extends `DataTableConfigBuilderInterface` and adds `create*`, `add*`, `get*`, `has*` and `remove*` for columns, filters, actions, batch actions, row actions and exporters.
+`add*()` with a name stores type and options; the component is built only when `get*()` or `getDataTable()` asks for it.
 
-`DataTableType::buildView` (`src/Type/DataTableType.php:80-141`) populates feature flags, parameter
-names, current state (active filters, pagination/sorting data, per-page choices) and builds the
-header row, lazy value rows (via `RowIterator`), pagination view, filter views, action & batch-action
-views, and the filtration/personalization/export form views (each only when its feature is enabled).
-`buildExportView` (`:144-152`) uses exportable columns only.
+`DataTableBuilder::getDataTable()` in `src/DataTableBuilder.php` assembles in this order:
 
-## 5. Events
+1. Calls `getDataTableConfig()`, which validates parameter names and returns a locked clone of the config.
+2. Prepends the `__batch` checkbox column (priority `1000`) when batch actions exist, auto-adding is on and no `__batch` column is defined.
+3. Appends the `__actions` column when row actions exist, auto-adding is on and no `__actions` column is defined. It keeps the default priority `0`.
+4. Adds the `__search` filter with the search handler when a handler is set, auto-adding is on and no `__search` filter is defined.
+5. Adds columns, then filters, then one header filter per column with a `filter` option (named after the column, `query_path` taken from a string `property_path`), then actions, batch actions, row actions and exporters.
 
-Events fire around each operation (`src/Event/DataTableEvents.php`); each carries the data table and
-the operation's mutable payload, so listeners can rewrite it before it's applied.
+| Constant on `DataTableBuilderInterface` | Value |
+|-----------------------------------------|-------|
+| `BATCH_CHECKBOX_COLUMN_NAME` | `__batch` |
+| `BATCH_CHECKBOX_COLUMN_PRIORITY` | `1000` |
+| `ACTIONS_COLUMN_NAME` | `__actions` |
+| `SEARCH_FILTER_NAME` | `__search` |
 
-| Event pair | Operation | Payload event |
-|------------|-----------|---------------|
-| `PRE/POST_INITIALIZE` | `initialize()` | `DataTableEvent` |
-| `PRE/POST_PAGINATE` | `paginate()` | `DataTablePaginationEvent` |
-| `PRE/POST_SORT` | `sort()` | `DataTableSortingEvent` |
-| `PRE/POST_FILTER` | `filter()` | `DataTableFiltrationEvent` |
-| `PRE/POST_PERSONALIZE` | `personalize()` | `DataTablePersonalizationEvent` |
-| `PRE_EXPORT` (no POST) | `export()` | `DataTableExportEvent` |
+`ACTIONS_COLUMN_PRIORITY` (`-1`) is deprecated and unused.
 
-`sort()` and `filter()` reset pagination to page 1; `filter()` first restores `originalQuery` so
-filters never stack across requests (`src/DataTable.php:535-597`).
+`DataTableType::buildDataTable()` in `src/Type/DataTableType.php` copies each non-null table option to its config setter.
+`DataTableConfigInterface` exposes:
 
-## 6. Controller helpers
-- `DataTableFactoryAwareTrait` (`src/DataTableFactoryAwareTrait.php`): `createDataTable`,
-  `createNamedDataTable`, `createDataTableBuilder`, `createNamedDataTableBuilder`; injects the
-  factory via `#[Required]` and throws `LogicException` if absent (`:28`).
-- `DataTableTurboResponseTrait`: `createDataTableTurboResponse` for Turbo Stream responses.
+- Identity: `getName()`, `getType()`, `getOptions()`, `getOption()`, `getThemes()`, `getFormThemes()`, attributes for the table, header row and value rows.
+- Factories: column, filter, action, exporter, plus the filtration, personalization and export form factories and `getPaginationFactory()`.
+- Feature flags with persistence adapter, subject provider and default data for pagination, sorting, filtration and personalization; `isSortingClearable()`; exporting flag and default export data.
+- `getColumnVisibilityGroups()`: group name → label.
+- `getKeyset()` (false, true or a list of property paths) and `isKeysetWithoutCount()`; see [pagination-keyset.md](pagination-keyset.md).
+- `getGroupBy()`: null, a property path or a callable.
+- `getRequestHandler()`, `getLabelStrategy()`, `isAsync()`, `getAsyncLoading()`.
+- One `get*ParameterName()` per request parameter.
 
-## Assumptions
-| Assumption | If wrong, then… |
-|------------|-----------------|
-| `HttpFoundationRequestHandler` is the only request handler shipped. Verified at pinned commit. | If you add a second handler, document its ordering too. |
+`getLabelStrategy()` falls back to `SentenceLabelStrategy`. `ColumnType`, `FilterType` and `ActionType` ask it for the default label with a `LabelContext` case.
+`getEventDispatcher()` wraps the dispatcher in `ImmutableEventDispatcher`; register listeners through the builder's `addEventListener()` and `addEventSubscriber()`.
+`getDataTableConfig()` returns a locked clone; setters on it throw through `LockableBuilderTrait::ensureNotLocked()`.
 
-## Anti-Patterns (DO NOT)
-| Don't | Do instead | Why |
-|-------|-----------|-----|
-| Call `getDataTable()` without setting a query | Pass data to the factory or `setQuery()` | Throws `BadMethodCallException` (`src/DataTableBuilder.php:725`) |
-| Call `getPagination()` / feature methods when the feature is disabled | Check `isXEnabled()` or enable it | Each throws `RuntimeException` (`src/DataTable.php:664-666`, `762-798`) |
-| Mutate `HeaderRowView`/`ValueRowView` via `[]=` | Treat views as read-only | `offsetSet`/`offsetUnset` throw `BadMethodCallException` (`src/HeaderRowView.php:40-48`) |
-| Re-apply filters onto an already-filtered query | Let `filter()` reset to `originalQuery` | Prevents filter stacking (`src/DataTable.php:570`) |
-| Re-write persisted state during init | Pass `persistence:false` when applying initial data | `initialize()` does exactly this (`src/DataTable.php:138-152`) |
+## Public contract
 
-## Error Handling Matrix
-| Condition | Detection | Response | Exception | Source |
-|-----------|-----------|----------|-----------|--------|
-| Missing component by name | existence check | abort | `OutOfBoundsException` | `src/DataTable.php:270`+ |
-| Request not a `Request` | `instanceof` | abort | `UnexpectedTypeException` | `src/Request/HttpFoundationRequestHandler.php:32` |
-| No request handler configured | null check | abort | `RuntimeException` | `src/DataTable.php:833` |
-| Feature disabled but used | feature flag | abort | `RuntimeException` | `src/DataTable.php:664-798` |
-| Persistence enabled w/o adapter/provider | null check | abort | `RuntimeException` | `src/DataTable.php:1007,1027` |
-| Page out of range | `CurrentPageOutOfRangeException` caught | reset to page 1, recompute | (handled) | `src/DataTable.php:687-695` |
-| Factory not injected into controller trait | null check | abort | `LogicException` | `src/DataTableFactoryAwareTrait.php:28` |
+`DataTableInterface` in `src/DataTableInterface.php`, generic over `TData`:
 
-## Invariants & Existing Tests
-| Invariant | Test |
-|-----------|------|
-| Lifecycle, operations, view building, feature gating | `tests/Unit/DataTableTest.php` |
-| Builder assembly & auto-add behavior | `tests/Unit/DataTableBuilderTest.php` |
-| Config builder locking & parameter names | `tests/Unit/DataTableConfigBuilderTest.php` |
-| Factory creation & proxy-query selection | `tests/Unit/DataTableFactoryTest.php` |
-| Controller trait wiring | `tests/Unit/DataTableFactoryAwareTraitTest.php` |
+- Components: `getColumns()` sorted by priority (personalized priority when personalization is on), `getVisibleColumns()`, `getHiddenColumns()`, `getExportableColumns()`, and `get/has/add/remove` for columns, filters, actions, batch actions, row actions and exporters.
+- Operations: `sort()`, `filter()`, `paginate()`, `personalize()`, `export(?ExportData): ExportFile`.
+- State: get/set for sorting, pagination, filtration, personalization and export data; `get/setFiltrationForm()`; `get/setColumnVisibilityGroup()`.
+- Data: `getItems()` and `getPagination()`.
+- Forms: `createFiltrationFormBuilder()`, `createPersonalizationFormBuilder(?DataTableView)`, `createExportFormBuilder(?DataTableView)`.
+- Rendering: `initialize()`, `handleRequest()`, `createView()`, `createExportView()`, `isExporting()`, `hasActiveFilters()`.
+- Turbo and async: `setTurboFrameId()`, `getTurboFrameId()`, `isRequestFromTurboFrame()`, `isDeferred()`.
 
-## References
-| Topic | Location | Anchor |
-|-------|----------|--------|
-| Shared type machinery | [type-system.md](type-system.md) | §3 |
-| Query/proxy & pagination/sorting detail | [query-and-data-sources.md](query-and-data-sources.md) | §1 |
-| Persistence read/write timing | [persistence.md](persistence.md) | §4 |
-| Twig rendering of the view | [infrastructure.md](infrastructure.md) | §Theming |
-| Request handler | `src/Request/HttpFoundationRequestHandler.php` | `:25-156` |
+`DataTable` adds a `bool $persistence = true` argument to `sort()`, `filter()`, `paginate()` and `personalize()`.
+
+## Operations
+
+Each operation in `src/DataTable.php` returns early when its feature is off, dispatches a PRE event whose payload listeners can replace, applies the payload, writes persistence when `$persistence` is true and persistence is on, then dispatches the POST event.
+
+- `paginate()` sets keyset and without-count flags on the data, then paginates both the query and the unfiltered `originalQuery`. Persisted pagination data has its cursor removed.
+- `sort()` drops sorting columns the table lacks, fixes property paths, then sorts both queries. A string `group_by` prepends a `__group_by` sorting column ascending, or in the direction of a sorting column with the same path (`DataTable::createQuerySortingData()`).
+- `filter()` clears the stored filtration form, restores `query` from `originalQuery`, then applies each filter that has a value. Filters never stack across calls.
+- `personalize()` adds missing columns and drops unknown ones from the data.
+- `sort()`, `filter()` and `paginate()` drop the cached result set and pagination; the page number stays.
+
+`initialize()` picks each initial value in this order: persisted data, then the config default, then a fallback.
+
+| Feature | Fallback |
+|---------|----------|
+| Pagination | `new PaginationData()` |
+| Sorting | Empty `SortingData` when `group_by` is a property path, else none |
+| Filtration | `FiltrationData::fromDataTable()`, with missing filters appended |
+| Personalization | `PersonalizationData::fromDataTable()` |
+
+Persistence is skipped when the subject provider throws `PersistenceSubjectNotFoundException`; see [persistence.md](persistence.md).
+
+`getItems()` runs the query once, caches the result set until the next operation, and returns a `RewindableGeneratorIterator` over its batches; `PRE_BATCH` and `POST_BATCH` fire around each batch.
+`getPagination()` builds pagination through the configured factory, or `PaginationFactory`. When the page is out of range (`CurrentPageOutOfRangeException`), it resets to page 1 without persistence and builds again.
+
+Column visibility: personalization (when on and the column is personalizable) overrides the column's `visible` option.
+Columns that list `column_visibility_groups` show only while the current group is one of them. The current group defaults to the first defined group.
+
+## Async loading
+
+With `async` on, `isDeferred()` is true until the request's `Turbo-Frame` header equals `getTurboFrameId()`, which is `kreyu_data_table_<name>`.
+
+- Deferred view: `valueRows` is empty, `pagination` is null, form views are skipped and the query never runs.
+- `base.html.twig` renders a `<turbo-frame>` with `src` set to the current URI and `loading` set to `async_loading` (`lazy` or `eager`), plus the `async_placeholder` block.
+- The frame's own request carries the header, so `handleRequest()` sets the frame id and the table renders in full.
+
+## Request handling
+
+`HttpFoundationRequestHandler::handle()` in `src/Request/HttpFoundationRequestHandler.php` is the only shipped handler and the default `request_handler`.
+Null request → no-op. Anything other than a `Request` → `UnexpectedTypeException`.
+
+`handleRequest()` runs these steps in order:
+
+| Step | Reads | Does |
+|------|-------|------|
+| `filter()` | Filtration form | Valid → `DataTable::filter()`. Missing or invalid → stores the form with `setFiltrationForm()` so its errors render. |
+| `sort()` | Sort parameter, array | Non-empty array → `sort(SortingData::fromArray())`. |
+| `personalize()` | Personalization form | Valid → `DataTable::personalize()`. |
+| `selectColumnVisibilityGroup()` | Column visibility group parameter | Defined group → `setColumnVisibilityGroup()`. Unknown values are ignored. |
+| `paginate()` | Page, per-page and cursor parameters | Page present → `DataTable::paginate()`. |
+| `export()` | Export form | Valid → `setExportData()` only. |
+| `turbo()` | `Turbo-Frame` header | Present → `setTurboFrameId()`. |
+
+- Filter, sort, personalize, paginate and export return early when their feature is off. Column visibility group and Turbo always run.
+- Form steps read the parameter from the query string when present, else from the request body. `null`, `[]`, `''` and `'0'` count as not submitted.
+- Sort, page, per-page, cursor and group read the query string only.
+- Pagination is skipped when the page parameter is missing. Pages below 1 become 1.
+- Per-page falls back to the default per-page (or `PaginationInterface::DEFAULT_PER_PAGE`) when missing or not in a non-empty `per_page_choices`. Minimum is 1.
+- The cursor is read only when `UriSigner::checkRequest()` passes. The signer is `kreyu_data_table.pagination.uri_signer`, keyed on `%kernel.secret%`.
+
+Other classes in `src/Request/`:
+
+- `UrlQueryParametersResolver::resolve()` merges the current query string (minus signature and cursor parameters) recursively with the view's `url_query_parameters`.
+- `AbstractUrlGenerator` is the base for `ColumnSortUrlGenerator` and `FilterClearUrlGenerator`. It generates URLs for the current `_route` with its `_route_params` and the resolved query.
+
+## Parameter naming
+
+`DataTableConfigBuilder::getParameterName()` returns `<prefix>_<table name>`, or the prefix alone when the name is empty.
+
+| Key in `parameter_names` | Default prefix | Constant on `DataTableConfigInterface` |
+|--------------------------|----------------|----------------------------------------|
+| `page` | `page` | `PAGE_PARAMETER` |
+| `per_page` | `limit` | `PER_PAGE_PARAMETER` |
+| `sort` | `sort` | `SORT_PARAMETER` |
+| `filtration` | `filter` | `FILTRATION_PARAMETER` |
+| `personalization` | `personalization` | `PERSONALIZATION_PARAMETER` |
+| `export` | `export` | `EXPORT_PARAMETER` |
+| `column_visibility_group` | `column_visibility_group` | `COLUMN_VISIBILITY_GROUP_PARAMETER` |
+| `cursor` | `cursor` | `CURSOR_PARAMETER` |
+
+For a table named `product`, pagination uses `?page_product=2&limit_product=50`.
+
+- The `parameter_names` table option overrides names per key, on top of bundle config `defaults.parameter_names`. `{name}` in a value becomes the table name.
+- `setParameterNames()` rejects unknown keys.
+- `getDataTableConfig()` rejects names that `FormConfigBuilder::isValidName()` refuses, and two keys resolving to the same name.
+
+## Views
+
+| View | File | Role |
+|------|------|------|
+| `DataTableView` | `src/DataTableView.php` | `vars`, `headerRow`, `nonPersonalizedHeaderRow`, `valueRows`, `pagination`, `filters`, `actions` |
+| `HeaderRowView` | `src/HeaderRowView.php` | Header cells keyed by column name; `ArrayAccess`, iterable, countable |
+| `ValueRowView` | `src/ValueRowView.php` | Row cells with `index`, `data` and `origin`; `vars.row_type` is `value`, `group_header` or `group_footer` |
+| `RowIterator` | `src/RowIterator.php` | Wraps a generator factory and recreates the generator on `rewind()`, so rows iterate more than once |
+
+`DataTableType::buildView()` sets:
+
+- Option vars: `title`, `title_translation_parameters`, `translation_domain`, `per_page_choices`.
+- Config vars: themes (with the base theme prepended), `form_themes`, `name`, async flags, feature flags, every `*_parameter_name`, `column_visibility_groups`.
+- State vars: `turbo_frame_id`, `async_deferred`, `exporters`, `column_visibility_group`, active filter flags and count, `filtration_data`, `sorting_data`, `has_batch_actions`.
+- Rows: the header row of visible columns, the header row of all columns, lazy value rows through `RowIterator`, the pagination view, filter, action and batch action views, `column_count`.
+- When not deferred: `filtration_form`, `personalization_form` and `export_form` for enabled features, and `url_query_parameters` (filter values and operators, page, per-page, sort, column visibility group).
+
+Filtration form view details:
+
+- Header filters move out of the panel into `header_fields` and onto their column's header view as `filter_form`.
+- Filter labels come from the filter views.
+- After an invalid submission the stored form is reused so its errors show; otherwise a fresh form gets the current filtration data.
+
+`group_by` inserts a `group_header` row before and a `group_footer` row after each run of rows with the same group value.
+Group rows have null `data` and carry `group_value`, `group_label`, `group_label_has_time` and `group_rows`. Dates compare by timestamp with microseconds.
+
+The `row_details` option adds a `row_details` var per row with an id, a URL or template path, and template vars.
+
+`buildExportView()` uses `getExportableColumns()` only; see [exporters.md](exporters.md).
+
+## Events
+
+`DataTableEvents` in `src/Event/DataTableEvents.php` names the events. Every payload extends `DataTableEvent`, which carries the table.
+`DataTable::dispatch()` skips events without listeners.
+
+| Events | Fired by | Payload | Listeners can |
+|--------|----------|---------|---------------|
+| `PRE_INITIALIZE`, `POST_INITIALIZE` | `initialize()` | `DataTableEvent` | Read the table |
+| `PRE_PAGINATE`, `POST_PAGINATE` | `paginate()` | `DataTablePaginationEvent` | `setPaginationData()` |
+| `PRE_SORT`, `POST_SORT` | `sort()` | `DataTableSortingEvent` | `setSortingData()` |
+| `PRE_FILTER`, `POST_FILTER` | `filter()` | `DataTableFiltrationEvent` | `setFiltrationData()` |
+| `PRE_PERSONALIZE`, `POST_PERSONALIZE` | `personalize()` | `DataTablePersonalizationEvent` | `setPersonalizationData()` |
+| `PRE_EXPORT` | `export()` | `DataTableExportEvent` | `setExportData()` |
+| `POST_EXPORT` | `export()` | `DataTablePostExportEvent` | `setExportFile()` |
+| `PRE_BATCH`, `POST_BATCH` | Iterating `getItems()` | `DataTableBatchEvent` | Read the batch with `getItems()` |
+
+Setters on POST events have no effect on the operation. Export events carry the export clone, not the original table.
+
+## Controller helpers
+
+- `DataTableFactoryAwareTrait` in `src/DataTableFactoryAwareTrait.php` gives `createDataTable()`, `createNamedDataTable()`, `createDataTableBuilder()` and `createNamedDataTableBuilder()`. The factory comes in through `#[Required] setDataTableFactory()`.
+- `DataTableTurboResponseTrait` in `src/DataTableTurboResponseTrait.php` gives `createDataTableTurboResponse()`, which renders `{{ data_table(view) }}` into a plain `Response` for a Turbo Frame request. Twig comes in through `#[Required] setTwig()`.
+
+## Gotchas
+
+| Don't | What happens |
+|-------|--------------|
+| Skip `handleRequest()` on an async table | The frame id is never set, so every request renders the deferred placeholder and the data never loads. |
+| Expect the handler to send the export file | `HttpFoundationRequestHandler::export()` only calls `setExportData()`. The controller checks `isExporting()` and calls `export()`. |
+| Expect `sort()` or `filter()` to go back to page 1 | The page number stays. Only an out-of-range page resets to 1, when `getPagination()` builds. |
+| Call `getPagination()` or a form builder with the feature off | It throws `RuntimeException`. Check `getConfig()->is*Enabled()` first. |
+| Combine a string `group_by` with sorting off | `sort()` returns early, so the `__group_by` sort never reaches the query. Rows must come grouped. |
+| Write cells with `$row['x'] = …` | `offsetSet()` throws `\BadMethodCallException`. `unset()` works and removes the cell. |
+| Put a cursor in an unsigned URL | The handler drops it and paginates by page number. |
+| Send a per-page value outside `per_page_choices` | The handler uses the default per-page instead. |
+| Pass `persistence: true` while applying initial data | It writes the defaults back to storage. `initialize()` passes false. |
+
+## Errors
+
+| Condition | Exception | Where |
+|-----------|-----------|-------|
+| No query on the builder | `BadMethodCallException` | `DataTableBuilder::getDataTable()` |
+| Config builder changed after it was locked | `BadMethodCallException` | `LockableBuilderTrait::ensureNotLocked()` |
+| Data no proxy query factory supports | `UnexpectedTypeException` | `DataTableFactory::createProxyQuery()` |
+| Unknown `parameter_names` key | `InvalidArgumentException` | `DataTableConfigBuilder::setParameterNames()` |
+| Invalid or duplicate resolved parameter name | `InvalidArgumentException` | `DataTableConfigBuilder::getDataTableConfig()` |
+| Column header filter uses a search filter type | `LogicException` | `DataTableBuilder::addColumnFilters()` |
+| Column header filter clashes with a filter of the same name | `LogicException` | `DataTableBuilder::addColumnFilters()` |
+| `row_details` sets both or neither of `template_path` and `url` | `InvalidOptionsException` | `DataTableType::normalizeRowDetails()` |
+| Missing component by name | `OutOfBoundsException` | `DataTable::getColumn()`, `getFilter()`, `getAction()`, `getBatchAction()`, `getRowAction()`, `getExporter()` |
+| Undefined column visibility group | `InvalidArgumentException` | `DataTable::setColumnVisibilityGroup()` |
+| No request handler configured | `RuntimeException` | `DataTable::handleRequest()` |
+| Request is not an HttpFoundation `Request` | `UnexpectedTypeException` | `HttpFoundationRequestHandler::handle()` |
+| Pagination off | `RuntimeException` | `DataTable::getPagination()` |
+| Filtration, personalization or exporting off | `RuntimeException` | `DataTable::create*FormBuilder()`, `DataTable::export()` |
+| No personalization or export form factory | `RuntimeException` | `DataTable::createPersonalizationFormBuilder()`, `createExportFormBuilder()` |
+| Result set without current page count, or without total count when counting | `RuntimeException` | `DataTable::createPagination()` |
+| Persistence on without adapter or subject provider | `RuntimeException` | `DataTable::getPersistenceAdapter()`, `getPersistenceSubject()` |
+| Persisted data of the wrong class | `RuntimeException` | `DataTable::assertPersistenceDataClass()` |
+| Page out of range | Handled: reset to page 1 | `DataTable::createPagination()` |
+| No current request or no `_route` | `LogicException` | `AbstractUrlGenerator` |
+| Controller trait without factory | `LogicException` | `DataTableFactoryAwareTrait` |
+| Turbo response trait without Twig | `LogicException` | `DataTableTurboResponseTrait::createDataTableTurboResponse()` |
+
+Export errors are listed in [exporters.md](exporters.md).
+
+## Tests
+
+| Invariant | Test file |
+|-----------|-----------|
+| Column order, visibility and exportability honour personalization and visibility groups | `tests/Unit/DataTableTest.php` |
+| Filtering after sorting replaces filters and keeps sorting | `tests/Unit/DataTableTest.php` |
+| Persistence is skipped without a subject | `tests/Unit/DataTableTest.php` |
+| Builder resolves deferred components and auto-adds batch, actions and search | `tests/Unit/DataTableBuilderTest.php` |
+| Config builder getters, immutable dispatcher, parameter name getters, locked config | `tests/Unit/DataTableConfigBuilderTest.php` |
+| Factory names builders and picks the proxy query | `tests/Unit/DataTableFactoryTest.php` |
+| Controller trait wiring and missing-factory error | `tests/Unit/DataTableFactoryAwareTraitTest.php` |
+| Malformed sort, per-page fallback, signed and edited cursor links | `tests/Unit/Request/HttpFoundationRequestHandlerTest.php` |
+| Async deferral, custom pagination factory, form themes, URL query parameters | `tests/Unit/Type/DataTableTypeTest.php` |
+| Group rows appear where the group value changes and don't change the page size | `tests/Unit/Type/DataTableTypeGroupByTest.php` |
+| Keyset without count and batch events | `tests/Unit/Bridge/Doctrine/Orm/DataTableKeysetWithoutCountTest.php` |
+| Rewindable item iterator | `tests/Unit/Util/RewindableGeneratorIteratorTest.php` |
+| Invalid filter value isn't applied and shows its error; header filters join the form | `tests/Integration/DataTableBundleIntegrationTest.php` |
+| `TData` flows through controller helpers, events and views | `tests/Types/ControllerFlow.php`, `tests/Types/EventFlow.php`, `tests/Types/RowTypeFlow.php` |
+
+## Related
+
+- [architecture-overview.md](architecture-overview.md)
+- [type-system.md](type-system.md)
+- [query-and-data-sources.md](query-and-data-sources.md)
+- [pagination-keyset.md](pagination-keyset.md)
+- [persistence.md](persistence.md)
+- [personalization.md](personalization.md)
+- [exporters.md](exporters.md)
+- [filters.md](filters.md)
+- [columns.md](columns.md)
+- [actions.md](actions.md)
+- [infrastructure.md](infrastructure.md)

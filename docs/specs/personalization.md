@@ -1,77 +1,91 @@
-# Personalization (Implementation)
+# Personalization
 
-**Document type:** Implementation
-**Source pinned to:** commit `2ace2d9`, version `0.17`
+Lets users reorder columns and show or hide them, with the state optionally stored per user.
+It's off by default: `personalization.enabled: false` in the bundle config.
 
-Personalization lets users reorder and show/hide columns; its state is persistable
-([persistence.md](persistence.md)). Disabled by default in config.
+## Model
 
-## 1. Model
+- `PersonalizationData` (`src/Personalization/PersonalizationData.php`) maps column name → `PersonalizationColumnData`.
+- `PersonalizationColumnData` (`src/Personalization/PersonalizationColumnData.php`) holds `name`, `priority` (int, default `0`) and `visible` (bool, default `true`).
+- `PersonalizationData::fromArray()` validates the shape with `OptionsResolver` and fills a missing `name` from the array key.
+- `PersonalizationData::fromDataTable()` builds the data from the table's personalizable columns, taking each column's `priority` and `visible` options.
+- `PersonalizationData::addColumn()` throws `InvalidArgumentException` for a column whose `personalizable` option is `false`.
+- `PersonalizationColumnData::getPriority()` still reads a dynamic `order` property into `priority`, so objects unserialized from older cache entries keep their order.
 
-`PersonalizationData` (`src/Personalization/PersonalizationData.php`): a map of column name →
-`PersonalizationColumnData`. `PersonalizationColumnData`
-(`src/Personalization/PersonalizationColumnData.php:14-19`): `name`, `priority` (int, default 0),
-`visible` (bool, default true). `fromArray` validates the schema and auto-fills `name` from the array
-key; legacy `order` keys map to `priority` through a BC layer (`:62-65`).
+## Initial state
 
-`PersonalizationData` keeps itself in sync with the table: `addMissingColumns` /
-`removeRedundantColumns` (called from `DataTable::personalize`, `src/DataTable.php:611-612`), and
-rejects adding a non-personalizable column (`InvalidArgumentException`,
-`PersonalizationData.php:98-100`).
+`DataTable::initialize()` calls `personalize($data, persistence: false)` with the first non-null of:
 
-Personalization state is one of the four `PersistenceContext::Personalization` cases and is
-optionally stored per user via `PersistenceAdapterInterface` — see [persistence.md](persistence.md).
+1. persisted data, when `personalization_persistence_enabled` is on (`DataTable::getInitialPersonalizationData()`)
+2. `DataTableConfigInterface::getDefaultPersonalizationData()`
+3. `PersonalizationData::fromDataTable()`
 
-## 2. Application to the view
+## Applying data
 
-`DataTable::getColumns` sorts by priority, using the personalization priority when personalization is
-enabled and the column is personalizable, else the column's default priority
-(`src/DataTable.php:174-194`). `getVisibleColumns` filters by the personalization `visible` flag the
-same way (`:196-207`); `getHiddenColumns` is the inverse; `getExportableColumns` also honors
-the `export` option (`:222-262`).
+`DataTable::personalize()` returns early when personalization is off. Otherwise it:
 
-## 3. Form
+1. dispatches `DataTableEvents::PRE_PERSONALIZE`; listeners can replace the data on `DataTablePersonalizationEvent`
+2. syncs the data with the table: `addMissingColumns()` adds new personalizable columns, `removeRedundantColumns()` drops unknown and non-personalizable ones
+3. writes it to persistence when `$persistence` is `true` and persistence is on
+4. stores it and dispatches `POST_PERSONALIZE`
 
-`PersonalizationDataType` (`src/Personalization/Form/Type/PersonalizationDataType.php`): a `columns`
-`CollectionType` of `PersonalizationColumnDataType` with `allow_add: true`. `finishView` copies each
-column's label/translation domain/parameters from the **non-personalized** header row, and requires
-the `data_table_view` option (else `LogicException`). `PersonalizationColumnDataType`: three
-`HiddenType` fields (`name`, `priority`, `visible`) — JavaScript submits them — with a
-`CallbackTransformer` converting `visible` between int (form) and bool (model).
+Column accessors in `src/DataTable.php` read the stored data only for personalizable columns, and only while personalization is on:
 
-Submission flow: `HttpFoundationRequestHandler::personalize` submits the form and calls
-`DataTable::personalize` on valid data (`src/Request/HttpFoundationRequestHandler.php:100-115`);
-`personalize()` fires `PRE/POST_PERSONALIZE` and persists when enabled (`src/DataTable.php:599-621`).
+| Method | Uses |
+|---|---|
+| `getColumns()` | Personalized priority, else the column's `priority` option; sorted descending |
+| `getVisibleColumns()` / `getHiddenColumns()` | Personalized `visible`, else the column's `visible` option, then the selected column visibility group (`isColumnVisible()`) |
+| `getExportableColumns()` | Same rules, but the column's `export` option can override `visible`, `personalizable` and `priority` (`getColumnExportOptions()`) |
 
-## Anti-Patterns (DO NOT)
-| Don't | Do instead | Why |
-|-------|-----------|-----|
-| Add a non-personalizable column to personalization data | Respect `isPersonalizable()` | Throws `InvalidArgumentException` (`PersonalizationData.php:98-100`) |
-| Build the personalization form without `data_table_view` | Pass the view | `finishView` needs labels; `LogicException` (`Form/Type/PersonalizationDataType.php:31`) |
-| Let personalization drift from current columns | Rely on add-missing/remove-redundant | Keeps state valid (`src/DataTable.php:611-612`) |
-| Assume personalization is on | It defaults **off** | Config default `enabled: false` ([infrastructure.md](infrastructure.md) §Config) |
+`DataTable::export()` resets the clone's data to `PersonalizationData::fromDataTable()` when `ExportData::$includePersonalization` is `false`.
 
-## Error Handling Matrix
-| Condition | Detection | Response | Exception | Source |
-|-----------|-----------|----------|-----------|--------|
-| Non-personalizable column added | guard | abort | `InvalidArgumentException` | `src/Personalization/PersonalizationData.php:98-100` |
-| Form built without `data_table_view` | option check | abort | `LogicException` | `src/Personalization/Form/Type/PersonalizationDataType.php:31` |
-| Personalization persistence misconfigured | null check | abort | `RuntimeException` | `src/DataTable.php:1007,1027` |
+## Form
 
-## Invariants & Existing Tests
-| Invariant | Test |
-|-----------|------|
-| Column ordering/visibility applied to columns | `tests/Unit/DataTableTest.php` (column accessors) |
-| Personalization persistence round-trip | `tests/Unit/Persistence/*` + `tests/Unit/DataTableTest.php` |
+- `HttpFoundationRequestHandler::personalize()` builds the form with `DataTable::createPersonalizationFormBuilder()`, submits it from the request and passes valid data to `DataTable::personalize()`.
+- The form is named after the `personalization` parameter (`DataTableConfigInterface::getPersonalizationParameterName()`).
+- `PersonalizationDataType` (`src/Personalization/Form/Type/PersonalizationDataType.php`) is a `columns` `CollectionType` of `PersonalizationColumnDataType` with `allow_add: true`.
+- A `PRE_SET_DATA` listener keys the collection by `FormUtil::getFormName()`, so dotted column names (`author.name`) become `author:name` form names.
+- `PersonalizationDataType::finishView()` copies each column's `label`, `translation_domain` and `translation_parameters` from `DataTableView::$nonPersonalizedHeaderRow`.
+- `PersonalizationColumnDataType` has three `HiddenType` fields: `name`, `priority`, `visible`. A `CallbackTransformer` turns `visible` into an int for the form and back into a bool.
+- The `personalization_form` block in `base.html.twig` renders the visible and hidden column lists. The Stimulus controller `assets/controllers/personalization.js` fills the hidden fields when the user drags columns.
 
-> No dedicated `tests/Unit/Personalization/*` directory exists at the pinned commit; personalization
-> behavior is exercised through `DataTable` and persistence tests. Recorded as an observation, not a
-> gap to pad with invented tests.
+## Persistence
 
-## References
-| Topic | Location | Anchor |
-|-------|----------|--------|
-| Persistence of personalization state | [persistence.md](persistence.md) | §1, §4 |
-| Column `personalizable`/`priority`/`visible` options | [columns.md](columns.md) | §4 |
-| Personalization form rendering | [infrastructure.md](infrastructure.md) | §Theming |
-| Personalization data | `src/Personalization/PersonalizationData.php` | — |
+Personalization is the `PersistenceContext::Personalization` context. The bundle registers a cache adapter for it, `kreyu_data_table.personalization.persistence.adapter.cache` with prefix `personalization` (`src/Resources/config/personalization.php`). See [persistence.md](persistence.md).
+
+## Gotchas
+
+| Don't | What happens |
+|---|---|
+| Add a non-personalizable column to `PersonalizationData` | `InvalidArgumentException` |
+| Build the personalization form view without `data_table_view` | `LogicException` in `PersonalizationDataType::finishView()` |
+| Expect `personalize()` to work with personalization off | It returns without dispatching events or storing data |
+| Expect a stored order or visibility to survive the column's `personalizable: false` | `removeRedundantColumns()` drops it on the next `personalize()` |
+
+## Errors
+
+| Condition | Exception | Where |
+|---|---|---|
+| Non-personalizable column added | `InvalidArgumentException` | `PersonalizationData::addColumn()` |
+| Form view built without `data_table_view` or its header row | `LogicException` | `PersonalizationDataType::finishView()` |
+| Form builder requested with personalization off | `RuntimeException` | `DataTable::createPersonalizationFormBuilder()` |
+| No form factory set | `BadMethodCallException` | `DataTableConfigBuilder::getPersonalizationFormFactory()` |
+| Persistence on without an adapter or subject provider | `RuntimeException` | `DataTable::getPersistenceAdapter()`, `DataTable::getPersistenceSubject()` |
+| Persisted value isn't a `PersonalizationData` | `RuntimeException` | `DataTable::assertPersistenceDataClass()` |
+
+## Tests
+
+| Invariant | Test file |
+|---|---|
+| Column order, visibility and export follow personalization, and ignore it when it's off | `tests/Unit/DataTableTest.php` |
+| Column visibility groups filter visible, hidden and exportable columns | `tests/Unit/DataTableTest.php` |
+| Config builder getters and setters | `tests/Unit/DataTableConfigBuilderTest.php` |
+
+`PersonalizationData` and the form types have no dedicated unit tests.
+
+## Related
+
+- [persistence.md](persistence.md)
+- [columns.md](columns.md)
+- [core-data-table.md](core-data-table.md)
+- [infrastructure.md](infrastructure.md)

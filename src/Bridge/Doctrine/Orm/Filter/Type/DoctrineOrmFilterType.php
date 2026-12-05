@@ -12,6 +12,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\AbstractFilterType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/doctrine-orm/doctrine-orm
+ */
 final class DoctrineOrmFilterType extends AbstractFilterType
 {
     public function __construct(

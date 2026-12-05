@@ -12,6 +12,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/filters
+ */
 interface FilterTypeExtensionInterface
 {
     /**

@@ -25,9 +25,6 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 
-/**
- * Products with a stock field in each row, rendered from the "stock_form" option, and a delete action that posts its own form.
- */
 class FormFieldsDataTableType extends AbstractDataTableType
 {
     public function __construct(

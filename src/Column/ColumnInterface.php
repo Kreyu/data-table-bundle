@@ -9,6 +9,9 @@ use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\PropertyAccess\PropertyPathInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/columns
+ */
 interface ColumnInterface
 {
     public function getName(): string;

@@ -7,8 +7,6 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with value displayed as a date without time.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/date
  */
 final class DateColumnType extends AbstractDateTimeColumnType

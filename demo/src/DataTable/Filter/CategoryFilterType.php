@@ -9,9 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterTyp
 use Kreyu\Bundle\DataTableBundle\Filter\Type\AbstractFilterType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Product category picked from a select, shown by name in the active filter.
- */
 class CategoryFilterType extends AbstractFilterType
 {
     private const string CHOICE_LABEL = 'name';

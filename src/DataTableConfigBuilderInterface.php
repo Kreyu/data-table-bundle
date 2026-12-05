@@ -70,14 +70,23 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setExporterFactory(ExporterFactoryInterface $exporterFactory): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
+     */
     public function setExportingEnabled(bool $exportingEnabled): static;
 
     public function setExportFormFactory(?FormFactoryInterface $exportFormFactory): static;
 
     public function setDefaultExportData(?ExportData $defaultExportData): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
+     */
     public function setPersonalizationEnabled(bool $personalizationEnabled): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+     */
     public function setPersonalizationPersistenceEnabled(bool $personalizationPersistenceEnabled): static;
 
     public function setPersonalizationPersistenceAdapter(
@@ -94,11 +103,19 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     /**
      * @param array<string, string|TranslatableInterface> $columnVisibilityGroups
+     *
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/column-visibility-groups
      */
     public function setColumnVisibilityGroups(array $columnVisibilityGroups): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/filtering
+     */
     public function setFiltrationEnabled(bool $filtrationEnabled): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+     */
     public function setFiltrationPersistenceEnabled(bool $filtrationPersistenceEnabled): static;
 
     public function setFiltrationPersistenceAdapter(?PersistenceAdapterInterface $filtrationPersistenceAdapter): static;
@@ -111,8 +128,14 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setDefaultFiltrationData(?FiltrationData $defaultFiltrationData): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
+     */
     public function setSortingEnabled(bool $sortingEnabled): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+     */
     public function setSortingPersistenceEnabled(bool $sortingPersistenceEnabled): static;
 
     public function setSortingClearable(bool $sortingClearable): static;
@@ -125,8 +148,14 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setDefaultSortingData(?SortingData $defaultSortingData): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
+     */
     public function setPaginationEnabled(bool $paginationEnabled): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+     */
     public function setPaginationPersistenceEnabled(bool $paginationPersistenceEnabled): static;
 
     public function setPaginationPersistenceAdapter(?PersistenceAdapterInterface $paginationPersistenceAdapter): static;
@@ -137,21 +166,38 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function setDefaultPaginationData(?PaginationData $defaultPaginationData): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+     */
     public function setRequestHandler(?RequestHandlerInterface $requestHandler): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+     */
     public function setLabelStrategy(?LabelStrategyInterface $labelStrategy): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
+     */
     public function setPaginationFactory(?PaginationFactoryInterface $paginationFactory): static;
 
     /**
      * @param bool|list<string> $keyset
+     *
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
      */
     public function setKeyset(bool|array $keyset): static;
 
     public function setKeysetWithoutCount(bool $keysetWithoutCount): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/grouping
+     */
     public function setGroupBy(string|callable|null $groupBy): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/asynchronicity
+     */
     public function setAsync(bool $async): static;
 
     public function setAsyncLoading(AsyncLoading $asyncLoading): static;
@@ -161,8 +207,14 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
      */
     public function setParameterNames(array $parameterNames): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/theming
+     */
     public function addTheme(string $theme): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/theming
+     */
     public function setThemes(array $themes): static;
 
     /**

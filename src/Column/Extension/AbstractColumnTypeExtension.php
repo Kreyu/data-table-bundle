@@ -10,6 +10,9 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/columns
+ */
 abstract class AbstractColumnTypeExtension implements ColumnTypeExtensionInterface
 {
     public function buildColumn(ColumnBuilderInterface $builder, array $options): void {}

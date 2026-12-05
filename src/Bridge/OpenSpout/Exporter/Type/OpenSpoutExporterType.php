@@ -10,6 +10,9 @@ use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\WriterInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
+ */
 final class OpenSpoutExporterType extends AbstractExporterType
 {
     public function configureOptions(OptionsResolver $resolver): void

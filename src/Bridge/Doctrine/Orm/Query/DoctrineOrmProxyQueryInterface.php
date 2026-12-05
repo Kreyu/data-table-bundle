@@ -15,6 +15,8 @@ use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
  * @extends ProxyQueryInterface<TData>
  *
  * @mixin QueryBuilder
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
 interface DoctrineOrmProxyQueryInterface extends ProxyQueryInterface
 {

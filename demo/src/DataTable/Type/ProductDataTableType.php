@@ -14,10 +14,6 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Parent of every feature table: reads the products with their category and renders them in the page's theme.
- * Links back to the page take its "theme" and "feature" route parameters from the options.
- */
 class ProductDataTableType extends AbstractDataTableType
 {
     private const array PER_PAGE_CHOICES = [10, 25, 50];

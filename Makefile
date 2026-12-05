@@ -1,7 +1,3 @@
-# Dockerised test environment — mirrors the GitHub Actions CI.
-# Usage: `make install` once, then `make test` / `make quality`.
-# Override the PHP version: `make test PHP_VERSION=8.6`.
-
 PHP_VERSION ?= 8.1
 HOST_UID := $(shell id -u)
 HOST_GID := $(shell id -g)

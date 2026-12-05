@@ -11,6 +11,9 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/doctrine-orm/entity
+ */
 final class EntityFilterType extends AbstractDoctrineOrmFilterType
 {
     public function __construct(
@@ -34,8 +37,8 @@ final class EntityFilterType extends AbstractDoctrineOrmFilterType
             ->setAllowedTypes('choice_label', ['null', 'string', 'callable'])
         ;
 
-        // The persistence feature is saving the identifier of the entity, not the entire selected entity.
-        // Therefore, the EntityType requires "choice_value" option with a name of the entity identifier field.
+        // @invariant Persistence saves the entity identifier, not the entity: "choice_value" must name
+        // the identifier field, or a saved filter can't restore its selection.
         $managerRegistry = $this->managerRegistry;
 
         if ($managerRegistry !== null) {

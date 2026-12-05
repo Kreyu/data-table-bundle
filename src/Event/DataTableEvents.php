@@ -6,6 +6,9 @@ namespace Kreyu\Bundle\DataTableBundle\Event;
 
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+ */
 final class DataTableEvents
 {
     /**

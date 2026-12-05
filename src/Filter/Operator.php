@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Filter;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/filters
+ */
 enum Operator: string
 {
     case Equals = 'equals';

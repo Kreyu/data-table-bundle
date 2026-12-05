@@ -7,6 +7,9 @@ namespace Kreyu\Bundle\DataTableBundle\Persistence;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+ */
 class TokenStoragePersistenceSubjectProvider implements PersistenceSubjectProviderInterface
 {
     public function __construct(

@@ -9,6 +9,9 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+ */
 interface ParameterFactoryInterface
 {
     /**

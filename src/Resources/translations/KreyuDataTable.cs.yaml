@@ -1,4 +1,3 @@
-# Operators
 Equals: rovná se
 Not equals: nerovná se
 Contains: obsahuje
@@ -13,15 +12,12 @@ Starts with: začíná na
 Ends with: končí na
 Between: mezi
 
-# Boolean type
 Yes: Ano
 No: Ne
 
-# Date range filter type
 From %date%: od %date%
 Until %date%: do %date%
 
-# Personalization
 Personalization: Personalizace
 Personalize: Přizpůsobit
 Drag items between columns to show/hide relevant data in the list or change their order: Přetáhněte položky mezi sloupci pro zobrazení/skrytí relevantních údajů nebo změnu jejich pořadí
@@ -29,24 +25,20 @@ Visible columns: Viditelné sloupce
 Hidden columns: Skryté sloupce
 Column group: Skupina sloupců
 
-# Pagination
 Pagination: Stránkování
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Zobrazeno %current_page_first_item_index% – %current_page_last_item_index% z %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Zobrazeno %current_page_first_item_index% – %current_page_last_item_index%
 Items per page: Počet na stránku
 
-# Export
 Export: Export
 Filename: Název souboru
 Exporter: Exportování
 Strategy: Strategie
 Include personalization: Zahrnout personalizaci
 
-# Export strategy
 Include current page: Pouze aktuální stránka
 Include all: Všechny stránky
 
-# Misc
 Actions: Akce
 Selected: Vybráno
 Select all: Vybrat vše

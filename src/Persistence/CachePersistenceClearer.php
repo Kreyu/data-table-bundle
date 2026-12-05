@@ -8,6 +8,9 @@ use Psr\Cache\InvalidArgumentException;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+ */
 class CachePersistenceClearer implements PersistenceClearerInterface
 {
     public function __construct(

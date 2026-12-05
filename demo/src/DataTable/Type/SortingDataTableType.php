@@ -13,9 +13,6 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 
-/**
- * Sortable columns, one of them on the joined category, sorted by name until the user picks another column.
- */
 class SortingDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void

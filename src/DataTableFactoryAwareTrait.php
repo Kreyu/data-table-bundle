@@ -9,6 +9,9 @@ use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/usage
+ */
 trait DataTableFactoryAwareTrait
 {
     protected ?DataTableFactoryInterface $dataTableFactory = null;

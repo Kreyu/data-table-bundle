@@ -8,9 +8,6 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * Body of the delete form action: the CSRF token.
- */
 #[Exclude]
 class DeletePayload
 {

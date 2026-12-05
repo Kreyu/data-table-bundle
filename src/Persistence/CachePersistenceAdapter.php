@@ -10,6 +10,9 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/persistence
+ */
 class CachePersistenceAdapter implements PersistenceAdapterInterface
 {
     public const TAG_PREFIX = 'kreyu_data_table_persistence_';

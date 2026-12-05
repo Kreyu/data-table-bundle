@@ -20,7 +20,7 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Joins the category as "category", so columns, filters and grouping can use "category.name".
+     * @invariant Columns, filters and grouping read "category.name": renaming the "category" alias breaks them.
      */
     public function createWithCategoryQueryBuilder(): QueryBuilder
     {
@@ -40,9 +40,7 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Totals per category of every row the table's query matches, ignoring its sorting and page.
-     *
-     * @return array<string, ProductGroupTotal> keyed by category name
+     * @return array<string, ProductGroupTotal>
      */
     public function sumByCategory(QueryBuilder $tableQueryBuilder): array
     {

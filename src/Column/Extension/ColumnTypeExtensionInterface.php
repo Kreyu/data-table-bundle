@@ -11,6 +11,9 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/columns
+ */
 interface ColumnTypeExtensionInterface
 {
     public function buildColumn(ColumnBuilderInterface $builder, array $options): void;

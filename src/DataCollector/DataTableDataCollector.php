@@ -37,6 +37,8 @@ use Symfony\Component\VarDumper\Cloner\Data;
  *     column_template_warnings?: list<array<string, mixed>>,
  *     ...<string, mixed>
  * }>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/profiler
  */
 class DataTableDataCollector extends AbstractDataCollector implements DataTableDataCollectorInterface
 {

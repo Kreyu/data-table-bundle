@@ -7,6 +7,9 @@ namespace Kreyu\Bundle\DataTableBundle\Personalization;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
+ */
 class PersonalizationColumnData
 {
     private static ?OptionsResolver $optionsResolver = null;

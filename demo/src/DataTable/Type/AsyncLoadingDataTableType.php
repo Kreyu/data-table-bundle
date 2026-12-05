@@ -11,9 +11,6 @@ use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * The page renders a placeholder; the table loads in its Turbo frame once it scrolls into view.
- */
 class AsyncLoadingDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void

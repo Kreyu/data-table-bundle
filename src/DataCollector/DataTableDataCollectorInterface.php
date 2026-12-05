@@ -19,6 +19,9 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\HttpKernel\DataCollector\DataCollectorInterface;
 use Symfony\Component\VarDumper\Cloner\Data;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/profiler
+ */
 interface DataTableDataCollectorInterface extends DataCollectorInterface
 {
     public function collectDataTable(DataTableInterface $dataTable): void;

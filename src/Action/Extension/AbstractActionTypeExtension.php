@@ -9,6 +9,9 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/actions
+ */
 abstract class AbstractActionTypeExtension implements ActionTypeExtensionInterface
 {
     public function buildAction(ActionBuilderInterface $builder, array $options): void {}

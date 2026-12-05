@@ -6,6 +6,9 @@ namespace Kreyu\Bundle\DataTableBundle\Query;
 
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
+ */
 class ArrayProxyQueryFactory implements ProxyQueryFactoryInterface
 {
     public function create(mixed $data): ProxyQueryInterface

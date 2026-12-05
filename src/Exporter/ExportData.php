@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
+ */
 class ExportData
 {
     private const DEFAULT_STRATEGY = ExportStrategy::IncludeAll;

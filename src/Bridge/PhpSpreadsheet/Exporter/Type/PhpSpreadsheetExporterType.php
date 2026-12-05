@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
+ */
 final class PhpSpreadsheetExporterType extends AbstractExporterType
 {
     public function configureOptions(OptionsResolver $resolver): void

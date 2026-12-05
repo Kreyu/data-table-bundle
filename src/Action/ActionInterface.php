@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/actions
+ */
 interface ActionInterface
 {
     public function getName(): string;

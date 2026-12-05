@@ -10,6 +10,9 @@ use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/doctrine-orm/date-time
+ */
 final class DateTimeFilterType extends AbstractDoctrineOrmFilterType
 {
     public function configureOptions(OptionsResolver $resolver): void

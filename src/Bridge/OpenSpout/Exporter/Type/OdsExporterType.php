@@ -8,6 +8,9 @@ use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\ODS;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/exporter/open-spout/ods
+ */
 final class OdsExporterType extends AbstractOpenSpoutExporterType
 {
     public function configureOptions(OptionsResolver $resolver): void

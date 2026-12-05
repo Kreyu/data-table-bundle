@@ -7,6 +7,9 @@ namespace Kreyu\Bundle\DataTableBundle\Exporter;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/exporters
+ */
 interface ExporterInterface
 {
     public function getName(): string;

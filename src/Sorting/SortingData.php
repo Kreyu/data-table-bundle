@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Symfony\Component\OptionsResolver\Exception\ExceptionInterface as OptionsResolverExceptionInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
+ */
 class SortingData
 {
     /**

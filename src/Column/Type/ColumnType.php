@@ -20,9 +20,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Represents a base column with basic functionality, used as a parent for other column types.
- *
- * @see https://data-table-bundle.swroblewski.pl/reference/types/column/collection
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/column/column
  */
 final class ColumnType implements ColumnTypeInterface
 {

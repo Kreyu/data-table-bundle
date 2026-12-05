@@ -10,8 +10,6 @@ use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with value displayed as date range from date period object.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/date-period
  */
 final class DatePeriodColumnType extends AbstractDateTimeColumnType

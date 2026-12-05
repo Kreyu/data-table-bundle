@@ -10,6 +10,8 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
  * @template TData = mixed
  *
  * @extends DataTableEvent<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
  */
 final class DataTableBatchEvent extends DataTableEvent
 {

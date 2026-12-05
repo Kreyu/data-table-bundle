@@ -13,6 +13,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Symfony\Component\PropertyAccess\PropertyPathInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
+ */
 class SortingColumnData
 {
     private ?\SortDirection $direction;

@@ -22,9 +22,6 @@ use App\DataTable\Type\SortingDataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
 use Symfony\Component\Translation\TranslatableMessage;
 
-/**
- * One demo page per feature, each with its own data table type.
- */
 enum Feature: string
 {
     case ColumnTypes = 'column-types';

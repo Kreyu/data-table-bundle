@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Persistence;
 
-/**
- * Persistence subject that holds a reference to an original subject.
- */
 class PersistenceSubjectAggregate implements PersistenceSubjectInterface
 {
     public function __construct(

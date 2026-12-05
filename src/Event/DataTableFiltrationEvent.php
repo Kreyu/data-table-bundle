@@ -11,6 +11,8 @@ use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
  * @template TData = mixed
  *
  * @extends DataTableEvent<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/filtering
  */
 class DataTableFiltrationEvent extends DataTableEvent
 {

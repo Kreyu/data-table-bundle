@@ -11,11 +11,8 @@ use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with checkboxes, one in its header, and one as its value.
- *
- * In most cases, it is not necessary to use this column type directly.
- * Instead, use the {@see DataTableBuilderInterface::addBatchAction()} method.
- * If at least one batch action is defined and visible, column of this type is added.
+ * Added automatically once a batch action exists.
+ * Call {@see DataTableBuilderInterface::addBatchAction()} instead of adding it yourself.
  *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/checkbox
  */

@@ -9,9 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with value displayed as a link.
- *
- * When using Turbo v8+, by default, the link will be prefetched on hover.
+ * Turbo 8+ prefetches the link on hover, so a link with side effects fires before the click.
  *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/link
  * @see https://turbo.hotwired.dev/handbook/drive#prefetching-links-on-hover

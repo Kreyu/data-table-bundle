@@ -9,6 +9,9 @@ use Doctrine\ORM\Query\Expr\Comparison;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\LikePattern;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/integrations/doctrine-orm/expression-transformers
+ */
 abstract class AbstractComparisonExpressionTransformer implements ExpressionTransformerInterface
 {
     public function __construct(

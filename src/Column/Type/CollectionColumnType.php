@@ -14,8 +14,6 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Represents a column with value displayed as a list.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/collection
  */
 final class CollectionColumnType extends AbstractColumnType

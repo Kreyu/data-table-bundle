@@ -9,8 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column rendered from a Twig template.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/template
  */
 final class TemplateColumnType extends AbstractColumnType

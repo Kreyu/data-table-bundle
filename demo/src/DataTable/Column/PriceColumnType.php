@@ -8,9 +8,6 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\MoneyColumnType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Product price, stored in euro cents.
- */
 class PriceColumnType extends AbstractColumnType
 {
     private const string CURRENCY = 'EUR';

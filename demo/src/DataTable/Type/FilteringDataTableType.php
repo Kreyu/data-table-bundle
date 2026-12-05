@@ -22,9 +22,6 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
-/**
- * Filters in the filter dialog and in two column headers, a search box, and a stock filter that rejects negative numbers.
- */
 class FilteringDataTableType extends AbstractDataTableType
 {
     public function __construct(

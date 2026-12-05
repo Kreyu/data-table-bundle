@@ -18,6 +18,9 @@ use Twig\Environment;
 use Twig\Error\Error as TwigException;
 use Twig\Error\RuntimeError;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/twig
+ */
 interface DataTableRendererInterface
 {
     /**

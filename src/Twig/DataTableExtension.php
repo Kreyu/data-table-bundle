@@ -11,6 +11,9 @@ use Twig\Error\Error as TwigError;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/twig
+ */
 final class DataTableExtension extends AbstractExtension
 {
     private const COMPILER_CLASSES = [ColumnParentNodeVisitor::class, ColumnParentExpression::class];

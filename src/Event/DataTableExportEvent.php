@@ -11,6 +11,8 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
  * @template TData = mixed
  *
  * @extends DataTableEvent<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
  */
 class DataTableExportEvent extends DataTableEvent
 {

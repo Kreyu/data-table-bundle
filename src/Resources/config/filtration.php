@@ -97,8 +97,6 @@ return static function (ContainerConfigurator $configurator) {
         ->alias(FilterClearUrlGeneratorInterface::class, 'kreyu_data_table.filter.filter_clear_url_generator')
     ;
 
-    // Doctrine ORM
-
     $services
         ->set('kreyu_data_table.doctrine_orm.filter.expression_factory', ExpressionFactory::class)
         ->alias(ExpressionFactoryInterface::class, 'kreyu_data_table.doctrine_orm.filter.expression_factory')

@@ -21,6 +21,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/filters
+ */
 class DoctrineOrmFilterHandler implements FilterHandlerInterface
 {
     public function __construct(

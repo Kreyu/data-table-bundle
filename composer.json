@@ -38,7 +38,6 @@
         "dg/bypass-finals": "^1.10",
         "openspout/openspout": "^4.23|^5.2",
         "symfony/http-foundation": "^6.4|^7.4|^8.0",
-        "symfony/var-exporter": "^6.4|^7.4|^8.0",
         "carthage-software/mago": "^1.59",
         "symfony/security-csrf": "^6.4|^7.4|^8.0",
         "symfony/asset-mapper": "^6.4|^7.4|^8.0",

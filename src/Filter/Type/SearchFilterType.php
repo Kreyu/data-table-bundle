@@ -13,6 +13,9 @@ use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/search
+ */
 class SearchFilterType extends AbstractFilterType implements SearchFilterTypeInterface, FilterHandlerInterface
 {
     public function buildFilter(FilterBuilderInterface $builder, array $options): void

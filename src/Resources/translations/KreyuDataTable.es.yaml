@@ -1,4 +1,3 @@
-# Operators
 Equals: igual
 Not equals: no igual
 Contains: contiene
@@ -13,15 +12,12 @@ Starts with: empieza por
 Ends with: acaba en
 Between: entre
 
-# Boolean type
 Yes: Sí
 No: No
 
-# Date range filter type
 From %date%: desde %date%
 Until %date%: hasta %date%
 
-# Personalization
 Personalization: Personalización
 Personalize: Personalizar
 Drag items between columns to show/hide relevant data in the list or change their order: Arrastra los elementos entre las columnas para mostrar u ocultar los datos relevantes en la lista o cambiar su orden
@@ -29,24 +25,20 @@ Visible columns: Columnas visibles
 Hidden columns: Columnas ocultas
 Column group: Grupo de columnas
 
-# Pagination
 Pagination: Paginación
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Mostrando %current_page_first_item_index% - %current_page_last_item_index% de %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Mostrando %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Ítems por página
 
-# Export
 Export: Exportar
 Filename: Nombre del archivo
 Exporter: Exportador
 Strategy: Estrategia
 Include personalization: Incluir personalización
 
-# Export strategy
 Include current page: Incluir la página actual
 Include all: De todas las páginas
 
-# Misc
 Actions: Acciones
 Selected: Seleccionado
 Select all: Seleccionar todo

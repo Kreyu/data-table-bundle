@@ -39,8 +39,6 @@ enum Theme: string
     }
 
     /**
-     * Form themes for the table's filter, export and personalization forms: daisyUI leaves form fields to Symfony's daisyUI form theme.
-     *
      * @return list<string>
      */
     public function getFormThemes(): array
@@ -52,8 +50,6 @@ enum Theme: string
     }
 
     /**
-     * Import map entrypoints: the app, plus the theme's CSS framework if it needs one.
-     *
      * @return list<string>
      */
     public function getImportmapEntrypoints(): array
@@ -67,9 +63,6 @@ enum Theme: string
         };
     }
 
-    /**
-     * Bootstrap modals expect the full ".modal-dialog" markup, native dialogs only the body.
-     */
     public function usesBootstrapModals(): bool
     {
         return match ($this) {
@@ -78,9 +71,6 @@ enum Theme: string
         };
     }
 
-    /**
-     * Class of the section around each data table: the Bootstrap themes render their header and footer as parts of a ".card".
-     */
     public function getDataTableSectionClass(): string
     {
         return match ($this) {
@@ -89,9 +79,6 @@ enum Theme: string
         };
     }
 
-    /**
-     * Class of a form field the page renders itself, outside the table's own forms.
-     */
     public function getInputClass(): string
     {
         return match ($this) {
@@ -102,9 +89,6 @@ enum Theme: string
         };
     }
 
-    /**
-     * Class of a submit button the page renders itself, outside the table.
-     */
     public function getButtonClass(): string
     {
         return match ($this) {
@@ -114,9 +98,6 @@ enum Theme: string
         };
     }
 
-    /**
-     * Name of an icon in the page's icon set: Tabler Icons on the Tabler page, Bootstrap Icons elsewhere.
-     */
     public function getIconName(string $bootstrapIcon, string $tablerIcon): string
     {
         return match ($this) {

@@ -8,6 +8,8 @@ namespace Kreyu\Bundle\DataTableBundle\Query;
  * @template TData = mixed
  *
  * @extends \IteratorAggregate<mixed, TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
 interface ResultSetInterface extends \IteratorAggregate, \Countable
 {

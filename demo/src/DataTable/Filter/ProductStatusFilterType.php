@@ -12,9 +12,6 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\AbstractFilterType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Product status picked from a select of the enum's cases, matched exactly.
- */
 class ProductStatusFilterType extends AbstractFilterType
 {
     public function configureOptions(OptionsResolver $resolver): void

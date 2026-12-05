@@ -9,6 +9,9 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\CursorPaginator;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+ */
 interface PaginatorFactoryInterface
 {
     /**

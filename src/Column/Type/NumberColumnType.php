@@ -9,8 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with value displayed as a number.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/number
  */
 final class NumberColumnType extends AbstractColumnType

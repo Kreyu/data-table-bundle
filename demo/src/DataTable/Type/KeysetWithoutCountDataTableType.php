@@ -14,9 +14,6 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Keyset pagination without the COUNT query: previous and next only, newest update first.
- */
 class KeysetWithoutCountDataTableType extends AbstractDataTableType
 {
     private const array KEYSET = ['updatedAt', 'id'];

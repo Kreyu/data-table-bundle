@@ -1,7 +1,5 @@
 {% trans_default_domain 'KreyuDataTable' %}
 
-{# Base HTML Theme #}
-
 {% block data_table %}
     {% set frame_attr = { id: turbo_frame_id, target: '_top' } %}
 
@@ -405,8 +403,6 @@
     {% if visible %}{{ data_table_theme_block(data_table, block_name) }}{% endif %}
 {% endblock %}
 
-{# Pagination #}
-
 {% block pagination %}
     {{ block('pagination_counters') }}
 
@@ -482,16 +478,8 @@
 {% block pagination_per_page_form %}
     {% set form_parameters = {} %}
 
-    {#
-        Changing the "per page" parameter goes back to the first page.
-        To turn this off, override the block in your own theme. For "parent()", the theme extends this one or a theme built on it:
-
-        {% block pagination_per_page_form %}
-            {% with { should_reset_to_first_page: false } %}
-                {{ parent() }}
-            {% endwith %}
-        {% endblock %}
-    #}
+    {# Changing "per page" goes back to the first page. To keep the page, override this block #}
+    {# with `{% with { should_reset_to_first_page: false } %}{{ parent() }}{% endwith %}`. #}
 
     {% if should_reset_to_first_page ?? true %}
         {% set form_parameters = { (data_table.vars.page_parameter_name): 1 } %}
@@ -593,8 +581,6 @@
 
 {% block pagination_next_message '›' %}
 
-{# Filtration #}
-
 {% block filters_form %}
     {% form_theme form with form_themes|default(form.vars.data_table_view.vars.themes)|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
@@ -608,16 +594,8 @@
         <div {{ block('attributes') }}>{{ block('filtration_form_content') }}</div>
     {% endif %}
 
-    {#
-        Submitting the filtration form keeps the current "per page" and goes back to the first page.
-        To turn this off, override the block in your own theme. For "parent()", the theme extends this one or a theme built on it:
-
-        {% block filters_form %}
-            {% with { should_reset_to_first_page: false, should_keep_per_page: false } %}
-                {{ parent() }}
-            {% endwith %}
-        {% endblock %}
-    #}
+    {# Filtering keeps "per page" and goes back to the first page. To turn either off, override this block #}
+    {# with `{% with { should_reset_to_first_page: false, should_keep_per_page: false } %}{{ parent() }}{% endwith %}`. #}
 
     {% set except = [data_table.vars.filtration_parameter_name] %}
 
@@ -837,13 +815,11 @@
     <button type="submit">{{ 'Export'|trans }}</button>
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Filter\Form\Type\DateRangeType #}
 {% block kreyu_data_table_date_range_widget %}
     {{ form_widget(form.from) }}
     {{ form_widget(form.to) }}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType #}
 {% block column_header %}
     {% set label_attr = label_attr|default({}) %}
 
@@ -853,8 +829,6 @@
 
         {% set sorted_attr = sorted ? active_attr : inactive_attr %}
 
-        {# Merge the sorted attr with column header attr, but merge its classes. #}
-        {# The column header attr class is added after the sorted attr class. #}
         {% set attr = attr|merge(sorted_attr|merge({
             class: (sorted_attr.class|default('') ~ ' ' ~ attr.class|default(''))|trim
         })) %}
@@ -910,7 +884,6 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType #}
 {% block column_header_label %}
     {% if column_template is defined and block('label', column_template) is defined %}
         {{- block('label', column_template) -}}
@@ -921,9 +894,6 @@
     {% endif %}
 {% endblock %}
 
-{# Action type templates #}
-
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ActionType #}
 {% block action_control -%}
     {%- if icon %}{{ data_table_theme_block(data_table, 'icon') }}{% endif -%}
     {%- if icon_only -%}
@@ -1008,7 +978,6 @@
     </button>
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType #}
 {% block action_link_control %}
     {% set attr = { href, target }|filter(v => v != null)|merge(attr) %}
     {% set tag = tag ?? 'a' %}
@@ -1028,12 +997,11 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType #}
 {% block action_form_control %}
-    {# @var string form_id - Unique identifier of the form #}
-    {# @var string action - URL that the form will be submitted to #}
-    {# @var string method - Form method, e.g. GET, POST, PATCH, PUT, DELETE #}
-    {# @var string html_friendly_method - HTML-friendly form method, so only GET or POST #}
+    {# @var string form_id #}
+    {# @var string action #}
+    {# @var string method #}
+    {# @var string html_friendly_method #}
 
     {% set attr = { id: form_id, action, method: html_friendly_method }|merge(attr) %}
 
@@ -1043,8 +1011,6 @@
 
     {% set button_tag = button_tag ?? 'button' %}
     {% set button_attr = { type: 'submit' }|merge(button_attr) %}
-
-    {# Form action should work like a button action wrapped in a form to allow methods other than GET #}
 
     {% if disabled %}
         {% with { attr: button_attr } %}{{ block('action_disabled_control') }}{% endwith %}
@@ -1071,9 +1037,8 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType #}
 {% block action_modal_control %}
-    {# @var string href - URL that will respond with the modal contents #}
+    {# @var string href #}
 
     {% set attr = {
         href,
@@ -1109,7 +1074,6 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType #}
 {% block action_dropdown_control %}
     {% if disabled %}
         {{ block('action_disabled_control') }}
@@ -1133,10 +1097,6 @@
 
 {% block sort_arrow_desc %}↓{% endblock %}
 
-{# Renders HTML attributes. #}
-{# If at least one attribute is present in "attr" variable, string will be prefixed with a single whitespace. #}
-{# Attributes set to false will be filtered out. Setting an attribute to empty string or true renders it without value. #}
-{# The "class" and "id" are the exception - passing them with empty string does not render them. #}
 {% block attributes -%}
     {%- set translates_form_attributes = attr_translation_parameters is defined and translation_domain is not same as false -%}
 
@@ -1155,16 +1115,11 @@
     {%- endfor -%}
 {%- endblock %}
 
-{# Renders HTML attributes. #}
-{# Simply calls the "attributes" block. Macro can be used to improve readability. #}
 {% macro attributes(attr, default_attr = {}) -%}
     {%- set attr = attr|default({})|merge(default_attr|merge(attr|default({}))) -%}
     {{- block('attributes') -}}
 {%- endmacro %}
 
-{# Transforms given array to form inputs. Supports nested arrays. #}
-{# For example, ['foo' => ['bar' => 'baz']] will be rendered as:  #}
-{# <input name="foo[bar]" value="baz">                            #}
 {% macro array_to_form_inputs(input, attr = [], parent = null) %}
     {% for key, value in input %}
         {% if value is iterable %}

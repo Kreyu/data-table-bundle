@@ -16,6 +16,9 @@ use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/filter
+ */
 final class FilterType implements FilterTypeInterface
 {
     public function buildFilter(FilterBuilderInterface $builder, array $options): void

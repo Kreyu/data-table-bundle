@@ -14,9 +14,6 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Previous and next links carry a cursor on the identifier, so each page seeks with WHERE instead of OFFSET.
- */
 class KeysetPaginationDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void

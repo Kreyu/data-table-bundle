@@ -9,9 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
 
 use function Symfony\Component\String\u;
 
-/**
- * Turns a name into a translation key: the "createdOn" column becomes "product.field.created_on".
- */
 class TranslationKeyLabelStrategy implements LabelStrategyInterface
 {
     public function getLabel(string $name, LabelContext $context): string

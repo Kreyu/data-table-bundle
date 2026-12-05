@@ -11,6 +11,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/filters
+ */
 abstract class AbstractFilterTypeExtension implements FilterTypeExtensionInterface
 {
     /**

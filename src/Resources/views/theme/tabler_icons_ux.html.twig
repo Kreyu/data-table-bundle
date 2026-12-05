@@ -1,31 +1,5 @@
-{#
-    Tabler UX Icons Theme
-    @see https://ux.symfony.com/icons?set=tabler
-
-    Need to change the default height in Twig?
-    Just override the "height" attribute in the "icon_attr" variable:
-
-    {% extends '@KreyuDataTable/theme/tabler_icons_ux.html.twig' %}
-
-    {% block icon -%}
-        {% with { icon_attr: { height: '1.75em' }|merge(icon_attr) %}
-            {{ parent() }}
-        {% endwith %}
-    {%- endblock %}
-
-    You can also remove the "height" attribute completely by setting it to `false`:
-
-    {% extends '@KreyuDataTable/theme/tabler_icons_ux.html.twig' %}
-
-    {% block icon -%}
-        {% with { icon_attr: { height: false }|merge(icon_attr) %}
-            {{ parent() }}
-        {% endwith %}
-    {%- endblock %}
-
-    Remember to merge with the "icon_attr" variable to allow passing the "icon_attr" option!
-    Attributes from the "icon_attr" should always override the defaults.
-#}
+{# Override defaults as `{ height: '1.75em' }|merge(icon_attr)`, never the reverse: #}
+{# merging the other way round makes the defaults beat the "icon_attr" option. #}
 
 {% block icon -%}
     {# @var icon string #}

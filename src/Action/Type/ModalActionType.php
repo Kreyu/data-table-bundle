@@ -10,6 +10,9 @@ use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/modal
+ */
 final class ModalActionType extends AbstractActionType
 {
     use ResolvesActionUrlTrait;

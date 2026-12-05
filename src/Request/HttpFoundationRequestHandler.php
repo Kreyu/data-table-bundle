@@ -18,6 +18,9 @@ use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+ */
 class HttpFoundationRequestHandler implements RequestHandlerInterface
 {
     private const MINIMUM_PER_PAGE = 1;

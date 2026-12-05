@@ -15,9 +15,6 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-/**
- * A toggle on each row opens a details row, loaded from its own URL on the first open.
- */
 class RowDetailsDataTableType extends AbstractDataTableType
 {
     public function __construct(

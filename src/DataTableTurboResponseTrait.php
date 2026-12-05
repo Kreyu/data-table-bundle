@@ -9,6 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Service\Attribute\Required;
 use Twig\Environment;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/asynchronicity
+ */
 trait DataTableTurboResponseTrait
 {
     protected ?Environment $twig = null;

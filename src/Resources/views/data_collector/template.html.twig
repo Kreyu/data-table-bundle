@@ -117,7 +117,6 @@
                         </div>
 
                         <ul id="{{ data_table.name }}-children"{% if not loop.first %} class="hidden"{% endif %}>
-                            {# Columns #}
                             <li>
                                 <div class="tree-inner" title="{{ data_table.name }} columns" data-toggle-button data-toggle-target-id="{{ data_table.name }}-columns">
                                     <button class="toggle-button">
@@ -143,7 +142,6 @@
                                 </ul>
                             </li>
 
-                            {# Filters #}
                             {% if data_table.filters is not empty %}
                                 <li>
                                     <div class="tree-inner closed" title="{{ data_table.name }} filters" data-toggle-button data-toggle-target-id="{{ data_table.name }}-filters">
@@ -171,7 +169,6 @@
                                 </li>
                             {% endif %}
 
-                            {# Actions #}
                             {% if data_table.actions is not empty %}
                                 <li>
                                     <div class="tree-inner closed" title="{{ data_table.name }} actions" data-toggle-button data-toggle-target-id="{{ data_table.name }}-actions">
@@ -199,7 +196,6 @@
                                 </li>
                             {% endif %}
 
-                            {# Row Actions #}
                             {% if data_table.row_actions is not empty %}
                                 <li>
                                     <div class="tree-inner closed" title="{{ data_table.name }} row actions" data-toggle-button data-toggle-target-id="{{ data_table.name }}-row-actions">
@@ -227,7 +223,6 @@
                                 </li>
                             {% endif %}
 
-                            {# Batch Actions #}
                             {% if data_table.batch_actions is not empty %}
                                 <li>
                                     <div class="tree-inner closed" title="{{ data_table.name }} actions" data-toggle-button data-toggle-target-id="{{ data_table.name }}-batch-actions">
@@ -255,7 +250,6 @@
                                 </li>
                             {% endif %}
 
-                            {# Exporters #}
                             {% if data_table.exporters is not empty %}
                                 <li>
                                     <div class="tree-inner closed" title="{{ data_table.name }} exporters" data-toggle-button data-toggle-target-id="{{ data_table.name }}-exporters">
@@ -342,7 +336,6 @@
                         </div>
                     </div>
 
-                    {# Columns #}
                     {% for column in data_table.columns %}
                         <div id="{{ data_table.name }}-column-{{ column.name }}-details" class="hidden">
                             <h2>{{ column.name }}</h2>
@@ -396,7 +389,6 @@
                         </div>
                     {% endfor %}
 
-                    {# Filters #}
                     {% for filter in data_table.filters %}
                         <div id="{{ data_table.name }}-filter-{{ filter.name }}-details" class="hidden">
                             <h2>{{ filter.name }}</h2>
@@ -442,7 +434,6 @@
                         </div>
                     {% endfor %}
 
-                    {# Actions #}
                     {% for action in data_table.actions %}
                         <div id="{{ data_table.name }}-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
@@ -482,7 +473,6 @@
                         </div>
                     {% endfor %}
 
-                    {# Row Actions #}
                     {% for action in data_table.row_actions %}
                         <div id="{{ data_table.name }}-row-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
@@ -522,7 +512,6 @@
                         </div>
                     {% endfor %}
 
-                    {# Batch Actions #}
                     {% for action in data_table.batch_actions %}
                         <div id="{{ data_table.name }}-batch-action-{{ action.name }}-details" class="hidden">
                             <h2>{{ action.name }}</h2>
@@ -562,7 +551,6 @@
                         </div>
                     {% endfor %}
 
-                    {# Exporters #}
                     {% for exporter in data_table.exporters %}
                         <div id="{{ data_table.name }}-exporter-{{ exporter.name }}-details" class="hidden">
                             <h2>{{ exporter.name }}</h2>
@@ -920,8 +908,6 @@
     {% endif %}
 {% endmacro %}
 
-{# Stylesheets mostly copied from Symfony Form integration with the Profiler #}
-{# https://github.com/symfony/web-profiler-bundle/blob/master/Resources/views/Collector/form.html.twig #}
 {% block stylesheets %}
     {{ parent() }}
 
@@ -1040,7 +1026,6 @@
         .tree-details .toggle-icon {
             width: 16px;
             height: 16px;
-            /* vertically center the button */
             position: absolute;
             top: 50%;
             margin-top: -9px;
@@ -1062,8 +1047,6 @@
     </style>
 {% endblock %}
 
-{# Javascripts mostly copied from Symfony Form integration with the Profiler #}
-{# https://github.com/symfony/web-profiler-bundle/blob/master/Resources/views/Collector/form.html.twig #}
 {% block javascripts %}
     {{ parent() }}
 
@@ -1156,7 +1139,6 @@
                         throw `Toggle target ${targetId} does not exist`;
                     }
 
-                    // correct the initial state of the button
                     if (target.classList.contains('hidden')) {
                         button.classList.add('closed');
                     }
@@ -1169,7 +1151,6 @@
                     });
 
                     if (this.#togglerStates.hasOwnProperty(targetId)) {
-                        // open or collapse based on stored data
                         if (0 === this.#togglerStates[targetId]) {
                             this.#collapseToggler(button);
                         } else {

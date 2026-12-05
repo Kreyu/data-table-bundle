@@ -9,8 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Represents a column with monetary value, appropriately formatted and rendered with currency.
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/money
  */
 final class MoneyColumnType extends AbstractColumnType

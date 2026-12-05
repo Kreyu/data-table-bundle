@@ -23,9 +23,6 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 
-/**
- * One column per built-in column type, headed by the type's name.
- */
 class ColumnTypesDataTableType extends AbstractDataTableType
 {
     private const string NOWRAP_CLASS = 'demo-nowrap';

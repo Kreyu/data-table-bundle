@@ -2,9 +2,6 @@
 
 {% trans_default_domain 'KreyuDataTable' %}
 
-{# Tabler Theme #}
-{# @see https://tabler.io/ #}
-
 {% block table %}
     {% with { table_attr: { class: 'table table-hover card-table table-vcenter' }|merge(table_attr|default({})) } %}
         {{ parent() }}
@@ -154,7 +151,6 @@
     {% endwith %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType #}
 {% block action_button_control %}
     {% if icon_only %}
         {% set attr = attr|merge({ class: ('btn-icon ' ~ attr.class|default(''))|trim }) %}
@@ -163,7 +159,6 @@
     {{ parent() }}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType #}
 {% block action_modal_control %}
     {% if icon_only %}
         {% set attr = attr|merge({ class: ('btn-icon ' ~ attr.class|default(''))|trim }) %}
@@ -172,7 +167,6 @@
     {{ parent() }}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType #}
 {% block action_form_control %}
     {% if icon_only %}
         {% set button_attr = button_attr|merge({ class: ('btn-icon ' ~ button_attr.class|default(''))|trim }) %}

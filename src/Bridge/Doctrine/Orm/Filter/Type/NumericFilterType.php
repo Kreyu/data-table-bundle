@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/doctrine-orm/numeric
+ */
 final class NumericFilterType extends AbstractDoctrineOrmFilterType
 {
     public function configureOptions(OptionsResolver $resolver): void

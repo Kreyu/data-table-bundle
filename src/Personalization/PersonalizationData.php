@@ -10,6 +10,9 @@ use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
+ */
 class PersonalizationData
 {
     private static ?OptionsResolver $optionsResolver = null;

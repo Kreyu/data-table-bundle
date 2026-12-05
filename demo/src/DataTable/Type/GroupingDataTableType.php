@@ -19,9 +19,6 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Rows grouped by category: a header row above each group, a footer row with the totals of the whole category below it.
- */
 class GroupingDataTableType extends AbstractDataTableType
 {
     private const array PER_PAGE_CHOICES = [10, 25, 50, 100];

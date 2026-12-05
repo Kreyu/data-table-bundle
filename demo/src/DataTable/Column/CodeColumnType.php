@@ -8,9 +8,6 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Product code, such as "FST-0037", kept on one line.
- */
 class CodeColumnType extends AbstractColumnType
 {
     public function configureOptions(OptionsResolver $resolver): void

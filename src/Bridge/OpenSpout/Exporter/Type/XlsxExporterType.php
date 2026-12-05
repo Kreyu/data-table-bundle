@@ -8,6 +8,9 @@ use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/exporter/open-spout/xlsx
+ */
 final class XlsxExporterType extends AbstractOpenSpoutExporterType
 {
     public function configureOptions(OptionsResolver $resolver): void

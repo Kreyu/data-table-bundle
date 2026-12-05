@@ -1,6 +1,3 @@
-# Mirrors the CI environment (.github/workflows): PHP 8.1 floor, extensions
-# "dom fileinfo filter libxml xmlreader zip gd". Override PHP_VERSION (8.1-8.6)
-# to reproduce the test matrix.
 ARG PHP_VERSION=8.1
 
 FROM php:${PHP_VERSION}-cli-bookworm

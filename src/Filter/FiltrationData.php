@@ -8,6 +8,8 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 
 /**
  * @implements \ArrayAccess<string, FilterData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/filtering
  */
 class FiltrationData implements \ArrayAccess
 {
@@ -27,12 +29,8 @@ class FiltrationData implements \ArrayAccess
     }
 
     /**
-     * Creates a new instance of filtration data from an array.
-     * Keys are filter names, and each value is one of:
-     *
-     * - an instance of {@see FilterData}
-     * - an array with a "value" key and an optional "operator" key, read as filter data
-     * - any other value, such as a scalar, a list or a range, used as the filter value
+     * Arrays with a "value" key are read as filter data with an optional "operator";
+     * any other array or scalar becomes the filter value as is.
      *
      * @param array<string, mixed> $data
      */
@@ -53,8 +51,6 @@ class FiltrationData implements \ArrayAccess
     }
 
     /**
-     * Retrieves every defined filter data.
-     *
      * @return array<string, FilterData> filter name as key, filter data as value
      */
     public function getFilters(): array
@@ -63,8 +59,6 @@ class FiltrationData implements \ArrayAccess
     }
 
     /**
-     * Retrieves the filter data for a given filter.
-     *
      * @param string|FilterInterface $filter either the filter name or the filter instance
      */
     public function getFilterData(string|FilterInterface $filter): ?FilterData
@@ -77,8 +71,6 @@ class FiltrationData implements \ArrayAccess
     }
 
     /**
-     * Updates the filter data for a given filter.
-     *
      * @param string|FilterInterface $filter either the filter name or the filter instance
      */
     public function setFilterData(string|FilterInterface $filter, FilterData $data): void
@@ -91,8 +83,6 @@ class FiltrationData implements \ArrayAccess
     }
 
     /**
-     * Completely removes the filter data for a given filter.
-     *
      * @param string|FilterInterface $filter either the filter name or the filter instance
      */
     public function removeFilter(string|FilterInterface $filter): void

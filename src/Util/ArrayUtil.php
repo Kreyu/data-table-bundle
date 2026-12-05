@@ -12,20 +12,6 @@ use JetBrains\PhpStorm\Pure;
 class ArrayUtil
 {
     /**
-     * Maps an array with callable that returns an array of key-value pairs.
-     *
-     * <code>
-     * $map = ArrayUtil::mapWithKeys(
-     *     callback: fn (array $array) => [$array['id'] => $array['name']],
-     *     array: [
-     *         ['id' => 1, 'name' => 'John'],
-     *         ['id' => 2, 'name' => 'Jane'],
-     *     ]
-     * );
-     *
-     * var_dump($map); // array(2) { [1] => string(4) "John" [2] => string(4) "Jane" }
-     * </code>
-     *
      * @template TValue
      * @template TMapKey of array-key
      * @template TMapValue
@@ -48,9 +34,6 @@ class ArrayUtil
         return $data;
     }
 
-    /**
-     * Performs a `ksort` on a copy of given array instead of modifying it by reference.
-     */
     #[Pure]
     public static function ksort(array $array, int $flags = SORT_REGULAR): array
     {

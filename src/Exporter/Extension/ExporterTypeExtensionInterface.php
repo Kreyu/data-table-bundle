@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExporterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\ExporterTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/exporters
+ */
 interface ExporterTypeExtensionInterface
 {
     public function buildExporter(ExporterBuilderInterface $builder, array $options): void;

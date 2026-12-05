@@ -25,9 +25,9 @@ class ColumnConfigBuilder implements ColumnConfigBuilderInterface
     private ?ColumnFactoryInterface $columnFactory = null;
 
     public function __construct(
-        /* readonly */ private string $name,
+        private string $name,
         private ResolvedColumnTypeInterface $type,
-        /* readonly */ private array $options = [],
+        private array $options = [],
     ) {}
 
     public function getName(): string

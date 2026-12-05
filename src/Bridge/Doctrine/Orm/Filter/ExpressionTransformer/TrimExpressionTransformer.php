@@ -6,6 +6,9 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionTran
 
 use Doctrine\ORM\Query\Expr;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/integrations/doctrine-orm/expression-transformers
+ */
 class TrimExpressionTransformer extends AbstractComparisonExpressionTransformer
 {
     protected function transformLeftExpr(mixed $leftExpr): Expr\Func

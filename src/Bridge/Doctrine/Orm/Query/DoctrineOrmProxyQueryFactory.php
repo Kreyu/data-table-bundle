@@ -11,6 +11,9 @@ use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
+ */
 class DoctrineOrmProxyQueryFactory implements ProxyQueryFactoryInterface
 {
     public function __construct(

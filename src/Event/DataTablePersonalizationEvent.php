@@ -11,6 +11,8 @@ use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
  * @template TData = mixed
  *
  * @extends DataTableEvent<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
  */
 class DataTablePersonalizationEvent extends DataTableEvent
 {

@@ -21,7 +21,6 @@ class PersonalizationColumnDataType extends AbstractType
             ->add('visible', HiddenType::class)
         ;
 
-        // Add transformer that converts boolean to integer to help the HiddenType visibility field.
         $builder->get('visible')->addModelTransformer(new CallbackTransformer(
             static fn (?bool $visible) => (int) $visible,
             static fn (int $visible) => (bool) $visible,

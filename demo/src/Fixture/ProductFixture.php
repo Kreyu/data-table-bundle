@@ -12,9 +12,6 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
-/**
- * Recreates the schema and loads the same products on every run.
- */
 class ProductFixture
 {
     private const int SEED = 42;
@@ -25,9 +22,6 @@ class ProductFixture
 
     private const int DAYS_SPAN = 690;
 
-    /**
-     * Category name => [code prefix, product count, product names, variants].
-     */
     private const array CATALOG = [
         'Fasteners' => [
             'FST',
@@ -97,7 +91,7 @@ class ProductFixture
     private const array TAGS = ['bestseller', 'eco', 'outdoor', 'professional', 'bulk', 'new', 'clearance', 'fragile'];
 
     /**
-     * Repeats every 10 products, so each page of 10 shows every status.
+     * @invariant Keep 10 entries: each page of 10 products then shows every status.
      */
     private const array STATUS_CYCLE = [
         ProductStatus::Active,
@@ -116,9 +110,6 @@ class ProductFixture
         private readonly EntityManagerInterface $entityManager,
     ) {}
 
-    /**
-     * @return int number of products loaded
-     */
     public function load(): int
     {
         $this->recreateSchema();

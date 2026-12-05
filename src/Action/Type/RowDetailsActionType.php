@@ -12,8 +12,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * Represents a row action button that shows and hides the row's details row.
- *
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/row-details
  * @see https://data-table-bundle.swroblewski.pl/docs/features/row-details
  */
 final class RowDetailsActionType extends AbstractActionType

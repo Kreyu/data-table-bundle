@@ -11,6 +11,9 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/callback
+ */
 final class CallbackFilterType extends AbstractFilterType implements FilterHandlerInterface
 {
     public function buildFilter(FilterBuilderInterface $builder, array $options): void

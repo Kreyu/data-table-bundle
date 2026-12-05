@@ -12,6 +12,8 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
  * @template TData = mixed
  *
  * @implements ProxyQueryInterface<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
 class ArrayProxyQuery implements ProxyQueryInterface
 {

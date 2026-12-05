@@ -20,8 +20,7 @@ export default class extends Controller {
     #previousIdentifierMap = null;
 
     connect() {
-        // The timeout is required so Stimulus can catch initial input values.
-        // https://github.com/hotwired/stimulus/issues/328
+        // Without the timeout, Stimulus misses the inputs' initial values.
         setTimeout(() => this.#update(), 1);
     }
 

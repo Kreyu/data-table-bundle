@@ -17,11 +17,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
- * Represents a column that contains row actions.
- *
- * In most cases, it is not necessary to use this column type directly.
- * Instead, use the {@see DataTableBuilderInterface::addRowAction()} method.
- * If at least one row action is defined and visible, column of this type is added.
+ * Added automatically once a row action exists.
+ * Call {@see DataTableBuilderInterface::addRowAction()} instead of adding it yourself.
  *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/actions
  */

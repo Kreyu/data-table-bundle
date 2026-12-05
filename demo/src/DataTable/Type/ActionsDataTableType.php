@@ -25,9 +25,6 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Translation\TranslatableMessage;
 
-/**
- * A global link, row actions of every kind (button, form, modal, dropdown) and batch actions on the selected rows.
- */
 class ActionsDataTableType extends AbstractDataTableType
 {
     private const string DOCUMENTATION_URL = 'https://data-table-bundle.swroblewski.pl/';

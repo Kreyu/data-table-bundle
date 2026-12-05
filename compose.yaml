@@ -14,7 +14,6 @@ services:
       # isolated from the host's (which may be resolved on a different PHP version).
       - vendor:/app/vendor
 
-  # Demo app in demo/, on PHP 8.6. Started by `make demo`.
   demo:
     profiles: [demo]
     build:

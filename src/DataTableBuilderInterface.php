@@ -20,6 +20,8 @@ use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
  * @template TData = mixed
  *
  * @extends DataTableConfigBuilderInterface<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/usage
  */
 interface DataTableBuilderInterface extends DataTableConfigBuilderInterface
 {

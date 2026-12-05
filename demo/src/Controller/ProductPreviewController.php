@@ -11,9 +11,6 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestHeader;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
-/**
- * Row details of the products table, loaded into the details row's Turbo frame on its first open.
- */
 #[Route('/products/{id}/preview', name: 'product_preview', requirements: ['id' => Requirement::DIGITS])]
 class ProductPreviewController extends AbstractController
 {

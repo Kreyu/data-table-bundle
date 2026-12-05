@@ -9,6 +9,8 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 
 /**
  * @template TData = mixed
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
 interface ProxyQueryInterface
 {

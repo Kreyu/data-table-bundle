@@ -7,6 +7,9 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\OpenSpout\Exporter\Type;
 use OpenSpout\Writer\CSV;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/exporter/open-spout/csv
+ */
 final class CsvExporterType extends AbstractOpenSpoutExporterType
 {
     private const TEXT_PREFIX = "'";

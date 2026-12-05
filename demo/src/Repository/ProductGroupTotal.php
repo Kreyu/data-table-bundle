@@ -6,9 +6,6 @@ namespace App\Repository;
 
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
-/**
- * Product count and price sum of one group, over every page of the table.
- */
 #[Exclude]
 class ProductGroupTotal
 {

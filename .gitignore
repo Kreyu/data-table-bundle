@@ -1,9 +1,5 @@
 /vendor
-/venv
 /composer.lock
 /.phpunit.cache
-/.phpunit.result.cache
 /.idea
 /.vscode
-mago-analyze-baseline.toml
-mago-lint-baseline.toml

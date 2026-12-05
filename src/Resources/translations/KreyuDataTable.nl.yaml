@@ -1,4 +1,3 @@
-# Operators
 Equals: gelijk aan
 Not equals: niet gelijk aan
 Contains: bevat
@@ -13,15 +12,12 @@ Starts with: begint met
 Ends with: eindigt met
 Between: tussen
 
-# Boolean type
 Yes: ja
 No: nee
 
-# Date range filter type
 From %date%: vanaf %date%
 Until %date%: tot en met %date%
 
-# Personalization
 Personalization: Personalisatie
 Personalize: Personaliseren
 Drag items between columns to show/hide relevant data in the list or change their order: Sleep items tussen kolommen om relevante gegevens in de lijst te tonen/verbergen of de volgorde ervan te wijzigen
@@ -29,24 +25,20 @@ Visible columns: Zichtbare kolommen
 Hidden columns: Verborgen kolommen
 Column group: Kolomgroep
 
-# Pagination
 Pagination: Paginering
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Toon %current_page_first_item_index% - %current_page_last_item_index% van %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Toon %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Items per pagina
 
-# Export
 Export: Exporteer
 Filename: Bestandsnaam
 Exporter: Exporteerder
 Strategy: Strategie
 Include personalization: Inclusief personalisatie
 
-# Export strategy
 Include current page: Huidige pagina
 Include all: Alle pagina's
 
-# Misc
 Actions: Acties
 Selected: Geselecteerd
 Select all: Alles selecteren

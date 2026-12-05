@@ -43,12 +43,8 @@ class PaginatorFactory implements PaginatorFactoryInterface
         return new CursorPaginator($limit, $queryProducesDuplicates, $this->resolveUseOutputWalkers($queryBuilder));
     }
 
-    /**
-     * @see https://github.com/doctrine/orm/issues/8278#issue-705517756
-     */
     public function canDisableOutputWalkers(QueryBuilder $queryBuilder): bool
     {
-        // Do not support queries using HAVING
         if (null !== $queryBuilder->getDQLPart('having')) {
             return false;
         }
@@ -62,7 +58,6 @@ class PaginatorFactory implements PaginatorFactoryInterface
         /** @var list<From> $fromParts */
         $fromParts = $queryBuilder->getDQLPart('from');
 
-        // Do not support queries using multiple entities in FROM
         if (\count($fromParts) !== 1) {
             return false;
         }
@@ -76,7 +71,6 @@ class PaginatorFactory implements PaginatorFactoryInterface
 
         $identifierFieldNames = $classMetadata->getIdentifierFieldNames();
 
-        // Do not support entities using a composite identifier
         if (\count($identifierFieldNames) !== 1) {
             return false;
         }
@@ -87,12 +81,10 @@ class PaginatorFactory implements PaginatorFactoryInterface
             return false;
         }
 
-        // Do not support entities using a foreign key as identifier
         if ($classMetadata->hasAssociation($identifierName)) {
             return false;
         }
 
-        // Do not support queries using a field from a toMany relation in the ORDER BY clause
         if ($this->hasOrderByAssociation($queryBuilder)) {
             return false;
         }
@@ -142,7 +134,7 @@ class PaginatorFactory implements PaginatorFactoryInterface
     }
 
     /**
-     * @invariant Fetch-join only with a single identifier: it breaks on composite keys (doctrine/orm#2910).
+     * @invariant Fetch-join only with a single identifier: it breaks on composite keys.
      */
     private function shouldFetchJoinCollection(QueryBuilder $queryBuilder): bool
     {

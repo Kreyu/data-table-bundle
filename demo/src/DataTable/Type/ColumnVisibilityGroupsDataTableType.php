@@ -14,9 +14,6 @@ use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * Two named sets of columns, "Overview" and "Details"; the name and code columns belong to both.
- */
 class ColumnVisibilityGroupsDataTableType extends AbstractDataTableType
 {
     private const string GROUP_OVERVIEW = 'overview';

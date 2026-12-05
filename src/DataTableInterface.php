@@ -198,14 +198,29 @@ interface DataTableInterface
 
     public function removeExporter(string $name): static;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
+     */
     public function sort(SortingData $data): void;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/filtering
+     */
     public function filter(FiltrationData $data): void;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
+     */
     public function paginate(PaginationData $data): void;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
+     */
     public function personalize(PersonalizationData $data): void;
 
+    /**
+     * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
+     */
     public function export(?ExportData $data = null): ExportFile;
 
     /**

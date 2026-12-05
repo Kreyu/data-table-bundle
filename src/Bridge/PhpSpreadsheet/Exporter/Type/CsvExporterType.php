@@ -9,6 +9,9 @@ use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\IWriter;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/exporter/php-spreadsheet/csv
+ */
 final class CsvExporterType extends AbstractPhpSpreadsheetExporterType
 {
     private const TEXT_PREFIX = "'";

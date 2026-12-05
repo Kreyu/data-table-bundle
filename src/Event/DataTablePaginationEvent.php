@@ -11,6 +11,8 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
  * @template TData = mixed
  *
  * @extends DataTableEvent<TData>
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
  */
 class DataTablePaginationEvent extends DataTableEvent
 {

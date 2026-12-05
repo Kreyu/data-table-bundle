@@ -14,9 +14,6 @@ use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-/**
- * No column sets a label: the label strategy reads each one from the translation catalog.
- */
 class LabelsDataTableType extends AbstractDataTableType
 {
     public function __construct(

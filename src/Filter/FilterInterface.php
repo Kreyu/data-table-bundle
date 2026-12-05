@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/components/filters
+ */
 interface FilterInterface
 {
     public function getName(): string;

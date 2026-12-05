@@ -9,6 +9,9 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/extensibility
+ */
 abstract class AbstractDataTableTypeExtension implements DataTableTypeExtensionInterface
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void {}

@@ -10,6 +10,9 @@ use Twig\Environment;
 use Twig\Error\Error as TwigError;
 use Twig\Error\LoaderError;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/theming
+ */
 interface ColumnTemplateResolverInterface
 {
     /**

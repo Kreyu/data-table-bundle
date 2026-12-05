@@ -24,6 +24,20 @@ Stop it:
 make demo-stop
 ```
 
+## Run the checks
+
+Tests and static analysis run in Docker, on PHP 8.1 by default:
+
+```shell
+make install    # build the image and install dependencies; rerun after editing composer.json
+make test       # PHPUnit
+make quality    # Mago: formatting, lint, static analysis
+make fmt        # apply Mago formatting
+make matrix     # PHPUnit on PHP 8.1–8.6 with lowest and highest dependencies
+```
+
+Mago checks against PHP 8.6 dependencies, so run `make install PHP_VERSION=8.6` before `make quality`.
+
 ## Documentation
 
 The documentation is powered by the [VitePress](https://vitepress.dev/).

@@ -24,7 +24,7 @@ The path is used twice:
 - reads the group value from each row, like a column's `property_path`
 - sorts the query by it first, so each group stays in one piece
 
-Sorting by a column still works inside each group. Sorting by the group path itself flips the group order.
+Sorting by a column still works inside each group. Sorting by the group path itself sets the order of the groups.
 
 ::: warning The path must also be valid in your query.
 Doctrine ORM: `category.name` needs `->leftJoin('product.category', 'category')` in the query builder.
@@ -50,7 +50,7 @@ Sort it so equal values sit next to each other, e.g. with [default sorting](sort
 ## How rows are grouped
 
 - **The table starts a new header whenever the value changes** from the previous row.
-- Values are compared with `===`. Two `DateTime` objects with the same date and time are one group, even as separate objects.
+- Values are compared with `===`. Dates are the exception: two date objects for the same moment are one group, even as separate objects in different timezones.
 - Other objects are one group only when they're the same instance. Grouping by a value object (UUID, money)? Return a scalar from a `group_by` callable.
 - Each page starts with a header, even when its group began on the previous page.
 - Each group ends with a footer row. Built-in themes render it empty; see [Group totals](#group-totals).
@@ -129,6 +129,9 @@ It gets the same variables as the header, listed above.
 The block can live in a theme of its own, without `extends`. List it after the shipped theme, for one table type:
 
 ```php
+use Symfony\Component\OptionsResolver\Options;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
 public function configureOptions(OptionsResolver $resolver): void
 {
     $resolver->addNormalizer('themes', static fn (Options $options, array $themes): array => [

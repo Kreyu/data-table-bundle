@@ -72,6 +72,7 @@ Determines whether the sheet navigation block should be generated or not.
 - **default**: `null`
 
 Accepts a callback function to edit the generated html before saving.
+The callback gets the generated HTML and returns the edited HTML.
 For example, you could change the gridlines from a thin solid black line:
 
 ```php

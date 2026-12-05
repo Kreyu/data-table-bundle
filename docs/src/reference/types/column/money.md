@@ -15,6 +15,7 @@ The [`MoneyColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src
 ### `currency`
 
 - **type**: `string` or `callable` - any [3-letter ISO 4217 code](https://en.wikipedia.org/wiki/ISO_4217) 
+- **required**
 
 Specifies the currency that the money is being specified in. 
 This determines the currency symbol that should be shown in the column.
@@ -60,6 +61,7 @@ $builder
 ```
 
 In this case, if the price field is set to 9950, then the value 99.5 will actually be rendered to the user.
+Exports get the divided value too.
 
 ## Inherited options
 

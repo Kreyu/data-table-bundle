@@ -12,6 +12,9 @@ Just want to try it out? Skip to the [installation](installation.md) or see [dem
 
 ## Demo applications
 
+The bundle's repository has a demo app in `demo/`, with one page per feature in every built-in theme.
+See [run the demo app](contributing.md#run-the-demo-app).
+
 Check out amazing demo applications created by the community :heart:
 
 - [maciazek/kreyu-data-table-bundle-demo](https://github.com/maciazek/kreyu-data-table-bundle-demo) by [@maciazek](https://github.com/maciazek)
@@ -25,13 +28,15 @@ If you want to include your application here, open an issue, create a pull reque
 ## Features
 
 - [Type classes](#similarity-to-form-component) for a class-based configuration, like in a Symfony Form component
-- [Sorting](features/sorting.md), [filtering](features/filtering.md) and [pagination](features/pagination.md) - classic triforce of the data tables
-- [Personalization](features/personalization.md) where the user decides the order and visibility of columns
+- [Sorting](features/sorting.md), [filtering](features/filtering.md) and [pagination](features/pagination.md) - classic triforce of the data tables, with keyset pagination for large Doctrine tables
+- [Grouping](features/grouping.md) of rows under group headers, and expandable [row details](features/row-details.md)
+- [Personalization](features/personalization.md) where the user decides the order and visibility of columns, and [column visibility groups](features/column-visibility-groups.md)
 - [Persistence](features/persistence.md) to save applied data (e.g. filters) between requests
 - [Exporting](features/exporting.md) with or without applied pagination, filters and personalization 
 - [Theming](features/theming.md) of every part of the bundle using Twig
-- [Data source agnostic](features/extensibility.md) with Doctrine ORM supported out of the box
+- [Data source agnostic](features/data-sources.md) with Doctrine ORM and arrays supported out of the box, and any other source through a proxy query
 - [Asynchronicity](features/asynchronicity.md) thanks to integration with Turbo (with prefetching enabled by default)
+- [Profiler](features/profiler.md) to inspect every part of each table in the Symfony profiler
 
 ## Use cases
 

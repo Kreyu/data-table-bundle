@@ -5,6 +5,7 @@
 # CollectionColumnType
 
 The [`CollectionColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/CollectionColumnType.php) represents a column with value displayed as a list.
+The collection's keys must be integers; other keys throw an `UnexpectedTypeException`.
 
 ## Options
 
@@ -45,6 +46,8 @@ $builder
     ])
 ;
 ```
+
+Each item gets the collection element itself as its data. Set `property_path` in these options to read a property of the element instead.
 
 ### `separator`
 

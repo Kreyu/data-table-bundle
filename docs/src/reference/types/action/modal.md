@@ -48,6 +48,8 @@ Bootstrap 5 and Tabler render the `.modal-dialog` and `.modal-content` themselve
 
 ## Options
 
+Set either [`href`](#href) or [`route`](#route). Without either, the action throws a `LogicException`.
+
 ### `href`
 
 - **type**: `null`, `string` or `\Closure` (if using as a row action)
@@ -103,7 +105,7 @@ $builder
 ```
 
 When using the `ModalActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that will receive the row data as an argument and should return a route name.
+that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route name.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;

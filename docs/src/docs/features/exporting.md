@@ -78,6 +78,8 @@ class ProductController extends AbstractController
 ```
 :::
 
+With the feature disabled, the `export()` method throws a `RuntimeException`.
+
 ::: tip Enabling the feature does not mean that any column will be exportable by itself.
 By default, columns **are not** exportable. Exporting a table without an exportable column throws a `LogicException`.
 :::
@@ -168,6 +170,15 @@ class ProductDataTableType extends AbstractDataTableType
     }
 }
 ```
+
+If you leave a key out, it uses its default:
+
+| Key                       | Default                      |
+|---------------------------|------------------------------|
+| `filename`                | Data table name              |
+| `exporter`                | First exporter               |
+| `strategy`                | `ExportStrategy::IncludeAll` |
+| `include_personalization` | `true`                       |
 
 ## Handling the export form
 

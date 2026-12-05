@@ -21,12 +21,13 @@ const resolvedDefaults = computed(() => ({
 
 ### `label`
 
-- **type**: `null`, `false`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
+- **type**: `null`, `bool`, `string` or `Symfony\Contracts\Translation\TranslatableInterface`
 - **default**: `{{ resolvedDefaults.label }}`
 
 Sets the label that will be used when rendering the filter.
 
-When value is `null`, a sentence cased filter name is used as a label, for example:
+When value is `null`, the data table's label strategy builds the label from the filter name.
+The default strategy uses a sentence cased filter name, for example:
 
 | Filter name | Guessed label |
 |-------------|---------------|
@@ -45,7 +46,7 @@ Sets the parameters used when translating the `label` option.
 - **type**: `null`, `false` or `string`
 - **default**: `null`, which uses the data table's translation domain
 
-Sets the translation domain used when translating the translatable filter values.  
+Sets the translation domain used when translating the filter label and the translatable filter values.  
 Setting the option to `false` disables translation for the filter.
 
 ### `query_path`

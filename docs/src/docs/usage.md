@@ -56,9 +56,9 @@ class ProductController extends AbstractController
 
 This method accepts _three_ arguments:
 
-- type — with a fully qualified class name;
-- data — in most cases, an instance of Doctrine ORM query builder;
-- options — defined by the data table type, used to configure the data table;
+- `type` — with a fully qualified class name;
+- `query` — the data, in most cases, an instance of Doctrine ORM query builder;
+- `options` — defined by the data table type, used to configure the data table;
 
 In above example, we're passing an instance of Doctrine ORM query builder as data, not results.
 This allows the bundle to paginate the results, apply filtration, and more.
@@ -106,7 +106,7 @@ bin/console make:data-table ProductDataTableType Product
 ```
 
 - Each field with a getter or public property gets a sortable column: text, number, boolean, date, date-time or enum.
-- Text, number, boolean and date fields also get a Doctrine ORM filter.
+- Text, number, boolean, date and date-time fields also get a Doctrine ORM filter. Enum fields don't.
 - The table shows 25 rows per page.
 - The class gets `@extends AbstractDataTableType<Product>`, so its [rows are typed](#typing-rows).
 - Leave out the entity for an empty type. Leave out both arguments and the command asks for them.
@@ -319,7 +319,7 @@ Now, in the template, render the data table using the `data_table` function:
 </div>
 ```
 
-By default, the data table will look somewhat _ugly_, because we haven't configured the theme yet - see [theming](features/theming.md) documentation section.
+By default, the data table will look somewhat _ugly_, because we haven't configured the theme yet, so it renders the unstyled `base` markup - see [theming](features/theming.md) documentation section.
 
 ## Using array as data source
 

@@ -41,7 +41,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 ## Loading details on first open
 
-**Set `url` instead of `template_path` to load the details only when the user opens them.**
+**Set `url` instead of `template_path` to load the details only when the user opens them.** Setting both, or neither, fails.
 The closure gets the row data and returns the URL:
 
 ```php
@@ -96,6 +96,7 @@ Links inside the details open as full page visits.
 
 `RowDetailsActionType` is a [button action](../../reference/types/action/button.md), so every action option works:
 `label`, `icon`, `attr`, `variant`, `visible`, `disabled` and the rest.
+It works only as a row action of a table with `row_details`; anywhere else it throws a `LogicException`.
 
 ```php
 $builder->addRowAction('details', RowDetailsActionType::class, [
@@ -111,7 +112,7 @@ The button gets `aria-expanded` and `aria-controls`, so screen readers announce 
 Its test id is `kreyu-[identifier]`, e.g. `kreyu-products--row-action--details--3`.
 
 ::: tip The toggle needs the `row-details` Stimulus controller.
-Enable it in `assets/controllers.json`:
+New installs get it enabled. If your `assets/controllers.json` lacks it, add it:
 
 ```json
 "@kreyu/data-table-bundle": {

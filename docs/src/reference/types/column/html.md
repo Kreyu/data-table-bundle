@@ -30,7 +30,7 @@ For user content, set `raw` to `false`, or `strip_tags` to `true` with a short `
 - **type**: `bool`
 - **default**: `false`
 
-Defines whether the tags should be stripped. Internally uses the [`strip_tags`](https://twig.symfony.com/doc/3.x/filters/striptags.html) function.
+Defines whether the tags should be stripped. Internally uses Twig's [`striptags`](https://twig.symfony.com/doc/3.x/filters/striptags.html) filter.
 
 For example, if your column contains a string `<strong>Foo</strong>`:
 - setting it to `true` will render the value as a simple text: Foo

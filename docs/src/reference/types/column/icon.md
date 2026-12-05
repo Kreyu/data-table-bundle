@@ -11,6 +11,7 @@ The [`IconColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/
 ### `icon`
 
 - **type**: `string` or `callable`
+- **required**
 
 Defines the icon to render.
 

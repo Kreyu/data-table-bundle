@@ -8,9 +8,10 @@ This bundle can be installed at any moment during a project’s lifecycle.
 
 - PHP version 8.1 or higher
 - Symfony 6.4.16 or a later 6.4 release, Symfony 7.4, or Symfony 8
-- Twig 3.28 or higher
+- Twig 3.30 or higher
 - Doctrine ORM 3.7 or higher, if you use the Doctrine ORM integration
 - OpenSpout 4.23+ or 5.2+, if you use the OpenSpout exporters
+- PhpSpreadsheet 1.28 or higher, if you use the PhpSpreadsheet exporters
 
 ## Download the bundle
 
@@ -24,7 +25,7 @@ composer require kreyu/data-table-bundle
 
 ## Enable the bundle
 
-Enable the bundle by adding it to the `config/bundles.php` file of your project:
+Symfony Flex does this for you. Without Flex, enable the bundle by adding it to the `config/bundles.php` file of your project:
 
 ```php
 return [
@@ -36,9 +37,12 @@ return [
 ## Enable the Stimulus controllers
 
 This bundle provides front-end scripts created using the [Stimulus JavaScript framework](https://stimulus.hotwired.dev/).
-To begin with, make sure your application uses the [Symfony Stimulus Bridge](https://github.com/symfony/stimulus-bridge).
+To begin with, make sure your application uses [StimulusBundle](https://symfony.com/bundles/StimulusBundle/current/index.html),
+or the [Symfony Stimulus Bridge](https://github.com/symfony/stimulus-bridge) with Webpack Encore.
 
-Then, add `@kreyu/data-table-bundle` dependency to your `package.json` file:
+Symfony Flex adds the entries below on install. Without Flex, or if your files predate a controller, add them by hand.
+
+Add `@kreyu/data-table-bundle` dependency to your `package.json` file:
 
 ```json
 {
@@ -65,6 +69,9 @@ Now, add `@kreyu/data-table-bundle` controllers to your `assets/controllers.json
             },
             "dialog": {
                 "enabled": true
+            },
+            "row-details": {
+                "enabled": true
             }
         }
     }
@@ -73,6 +80,8 @@ Now, add `@kreyu/data-table-bundle` controllers to your `assets/controllers.json
 
 `dialog` opens modal actions in every theme.
 In `base`, `daisyui` and `tailwind`, it also opens action confirmations and the export and personalization dialogs.
+
+`row-details` opens and closes [row details](features/row-details.md).
 
 ::: warning
 **`bootstrap-modal` is deprecated.** Replace it with `dialog`:

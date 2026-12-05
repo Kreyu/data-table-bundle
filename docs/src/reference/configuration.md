@@ -51,19 +51,19 @@ kreyu_data_table:
     sorting:
       enabled: true
       persistence_enabled: false
-      # if persistence is enabled and symfony/cache is installed, null otherwise 
-      persistence_adapter: kreyu_data_table.sorting.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise 
-      persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
+      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      persistence_adapter: null
+      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      persistence_subject_provider: null
       # false = clicking a sorted column only toggles between ascending and descending
       clearable: true
     pagination:
       enabled: true
       persistence_enabled: false
-      # if persistence is enabled and symfony/cache is installed, null otherwise 
-      persistence_adapter: kreyu_data_table.pagination.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise 
-      persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
+      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      persistence_adapter: null
+      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      persistence_subject_provider: null
       per_page_choices: [10, 25, 50, 100]
       # service used to create the Pagination object; decorate or replace it to customize pagination
       pagination_factory: kreyu_data_table.pagination.factory
@@ -72,28 +72,28 @@ kreyu_data_table:
     filtration:
       enabled: true
       persistence_enabled: false
-      # if persistence is enabled and symfony/cache is installed, null otherwise 
-      persistence_adapter: kreyu_data_table.filtration.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise 
-      persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
+      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      persistence_adapter: null
+      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      persistence_subject_provider: null
       form_factory: form.factory
       filter_factory: kreyu_data_table.filter.factory
     personalization:
       enabled: false
       persistence_enabled: false
-      # if persistence is enabled and symfony/cache is installed, null otherwise 
-      persistence_adapter: kreyu_data_table.personalization.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise 
-      persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
+      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      persistence_adapter: null
+      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      persistence_subject_provider: null
       form_factory: form.factory
     exporting:
       enabled: true
       form_factory: form.factory
       exporter_factory: kreyu_data_table.exporter.factory
-  # directory of your themes and column templates, relative to twig.default_path (usually templates/)
+  # directory of your themes and column templates, relative to twig.default_path (usually templates/); can't be empty
   template_directory: data_table
   profiler:
-    # how deep the profiler serializes collected objects; -1 = no limit
+    # how deep the profiler serializes collected objects in debug mode; -1 = no limit
     max_depth: 3
 ```
 
@@ -138,20 +138,20 @@ return static function (ContainerConfigurator $container): void {
             'sorting' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
-                'persistence_adapter' => 'kreyu_data_table.sorting.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                'persistence_adapter' => null,
+                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                'persistence_subject_provider' => null,
                 // false = clicking a sorted column only toggles between ascending and descending
                 'clearable' => true,
             ],
             'pagination' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
-                'persistence_adapter' => 'kreyu_data_table.pagination.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                'persistence_adapter' => null,
+                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                'persistence_subject_provider' => null,
                 'per_page_choices' => [10, 25, 50, 100],
                 // service used to create the Pagination object; decorate or replace it to customize pagination
                 'pagination_factory' => 'kreyu_data_table.pagination.factory',
@@ -161,20 +161,20 @@ return static function (ContainerConfigurator $container): void {
             'filtration' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
-                'persistence_adapter' => 'kreyu_data_table.filtration.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                'persistence_adapter' => null,
+                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                'persistence_subject_provider' => null,
                 'form_factory' => 'form.factory',
                 'filter_factory' => 'kreyu_data_table.filter.factory',
             ],
             'personalization' => [
                 'enabled' => false,
                 'persistence_enabled' => false,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
-                'persistence_adapter' => 'kreyu_data_table.personalization.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
-                'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
+                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                'persistence_adapter' => null,
+                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                'persistence_subject_provider' => null,
                 'form_factory' => 'form.factory',
             ],
             'exporting' => [
@@ -183,10 +183,10 @@ return static function (ContainerConfigurator $container): void {
                 'exporter_factory' => 'kreyu_data_table.exporter.factory',
             ],
         ],
-        // directory of your themes and column templates, relative to twig.default_path (usually templates/)
+        // directory of your themes and column templates, relative to twig.default_path (usually templates/); can't be empty
         'template_directory' => 'data_table',
         'profiler' => [
-            // how deep the profiler serializes collected objects; -1 = no limit
+            // how deep the profiler serializes collected objects in debug mode; -1 = no limit
             'max_depth' => 3,
         ],
     ]);
@@ -223,13 +223,14 @@ See [`parameter_names`](types/data-table.md#parameter-names) for the rules each 
 :::
 
 ::: tip
-The default cache persistence adapters are provided only if the [Symfony Cache](https://symfony.com/doc/current/components/cache.html) component is installed.
-If the component is not installed, then the default value equals null, meaning you'll have to specify an adapter manually if you wish to use the persistence.
+When you enable persistence and leave `persistence_adapter` at `null`, the bundle uses its cache adapter, `kreyu_data_table.<feature>.persistence.adapter.cache`.
+It's provided only if the [Symfony Cache](https://symfony.com/doc/current/components/cache.html) component is installed. If the component is not installed, you'll have to specify an adapter manually if you wish to use the persistence.
 :::
 
 ::: tip
-The persistence subject providers are provided only if the [Symfony Security](https://symfony.com/doc/current/security.html) component is installed.
-If the component is not installed, then the default value equals null, meaning you'll have to specify a subject provider manually if you wish to use the persistence.
+When you enable persistence and leave `persistence_subject_provider` at `null`, the bundle uses the service aliased as `PersistenceSubjectProviderInterface`.
+Without your own alias, that's `kreyu_data_table.persistence.subject_provider.token_storage`, provided only if the [Symfony Security](https://symfony.com/doc/current/security.html) component is installed.
+If neither exists, you'll have to specify a subject provider manually if you wish to use the persistence.
 To use your own provider everywhere, alias `PersistenceSubjectProviderInterface` to your service.
 :::
 

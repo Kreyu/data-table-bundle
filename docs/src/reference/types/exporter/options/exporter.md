@@ -44,6 +44,6 @@ Sets the directory used to store temporary file during the export process.
 ### `tempnam_prefix`
 
 - **type**: `string`
-- **default**: `exporter_`
+- **default**: `'exporter_'`
 
 Sets the prefix used to generate temporary file names during the export process.

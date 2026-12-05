@@ -17,7 +17,7 @@ $builder->addRowAction('details', RowDetailsActionType::class);
 
 ## Options
 
-This action type has no additional options. `href` and `target` from [`ButtonActionType`](button.md) are ignored.
+This action type has no additional options. `href`, `route`, `route_params` and `target` from [`ButtonActionType`](button.md) are ignored.
 
 ## Inherited options
 

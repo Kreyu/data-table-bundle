@@ -154,6 +154,7 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 Note that you have to specify the table alias for each field, as otherwise the data table will add the alias to the beginning, breaking the DQL parser.
+Aliases from your query's `select` (`... AS total`) are left as they are.
 
 Depending on the database collation, sorting can be case sensitive. You can use the DQL `LOWER` function:
 
@@ -175,7 +176,7 @@ kreyu_data_table:
       persistence_enabled: true
       # if persistence is enabled and symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.sorting.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise
+      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -189,7 +190,7 @@ return static function (ContainerConfigurator $container): void {
                 'persistence_enabled' => true,
                 // if persistence is enabled and symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.sorting.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -267,6 +268,7 @@ By default, the sorting loaded from the persistence is not visible in the URL.
 
 It is recommended to make sure the **state** controller is enabled in your `assets/controllers.json`,
 which will automatically append the sorting parameters to the URL, even if multiple data tables are visible on the same page.
+It's enabled by default:
 
 ```json
 {

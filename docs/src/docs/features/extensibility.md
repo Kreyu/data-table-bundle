@@ -14,7 +14,7 @@ and calling methods such as `sort()` or `paginate()` on the data table.
 ### Built-in request handlers
 
 This bundle comes with [HttpFoundationRequestHandler](https://github.com/Kreyu/data-table-bundle/blob/main/src/Request/HttpFoundationRequestHandler.php),
-which supports the [request object](https://github.com/symfony/http-foundation/blob/6.4/Request.php) common for the Symfony applications:
+which supports the [request object](https://github.com/symfony/http-foundation/blob/6.4/Request.php) common for the Symfony applications. It's the default request handler:
 
 ```php
 use App\DataTable\Type\ProductDataTableType;
@@ -355,7 +355,7 @@ class UppercaseExportHeaderExtension extends AbstractDataTableTypeExtension
 
 ### Filter type extensions
 
-The bundle never calls `apply()` on a filter type extension, so code in it doesn't run. The method is deprecated.
+The bundle never calls `apply()` on a filter type extension, so code in it doesn't run. The method is deprecated since 0.34.
 To change how a filter changes the query, do one of these in `buildFilter()`:
 
 - Replace the query logic → `$builder->setHandler()` with your own `FilterHandlerInterface`.
@@ -412,6 +412,7 @@ namespace App\DataTable\Doctrine;
 
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\CursorPaginator;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
@@ -431,6 +432,11 @@ class ResultCachePaginatorFactory implements PaginatorFactoryInterface
         $query->enableResultCache(60);
 
         return $this->inner->create($queryBuilder, $query, $hints);
+    }
+
+    public function createCursorPaginator(QueryBuilder $queryBuilder, Query $query, int $limit, array $hints = []): CursorPaginator
+    {
+        return $this->inner->createCursorPaginator($queryBuilder, $query, $limit, $hints);
     }
 }
 ```

@@ -72,9 +72,12 @@ $builder->addFilter('category', EntityFilterType::class, [
 
 ## Inherited options
 
+With `form_type` left as `EntityType` and a `class` form option, `choice_value` defaults to the entity's identifier field, e.g. `id`, as persistence saves the identifier to restore the selection.
+Entities with a composite identifier get no default.
+
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Bridge\\Doctrine\\Form\\Type\\EntityType',
-    formOptions: `['choice_value' => 'Identifier name of the entity class if 'class' form option is given, e.g. id']`,
+    formOptions: `['choice_value' => entity identifier field, e.g. 'id']`,
     supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::In, Operator::NotIn]',
     activeFilterFormatter: 'new EntityActiveFilterFormatter()'
 }" />

@@ -76,7 +76,7 @@ $builder
 
 ### `method`
 
-- **type**: `string` or `\Closure`
+- **type**: `string` or `\Closure` (if using as a row action)
 - **default**: `'GET'`, or `'POST'` when [`csrf_token_id`](#csrf-token-id) is set
 
 Sets the form's HTTP method. The value is uppercased.
@@ -96,7 +96,7 @@ $builder
 
 ### `button_attr`
 
-- **type**: `array` or `\Closure`
+- **type**: `array` or `\Closure` (if using as a row action)
 - **default**: `[]`
 
 Attributes used to render the form submit button.

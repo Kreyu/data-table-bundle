@@ -23,6 +23,7 @@ This option contains a list of actions. Each action array consists of _three_ op
 > #### `type`
 > 
 > - **type**: `string`
+> - **required**
 > 
 > Fully qualified class name of the [action type](../action.md).
 > <br/><br/>
@@ -41,6 +42,7 @@ This option contains a list of actions. Each action array consists of _three_ op
 > - **default**: `true`
 
 Determines whether the action should be visible.
+The callable gets the column value, which is the whole row data by default, and returns a `bool`.
 
 Example usage:
 

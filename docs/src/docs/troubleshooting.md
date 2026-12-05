@@ -151,7 +151,9 @@ For more information, consider reading:
 
 ## The modals are not closing properly
 
-By default, if you submit a personalization or action confirmation modal, it will be closed,
+This affects the Bootstrap 5 and Tabler themes only, as the other themes use native dialogs.
+
+By default, if you submit a personalization, export or action confirmation modal, it will be closed,
 but the backdrop is still visible. This is a classic issue with Bootstrap modals working with Turbo.
 
 This issue is not related to the DataTableBundle itself, because other modals in the application

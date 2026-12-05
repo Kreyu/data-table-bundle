@@ -16,6 +16,12 @@ The following [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet) expo
 - [Pdf](./exporter/php-spreadsheet/pdf)
 - [Html](./exporter/php-spreadsheet/html)
 
+These types require the PhpSpreadsheet library:
+
+```bash
+composer require phpoffice/phpspreadsheet
+```
+
 ## OpenSpout
 
 The following [OpenSpout](https://github.com/openspout/openspout) exporter types are natively available in the bundle:
@@ -23,3 +29,9 @@ The following [OpenSpout](https://github.com/openspout/openspout) exporter types
 - [Csv](./exporter/open-spout/csv)
 - [Xlsx](./exporter/open-spout/xlsx)
 - [Ods](./exporter/open-spout/ods)
+
+These types require the OpenSpout library:
+
+```bash
+composer require openspout/openspout
+```

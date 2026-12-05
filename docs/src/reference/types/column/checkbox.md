@@ -20,7 +20,7 @@ For details, see [adding checkbox column](../../../docs/components/actions.md#ad
 - **type**: `string`
 - **default**: `'id'`
 
-Name of the property to use in the batch actions.
+Name of the parameter in which batch actions get the identifiers of the checked rows. The identifiers come from the [`property_path`](#property-path), `id` by default.
 
 For more details about this option's influence on the batch actions, see ["Changing identifier parameter name"](../../../docs/components/actions.md#changing-identifier-parameter-name) section.
 

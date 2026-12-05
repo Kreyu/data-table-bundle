@@ -32,6 +32,8 @@ This filter type has no additional options.
 
 ## Inherited options
 
+The `form_options` default applies only while `form_type` stays `DateTimeType`. Keys you pass win.
+
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\DateTimeType',
     formOptions: `['widget' => 'single_text']`,

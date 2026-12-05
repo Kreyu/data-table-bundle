@@ -14,6 +14,9 @@ The [`CallbackFilterType`](https://github.com/Kreyu/data-table-bundle/blob/main/
 
 Sets callable that works as a filter handler.
 
+This option is required.
+The callback gets the query, the filter data and the filter, and changes the query.
+
 ```php
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;

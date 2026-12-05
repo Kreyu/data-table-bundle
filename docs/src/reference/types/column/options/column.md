@@ -129,6 +129,7 @@ Sets the property accessor that reads the [`property_path`](#property-path) from
 
 When provided, this callable will be invoked to read the value from the underlying object that will be used within the column.
 This disables the [PropertyAccessor](https://symfony.com/doc/current/components/property_access.html), described in the [property_path](#property-path) option.
+The callable gets the row data, the column and the column options.
 
 ```php
 $builder
@@ -219,6 +220,7 @@ Its `value` block gets the [column value variables](../../../twig.md#column-valu
 - **default**: `null`
 
 Formats the value to the desired string.
+The callable gets the column data, the row data, the column and the column options. `null` values skip the formatter.
 
 ```php
 $builder
@@ -299,7 +301,7 @@ $builder
 ;
 ```
 
-You can pass a `callable` to perform a dynamic attribute generation:
+You can pass a `callable` to perform a dynamic attribute generation. It gets the column data and the row data:
 
 ```php
 $builder
@@ -330,7 +332,7 @@ $builder
 ;
 ```
 
-If you pass a `callable`, it gets the value and the row data:
+If you pass a `callable`, it gets the column data and the row data:
 
 ```php
 $builder

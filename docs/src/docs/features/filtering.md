@@ -99,7 +99,7 @@ Bookmarked URLs with the old key no longer apply that filter.
 - Esc, the close button and a click on the backdrop close the dialog. Focus moves into the dialog and back to the button.
 - An invalid value reopens the dialog with its error; see [Validating filter values](#validating-filter-values).
 
-The dialog needs the `dialog` Stimulus controller, the same as export and personalization. Enable it in `assets/controllers.json`:
+The dialog needs the `dialog` Stimulus controller, the same as export and personalization. It's enabled by default; if you turned it off, turn it back on in `assets/controllers.json`:
 
 ```json
 "@kreyu/data-table-bundle": {
@@ -114,6 +114,26 @@ The dialog needs the `dialog` Stimulus controller, the same as export and person
 In browser tests, find the parts by their `data-testid`: `kreyu-filters-button`, `kreyu-filters-count`, `kreyu-filters-dialog`, `kreyu-filters-submit` and `kreyu-filters-clear`.
 
 To restyle the button, the dialog or its footer, override the blocks in [Action bar blocks](../../reference/twig.md#action-bar-blocks).
+
+## Staying on the current page
+
+**Filtering goes back to the first page** and keeps the current "per page". To stay on the current page, set `should_reset_to_first_page` to `false` in the `filters_form` block of your theme:
+
+```twig
+{% block filters_form %}
+    {% with { should_reset_to_first_page: false } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+```
+
+`should_keep_per_page: false` drops "per page" the same way. Both default to `true`.
+
+To change one form only, pass them to [`data_table_filters_form()`](../../reference/twig.md#data-table-filters-form):
+
+```twig
+{{ data_table_filters_form(filtration_form, { should_reset_to_first_page: false }) }}
+```
 
 ## Column header filters
 
@@ -145,7 +165,7 @@ $builder
 
 ::: warning
 If a column filter and an `addFilter()` filter share a name, `getDataTable()` throws a `LogicException`. Remove one of them.
-Search filters can't go in a header either; they render in the search bar, so add them with `addFilter()`.
+Search filters can't go in a header either, and throw the same way. They render in the search bar, so add them with `addFilter()`.
 :::
 
 ::: tip Rendering a filter with your own widget?
@@ -319,7 +339,7 @@ kreyu_data_table:
       persistence_enabled: true
       # if persistence is enabled and symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.filtration.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise
+      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -333,7 +353,7 @@ return static function (ContainerConfigurator $container): void {
                 'persistence_enabled' => true,
                 // if persistence is enabled and symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.filtration.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -410,7 +430,7 @@ class ProductController extends AbstractController
 By default, the filters loaded from the persistence are not visible in the URL.
 
 It is recommended to make sure the **state** controller is enabled in your `assets/controllers.json`,
-which will automatically append the filters to the URL, even if multiple data tables are visible on the same page.
+which will automatically append the filters to the URL, even if multiple data tables are visible on the same page. It's enabled by default.
 
 ```json
 {

@@ -275,7 +275,7 @@ Dark mode uses Tailwind's `dark:` variant. By default it follows the system sett
 
 ## Tables inside `prose`
 
-Nothing to do. The daisyUI and Tailwind themes put `not-prose` on the table, so [Tailwind Typography](https://github.com/tailwindlabs/tailwindcss-typography) leaves it alone inside a `prose` element. daisyUI also sets the table's text color and line height, so it doesn't take the article's.
+Nothing to do. The daisyUI and Tailwind themes put `not-prose` on the table's root element, so [Tailwind Typography](https://github.com/tailwindlabs/tailwindcss-typography) leaves it alone inside a `prose` element. daisyUI also sets the table's text color and line height, so it doesn't take the article's.
 
 Bootstrap has no `prose` class. Tabler's `.prose` and `.markdown` don't restyle tables nested in other elements, but the table inherits their larger font size (16 px instead of 14 px).
 
@@ -460,7 +460,7 @@ Column header label → set `label_attr` in the `column_header` block. It lands 
 {% endblock %}
 ```
 
-> `bootstrap_5` and `tabler` overwrite `label_attr`, so it only applies to themes built on `base`. `active_filters_attr` works in every theme, but a `class` there replaces Bootstrap's default `d-flex flex-wrap gap-1`.
+> In `bootstrap_5` and `tabler`, your `label_attr` and `active_attr` classes are added to the theme's own. `active_filters_attr` works in every theme, but a `class` there replaces Bootstrap's default `d-flex flex-wrap align-items-center gap-1`.
 
 Dialogs and disabled pagination links → set the [dialog and pagination variables](../../reference/twig.md#dialog-and-pagination-variables) in the block that renders them. `disabled_attr` works in every theme. Restyle the `base` dialogs without copying their markup:
 
@@ -703,7 +703,7 @@ Built-in templates live in `@KreyuDataTable/column/` and extend each other the w
 If your custom column type sets no `template`, it renders with its parent type's template.
 The [Twig reference](../../reference/twig.md#column-value-variables) lists the variables a `value` block can use.
 
-**Set `template` to a full path inside `data_table/column/` or `@KreyuDataTable/column/`.** Subdirectories work: `data_table/column/admin/weight.html.twig`. Other paths fail when the column is built:
+**Set `template` to a full path inside `data_table/column/` or `@KreyuDataTable/column/`.** Subdirectories work: `data_table/column/admin/weight.html.twig`. Other paths, and paths with a `..` segment, fail when the column is built:
 
 ```
 Resolving options of column "weight" of type "Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType" failed: Template "column/weight.html.twig" is outside the column template directories "data_table/column/" and "@KreyuDataTable/column/". Move it to "data_table/column/weight.html.twig".

@@ -1,6 +1,7 @@
 # Profiler
 
 The bundle has a built-in integration with the [Symfony Profiler](https://symfony.com/doc/current/profiler.html).
+It works in debug mode, with nothing to set up.
 
 ## Usage
 

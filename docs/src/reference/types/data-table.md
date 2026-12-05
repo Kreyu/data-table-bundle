@@ -9,25 +9,34 @@
 - **type**: `null`, `string` or `TranslatableInterface`
 - **default**: `null`
 
+Title of the data table, rendered as an `<h2>` in the action bar.
+
 ### `title_translation_parameters`
 
 - **type**: `array`
 - **default**: `[]`
+
+Parameters used in title translation.
 
 ### `translation_domain`
 
 - **type**: `null`, `bool` or `string`
 - **default**: `null`
 
+Translation domain used in translatable strings in the data table. Columns, filters and actions without their own translation domain use it too.
+If `false`, the translation is disabled.
+
 ### `themes`
 
 - **type**: `null` or `string[]`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `['@KreyuDataTable/theme/base.html.twig', '@KreyuDataTable/theme/icons_none.html.twig']`, from [`defaults.theme`, `defaults.icons` and `defaults.themes`](../configuration.md#data-table-builder-defaults)
+
+Themes to apply for the data table, in order. If the list leaves out `base.html.twig`, it's added in front.
 
 ### `form_themes`
 
 - **type**: `string[]`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults), `[]` unless set
+- **default**: `[]`, from [`defaults.form_themes`](../configuration.md#data-table-builder-defaults)
 
 Your form themes for the table's forms: filters dialog, header filters, search, export and personalization. They're applied after the data table theme, so their blocks win.
 
@@ -42,32 +51,32 @@ See [Your form themes](../../docs/features/theming.md#your-form-themes).
 ### `column_factory`
 
 - **type**: `null` or `ColumnFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.column.factory` service, from [`defaults.column_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `filter_factory`
 
 - **type**: `null` or `FilterFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.filter.factory` service, from [`defaults.filtration.filter_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `action_factory`
 
 - **type**: `null` or `ActionFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.action.factory` service, from [`defaults.action_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `exporter_factory`
 
 - **type**: `null` or `ExporterFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.exporter.factory` service, from [`defaults.exporting.exporter_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `request_handler`
 
 - **type**: `null` or `RequestHandlerInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `RequestHandlerInterface` service, from [`defaults.request_handler`](../configuration.md#data-table-builder-defaults)
 
 ### `label_strategy`
 
 - **type**: `null` or `LabelStrategyInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.label_strategy.sentence` service, from [`defaults.label_strategy`](../configuration.md#data-table-builder-defaults)
 
 Turns column, filter and action names into labels when they have no `label` option.
 `getLabel(string $name, LabelContext $context)` gets the name and what the label is for: `LabelContext::Column`, `Filter` or `Action`. See [Labels](../../docs/features/extensibility.md#labels).
@@ -75,14 +84,14 @@ Turns column, filter and action names into labels when they have no `label` opti
 ### `async`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.async`](../configuration.md#data-table-builder-defaults)
 
 Loads the rows after the page loads, in a Turbo frame. Read it with `$dataTable->getConfig()->isAsync()`.
 
 ### `async_loading`
 
 - **type**: `string` or `AsyncLoading`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `lazy`, from [`defaults.async_loading`](../configuration.md#data-table-builder-defaults)
 
 When the frame loads its rows: `lazy` once the table scrolls into view, `eager` right after the page loads.
 Pass the string or the enum case:
@@ -101,7 +110,7 @@ Read it with `$dataTable->getConfig()->getAsyncLoading()`. It always returns the
 ### `parameter_names`
 
 - **type**: `array<string, string>`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: from [`defaults.parameter_names`](../configuration.md#data-table-builder-defaults)
 
 Names of the query parameters the table reads and writes. `{name}` is replaced with the table name.
 If you leave a key out, it keeps its default name:
@@ -140,12 +149,12 @@ Keep `{name}` in each name when one page shows two tables. Without it, both tabl
 ### `sorting_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `true`, from [`defaults.sorting.enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `sorting_clearable`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `true`, from [`defaults.sorting.clearable`](../configuration.md#data-table-builder-defaults)
 
 Set it to `false` and a sorted column only toggles between ascending and descending; the user can't clear the sorting.
 See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
@@ -153,42 +162,42 @@ See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
 ### `sorting_persistence_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.sorting.persistence_enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `sorting_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.sorting.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `sorting_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.sorting.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `true`, from [`defaults.pagination.enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_persistence_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.pagination.persistence_enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.pagination.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.pagination.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `per_page_choices`
 
 - **type**: `int[]`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `[10, 25, 50, 100]`, from [`defaults.pagination.per_page_choices`](../configuration.md#data-table-builder-defaults)
 
 Choices of the items-per-page select. `[]` hides the select.
 See [Configuring items per page](../../docs/features/pagination.md#configuring-items-per-page).
@@ -196,14 +205,14 @@ See [Configuring items per page](../../docs/features/pagination.md#configuring-i
 ### `pagination_factory`
 
 - **type**: `null` or `PaginationFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `kreyu_data_table.pagination.factory` service, from [`defaults.pagination.pagination_factory`](../configuration.md#data-table-builder-defaults)
 
 See [Replacing the pagination factory](../../docs/features/pagination.md#replacing-the-pagination-factory).
 
 ### `page_visible_range`
 
 - **type**: `int`, `0` or more
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `3`, from [`defaults.pagination.page_visible_range`](../configuration.md#data-table-builder-defaults)
 
 How many page numbers the pagination shows on each side of the current page.
 See [Configuring the visible page range](../../docs/features/pagination.md#configuring-the-visible-page-range).
@@ -228,52 +237,52 @@ See [Skipping the count](../../docs/features/pagination.md#skipping-the-count).
 ### `filtration_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `true`, from [`defaults.filtration.enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_persistence_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.filtration.persistence_enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.filtration.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.filtration.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_form_factory`
 
 - **type**: `null` or `FormFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `form.factory` service, from [`defaults.filtration.form_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.personalization.enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_persistence_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `false`, from [`defaults.personalization.persistence_enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.personalization.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `null`, from [`defaults.personalization.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_form_factory`
 
 - **type**: `null` or `FormFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `form.factory` service, from [`defaults.personalization.form_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `column_visibility_groups`
 
@@ -286,12 +295,12 @@ See [column visibility groups](../../docs/features/column-visibility-groups.md).
 ### `exporting_enabled`
 
 - **type**: `bool`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `true`, from [`defaults.exporting.enabled`](../configuration.md#data-table-builder-defaults)
 
 ### `exporting_form_factory`
 
 - **type**: `null` or `FormFactoryInterface`
-- **default**: value defined in [`defaults` configuration](../configuration.md#data-table-builder-defaults)
+- **default**: `form.factory` service, from [`defaults.exporting.form_factory`](../configuration.md#data-table-builder-defaults)
 
 ### `group_by`
 
@@ -305,7 +314,7 @@ Property path or callable for the group value. Shows a header row above each gro
 - **type**: `null` or `array`
 - **default**: `null`
 
-Content of the details row under each row, opened by a [`RowDetailsActionType`](action/row-details.md) row action. Set one of:
+Content of the details row under each row, opened by a [`RowDetailsActionType`](action/row-details.md) row action. Set one of `template_path` or `url`; both or neither throws an `InvalidOptionsException`:
 
 | Key             | Type                 | Meaning                                                        |
 |-----------------|----------------------|----------------------------------------------------------------|

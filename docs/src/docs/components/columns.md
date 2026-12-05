@@ -33,7 +33,7 @@ class UserDataTableType extends AbstractDataTableType
 This method accepts _three_ arguments:
 
 - column name;
-- column type — with a fully qualified class name;
+- column type — with a fully qualified class name; leave it out for `TextColumnType`;
 - column options — defined by the column type, used to configure the column;
 
 For reference, see [available column types](../../reference/types/column.md).
@@ -142,6 +142,8 @@ If you take a look at the [`AbstractColumnType`](https://github.com/Kreyu/data-t
 you'll see that `getParent()` method returns fully-qualified name of the [`ColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/ColumnType.php) type class.
 This type defines all basic options, such as `label` and `value_attr`.
 :::
+
+Share behavior through `getParent()`, not PHP inheritance: built-in column types are `final`.
 
 ### Rendering the column type
 
@@ -327,7 +329,7 @@ If your extension aims to cover every column type in the system, provide the bas
 
 By default, except for the [BooleanColumnType](../../reference/types/column/boolean.md), column values are not translated.
 
-To enable translation, set the `value_translation_domain` to value other than `false`:
+To enable translation, set the `value_translation_domain` to value other than `false`: a domain, or `null` to use the data table's domain:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
@@ -353,7 +355,7 @@ number_of_months: >-
 Now, when defining the column, provide following options:
 - `value_translation_key` to provide the `number_of_months` key,
 - `value_translation_domain` to provide the `product` domain and enable translation,
-- `value_translation_parameters` to provide the `months` variable.
+- `value_translation_parameters` to provide the `months` variable; a callable gets the column value and the row.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
@@ -372,7 +374,7 @@ the value will be translated without additional configuration, for example:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
-use function \Symfony\Component\Translation\t;
+use function Symfony\Component\Translation\t;
 
 $builder->addColumn('months', TextColumnType::class, [
     'formatter' => fn (int $value) => t('number_of_months', [

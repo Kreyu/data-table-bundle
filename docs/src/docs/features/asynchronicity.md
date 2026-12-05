@@ -19,7 +19,7 @@ which wraps the whole table in the `<turbo-frame>` tag:
 ```twig
 {# @KreyuDataTable/theme/base.html.twig #}
 {% block data_table %}
-    <turbo-frame id="{{ turbo_frame_id }}">
+    <turbo-frame id="{{ turbo_frame_id }}" target="_top">
         {# ... #}
     </turbo-frame>
 {% endblock %}
@@ -31,7 +31,8 @@ This ensures every data table is wrapped in its own frame, making them work asyn
 
 This integration also works on other built-in templates, because they all extend the base one.
 If you're making a data table theme from scratch, make sure the table is wrapped in the Turbo frame, as shown above.
-Point the table's links and forms at the frame with <code v-pre>data-turbo-frame="{{ data_table.vars.turbo_frame_id }}"</code>, not `_self`: Turbo's hover prefetch sends `Turbo-Frame: _self`, which no table matches.
+Point the table's links and forms at the frame with <code v-pre>data-turbo-frame="{{ data_table.vars.turbo_frame_id }}"</code>, as the frame's `target="_top"` sends everything else to the whole page.
+Don't use `_self`: Turbo's hover prefetch sends `Turbo-Frame: _self`, which no table matches.
 
 </div>
 
@@ -86,7 +87,7 @@ class ProductController extends AbstractController
 Notes:
 - Make sure your table is wrapped in a `<turbo-frame>` as shown above; built-in themes already do this.
 - Turbo sends the Turbo-Frame header with the frame id; the bundle reads it for you. You don't need to access headers directly.
-- The trait requires Twig to be available in your controller service (it is auto-wired by Symfony via the `#[Required]` setter).
+- The trait requires Twig to be available in your controller service (it is auto-wired by Symfony via the `#[Required]` setter). Without Twig, `createDataTableTurboResponse()` throws a `LogicException`.
 
 ## Deferred (lazy) loading
 

@@ -47,7 +47,7 @@ class CustomerDataTableType extends AbstractDataTableType
 - **The first group is the default.** `contact` here.
 - **Columns without groups show in every group.** `name` here.
 - **Unknown group names throw** when the data table is built.
-- **Labels are translated** with the data table's [`translation_domain`](../../reference/types/data-table.md#translation-domain). `TranslatableInterface` labels, e.g. `t('Address', domain: 'customer')`, use their own domain.
+- **Labels are translated** with the data table's [`translation_domain`](../../reference/types/data-table.md#translation-domain), unless it's `false`. `TranslatableInterface` labels, e.g. `t('Address', domain: 'customer')`, use their own domain.
 
 The select shows up in the action bar once there are two or more groups.
 

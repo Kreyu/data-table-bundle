@@ -11,8 +11,10 @@ The [`TemplateColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/
 ### `template_path`
 
 - **type**: `string` or `callable`
+- **required**
 
 Sets the path to the template that should be rendered.
+The callable gets the column data and the column, and returns the path.
 
 ### `template_vars`
 
@@ -20,6 +22,7 @@ Sets the path to the template that should be rendered.
 - **default**: `[]`
 
 Sets the variables used within the template.
+The callable gets the column data and the column, and returns the array.
 
 ::: tip
 `template_path` and `template_vars` are not the [`template`](#template) option every column has.

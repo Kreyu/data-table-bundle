@@ -20,6 +20,10 @@ Each function renders one block of the table's themes, so overriding that block 
 | `data_table_personalization_form()` | `personalization_form`                                         |
 | `data_table_export_form()`          | `export_form`                                                  |
 
+Each of these functions passes `variables` to the block on top of the view's own variables.
+Pass `themes` in `variables` to render that call, and everything it renders, with these themes instead of the table's. `base.html.twig` is added in front, and later calls use the table's own themes again.
+Empty values are ignored; any other value that isn't a list throws a `Twig\Error\RuntimeError`.
+
 ### `data_table`
 
 **Usage**: `data_table(data_table_view, variables)`
@@ -44,7 +48,7 @@ Renders the HTML of the data table.
 
 **Usage**: `data_table_action_bar(data_table_view, variables)`
 
-Renders the HTML of the data table action bar, which includes filtration, exporting and personalization features.
+Renders the HTML of the data table action bar, which includes the title, search, filtration, exporting and personalization features. See [Action bar blocks](#action-bar-blocks).
 
 ### `data_table_header_row`
 
@@ -60,13 +64,13 @@ Renders the value row of the data table.
 
 ### `data_table_column_label`
 
-**Usage**: `data_table_column_label(column_view, variables)`
+**Usage**: `data_table_column_label(column_header_view, variables)`
 
 Renders the label of the column. This takes care of all the label translation logic under the hood.
 
 ### `data_table_column_header`
 
-**Usage**: `data_table_column_header(column_view, variables)`
+**Usage**: `data_table_column_header(column_header_view, variables)`
 
 Renders the [column template's](#column-templates) `header` block.
 The bundle's templates render the theme's `column_header` block there. It shows the same label as `data_table_column_label()`,
@@ -74,7 +78,7 @@ and adds the sorting link and the [header filter](../docs/features/filtering.md#
 
 ### `data_table_column_value`
 
-**Usage**: `data_table_column_value(column_view, variables)`
+**Usage**: `data_table_column_value(column_value_view, variables)`
 
 Renders the [column template's](#column-templates) `value` block.
 The value is already read from the row data based on the column's configuration (e.g. a `Project` entity's formatted `name`).
@@ -107,6 +111,8 @@ If given value is instance of `FormInterface`, the `createView()` method will be
 Renders the export form. Accepts both the `FormInterface` and `FormView`.
 If given value is instance of `FormInterface`, the `createView()` method will be called.
 
+> The three form functions pass only `variables` and `form` to their block, without the table's own variables.
+
 ### `data_table_pagination`
 
 **Usage**: `data_table_pagination(pagination_view, variables)`
@@ -115,6 +121,7 @@ Renders the pagination controls.
 
 Additionally, accepts the data table view as a first argument.
 In this case, the pagination view is extracted from the data table view "pagination" variable.
+That variable is `null` with pagination disabled, or while the rows are still to be loaded (`async_deferred`), and the function then throws a `Twig\Error\RuntimeError`.
 
 ### `data_table_pagination_url`
 
@@ -157,9 +164,26 @@ Pass a list of filter views to clear several filters at once.
 **Usage**: `data_table_theme_block(data_table_view, block_name, resetAttr = false)`
 
 Renders the block from the data table's last theme that defines it, with the current template variables.
-`resetAttr = true` renders it with an empty `attr`. Throws an error when no theme defines the block.
+`resetAttr = true` renders it with an empty `attr`. Throws a `Twig\Error\RuntimeError` when no theme defines the block.
 
 Use it in templates outside the table's themes: column templates and your pages. Inside a theme, plain `block()` already reaches every theme of the table, see [Theme order](../docs/features/theming.md#theme-order).
+
+## Tags
+
+### `data_table_theme`
+
+**Usage**: `{% data_table_theme data_table_view theme1 theme2 %}` or `{% data_table_theme data_table_view with [themes] only %}`
+
+Adds themes after the table's own. Every later render of that table uses them.
+`with` takes a list expression. `only` drops the table's themes and keeps `base.html.twig` plus the given ones. `_self` uses the current template as a theme:
+
+```twig
+{% data_table_theme products 'data_table/theme/_group_totals.html.twig' %}
+
+{{ data_table(products) }}
+```
+
+See [Per-table themes](../docs/features/theming.md#per-table-themes).
 
 ## Column templates
 
@@ -355,7 +379,7 @@ The following variables are common to every data table type:
 
 | Variable                         | Usage                                                                                                                                  |
 |----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `themes`                         | Themes to apply for the data table.                                                                                                    |
+| `themes`                         | Themes to apply for the data table, `base.html.twig` first.                                                                            |
 | `form_themes`                    | From the [`form_themes`](types/data-table.md#form-themes) option. Applied after the theme's own form themes in every form of the table. |
 | `name`                           | Name of the data table.                                                                                                                |
 | `turbo_frame_id`                 | `id` of the table's `<turbo-frame>`: `kreyu_data_table_<name>`. Built-in themes set it as `data-turbo-frame` on the table's links and forms. |
@@ -390,17 +414,17 @@ The following variables are common to every data table type:
 | `filtration_data`                | Filtration data with the applied filter values.                                                                                        |
 | `sorting_data`                   | Sorting data with the applied sorting values.                                                                                          |
 | `header_row`                     | Header row view.                                                                                                                       |
-| `value_rows`                     | Value row views.                                                                                                                       |
-| `pagination`                     | Pagination.                                                                                                                            |
-| `actions`                        | Actions defined for the data table.                                                                                                    |
+| `value_rows`                     | Value row views. Empty while `async_deferred` is `true`.                                                                               |
+| `pagination`                     | [Pagination view](#pagination-variables). `null` if pagination is disabled or while `async_deferred` is `true`.                        |
+| `actions`                        | Global actions defined for the data table.                                                                                             |
 | `batch_actions`                  | Batch action views, rendered in the batch action bar.                                                                                  |
 | `has_batch_actions`              | `true` if the data table has at least one batch action. The root element then gets the `batch` Stimulus controller.                   |
-| `filters`                        | Filters defined for the data table.                                                                                                    |
+| `filters`                        | Filters defined for the data table. Empty if filtration is disabled.                                                                   |
 | `exporters`                      | Exporters defined for the data table.                                                                                                  |
-| `column_count`                   | Holds count of the columns, respecting the personalization.                                                                            |
-| `filtration_form`                | Holds an instance of the filtration form view.                                                                                         |
-| `personalization_form`           | Holds an instance of the personalization form view.                                                                                    |
-| `export_form`                    | Holds an instance of the export form view.                                                                                             |
+| `column_count`                   | Holds count of the visible columns, respecting the personalization.                                                                    |
+| `filtration_form`                | Holds an instance of the filtration form view. Set only when filtration is enabled and `async_deferred` is `false`.                    |
+| `personalization_form`           | Holds an instance of the personalization form view. Set only when personalization is enabled and `async_deferred` is `false`.          |
+| `export_form`                    | Holds an instance of the export form view. Set only when exporting is enabled and `async_deferred` is `false`.                         |
 | `url_query_parameters`           | Query parameters of the current state: filters, page, per-page limit, sorting and column group. Empty while `async_deferred` is `true`. The bundle's URLs and forms keep them; see [`data_table_url_query_parameters`](#data-table-url-query-parameters). |
 | `data_table`                     | Data table view itself.                                                                                                                |
 
@@ -514,7 +538,7 @@ Set these variables there to add attributes:
 | `active_attr`   | `<th>` of the sorted column. Merged over `attr`, with both classes kept.                 |
 | `inactive_attr` | `<th>` of a sortable column that isn't sorted. Merged like `active_attr`.                |
 
-> `bootstrap_5` and `tabler` set `label_attr` and `active_attr` themselves, so a theme extending them can't set those two.
+> Built-in themes add their own classes to `label_attr` and `active_attr`, and keep yours.
 
 ### Column value variables
 
@@ -576,6 +600,7 @@ The following variables are common to every action type:
 | `attr`                   | Attributes used in rendering the action.                                                                          |
 | `icon`                   | Icon name from the `icon` option, rendered by the theme's `icon` block. `null` → no icon.                         |
 | `icon_attr`              | Attributes used in rendering the action icon.                                                                     |
+| `icon_only`              | From the [`icon_only`](types/action/button.md#icon-only) option. `true` only when the action also has an `icon`.  |
 | `context`                | Where the action is defined: an `ActionContext` case, `Global`, `Row` or `Batch`.                                 |
 | `batch`                  | `true` for batch actions. Their element gets the selected row identifiers.                                        |
 | `variant`                | Style variant from the `variant` option, e.g. `primary` or `destructive`. `null` → the theme's default.           |

@@ -43,8 +43,8 @@ From [`LinkActionType`](link.md):
 
 ### `href`
 
-- **type**: `string` or `\Closure` (if using as a row action)
-- **default**: `'#'`
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`, which renders `href="#"` unless [`route`](#route) is set
 
 Value of the action link's [href attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-href).
 
@@ -80,6 +80,44 @@ $builder
                         'id' => $post->getId(),
                     ]);
                 },
+            ]),
+        ],
+    ])
+;
+```
+
+### `route`
+
+- **type**: `null`, `string` or `\Closure` (if using as a row action)
+- **default**: `null`
+
+Route name to generate the `href` from.
+
+::: warning
+Set either `href` or `route`. Setting both throws a `LogicException`.
+:::
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route name.
+
+### `route_params`
+
+- **type**: `array` or `\Closure` (if using as a row action)
+- **default**: `[]`
+
+Parameters for the route set in [`route`](#route).
+
+As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the parameters:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType;
+
+$builder
+    ->addRowAction('advanced', DropdownActionType::class, [
+        'actions' => [
+            $builder->createRowAction('update', LinkDropdownItemActionType::class, [
+                'route' => 'post_update',
+                'route_params' => fn (Post $post) => ['id' => $post->getId()],
             ]),
         ],
     ])

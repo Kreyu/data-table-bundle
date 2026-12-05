@@ -14,6 +14,9 @@ Persistence can be toggled per feature with its own configuration:
 - [Saving applied filters](filtering.md#saving-applied-filters)
 - [Saving applied personalization](personalization.md#saving-applied-personalization)
 
+Persistence needs an [adapter](#persistence-adapters) and a [subject provider](#subject-providers).
+The defaults need `symfony/cache` and `symfony/security-bundle`. Without one of them, set your own, or the data table throws a `RuntimeException` naming the missing piece.
+
 ## Persistence adapters
 
 Adapters are classes that allow writing (to) and reading (from) the persistent data source.
@@ -40,7 +43,7 @@ $ bin/console debug:container kreyu_data_table.personalization.persistence.adapt
 The bundle adds a `kreyu_data_table.persistence.cache.default` cache pool, which uses the `cache.adapter.filesystem` adapter, with `tags` enabled.
 
 ::: tip It is recommended to use tag-aware cache adapter!
-The built-in [cache persistence clearer](#persistence-clearers) requires tag-aware cache to clear persistence data.
+The built-in [cache persistence clearer](#persistence-clearers) requires tag-aware cache to clear persistence data. On a cache without tags, it throws a `LogicException`.
 :::
 
 ### Creating custom adapters
@@ -69,6 +72,8 @@ class DatabasePersistenceAdapter implements PersistenceAdapterInterface
     }
 }
 ```
+
+`read()` returns `null` when nothing is saved, or the object `write()` got. Anything else throws a `RuntimeException`.
 
 <div class="tip custom-block" style="padding-top: 8px;">
 
@@ -266,7 +271,7 @@ For more information, see [troubleshooting section](../troubleshooting.md#persis
 
 ### Built-in static subject provider
 
-`kreyu_data_table.persistence.subject_provider.static` returns the same subject for every visitor.
+`kreyu_data_table.persistence.subject_provider.static` returns the same subject, `static`, for every visitor.
 
 ::: danger Every visitor shares one saved state
 When one visitor saves a filter, page or column layout, everyone else gets it too.

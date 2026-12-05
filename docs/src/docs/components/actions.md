@@ -75,7 +75,7 @@ class ProductDataTableType extends AbstractDataTableType
 Those methods accept _three_ arguments:
 
 - action name;
-- action type — with a fully qualified class name;
+- action type — with a fully qualified class name; leave it out for `ButtonActionType`;
 - action options — defined by the action type, used to configure the action;
 
 For reference, see [available action types](../../reference/types/action.md).
@@ -167,7 +167,7 @@ it will be rendered as a button without any additional configuration. However, i
 First, create a custom data table theme with an `action_offcanvas_control` block:
 
 ```twig
-{# templates/data_table/theme.html.twig #}
+{# templates/data_table/theme/_offcanvas.html.twig #}
 
 {% block action_offcanvas_control %}
     <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#{{ identifier }}--offcanvas">
@@ -207,7 +207,7 @@ kreyu_data_table:
   defaults:
     themes:
       # ...
-      - 'data_table/theme.html.twig'
+      - 'data_table/theme/_offcanvas.html.twig'
 ```
 
 ```php [PHP]
@@ -218,7 +218,7 @@ return static function (ContainerConfigurator $container): void {
         'defaults' => [
             'themes' => [
                 // ...
-                'data_table/theme.html.twig',
+                'data_table/theme/_offcanvas.html.twig',
             ],
         ],
     ]);
@@ -301,7 +301,7 @@ class OffcanvasActionType extends AbstractActionType
 Now we can update the template of the type class to use the newly added variables:
 
 ```twig
-{# templates/data_table/theme.html.twig #}
+{# templates/data_table/theme/_offcanvas.html.twig #}
 
 {% block action_offcanvas_control %}
     <button type="button" class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#{{ identifier }}--offcanvas">
@@ -328,6 +328,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView; // [!code ++] 
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class OffcanvasActionType extends AbstractActionType
 {
@@ -337,7 +338,7 @@ class OffcanvasActionType extends AbstractActionType
             $value = $view->parent->vars['value']; // [!code ++] 
 
             foreach (['template_path', 'template_vars'] as $optionName) { // [!code ++] 
-                if (is_callable($options[$optionName])) { // [!code ++] 
+                if ($options[$optionName] instanceof \Closure) { // [!code ++] 
                     $options[$optionName] = $options[$optionName]($value); // [!code ++] 
                 } // [!code ++]
             } // [!code ++]
@@ -358,9 +359,9 @@ class OffcanvasActionType extends AbstractActionType
             ])
             // optionally you can restrict type of the options
             ->setAllowedTypes('template_path', 'string') // [!code --]
-            ->setAllowedTypes('template_path', ['string', 'callable']) // [!code ++]
+            ->setAllowedTypes('template_path', ['string', \Closure::class]) // [!code ++]
             ->setAllowedTypes('template_vars', 'array') // [!code --]
-            ->setAllowedTypes('template_vars', ['array', 'callable']) // [!code ++]
+            ->setAllowedTypes('template_vars', ['array', \Closure::class]) // [!code ++]
         ;
     }
 }
@@ -495,7 +496,7 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 
 Turbo doesn't prefetch the confirm link, so the action's URL is requested only after the user confirms.
 
-To configure the confirmation modal, pass the array as the `confirmation` option:
+To configure the confirmation modal, pass the array as the `confirmation` option. These are the defaults:
 
 ```php
 $builder->addRowAction('remove', ButtonActionType::class, [
@@ -512,7 +513,7 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 
 For details, see the [`confirmation`](../../reference/types/action/action.md#confirmation) option.
 
-Form actions send a CSRF token once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
+Form actions send a CSRF token, and default to `POST`, once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
 The button that opens the confirmation has `data-testid="kreyu-[identifier]--confirmation-trigger"`, e.g. `kreyu-products--row-action--delete--3--confirmation-trigger`. Use it in browser tests.
 
@@ -563,13 +564,11 @@ Batch actions require the user to select specific rows. This is handled by the [
 which simply renders a checkbox with value set to row identifier. To help with that process,
 if at least one batch action is defined, this checkbox column will be added automatically.
 
-This column will be named `__batch`, which can be referenced using the constant:
+This column will be named `__batch`, which can be referenced using the `DataTableBuilderInterface::BATCH_CHECKBOX_COLUMN_NAME` constant.
 
-```php
-use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
-
-$column = $builder->getColumn(DataTableBuilderInterface::BATCH_CHECKBOX_COLUMN_NAME);
-```
+The column is added when the data table is built, after `buildDataTable()`, so calling `$builder->getColumn('__batch')` there throws an exception.
+To configure it, add a `__batch` column yourself, as in the sections below. The bundle then doesn't add its own.
+The automatic column has `priority` set to 1000, so it renders first. Add yours as the first column, or give it a priority too.
 
 This behavior can be disabled (or enabled back again) using the builder's method:
 
@@ -638,6 +637,7 @@ $builder->addColumn('__batch', CheckboxColumnType::class, [
 ### Multiple checkbox columns
 
 Using multiple checkbox columns for a single data table is supported.
+Turn off the automatic `__batch` column, or it gets added as a third one.
 For example, using the following configuration:
 
 ```php
@@ -650,6 +650,7 @@ class ProductDataTableType extends AbstractDataTableType
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
         $builder
+            ->setAutoAddingBatchCheckboxColumn(false)
             ->addColumn('productId', CheckboxColumnType::class, [
                 'property_path' => 'id',
                 'identifier_name' => 'product_id',
@@ -701,7 +702,7 @@ $builder
         'actions' => [
             $builder->createRowAction('update', LinkDropdownItemActionType::class, [
                 'href' => function (Post $post) {
-                    return $this->urlGenerator->generate('post_delete', [
+                    return $this->urlGenerator->generate('post_update', [
                         'id' => $post->getId(),
                     ]);
                 },
@@ -845,7 +846,7 @@ $builder->addRowAction('toggle', FormActionType::class, [
 
 ### Variants in built-in themes
 
-The tables below list Bootstrap 5 and Tabler classes.
+The tables below list Bootstrap 5 and Tabler classes. Without a variant, actions use `primary`.
 
 Link-based actions, [`LinkActionType`](../../reference/types/action/link.md) and [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md), support the following variants:
 
@@ -892,6 +893,10 @@ Button-based actions, such as:
 | `outline-warning`     | `btn-outline-warning`   |
 | `outline-light`       | `btn-outline-light`     |
 | `outline-dark`        | `btn-outline-dark`      |
+
+daisyUI and Tailwind buttons support `primary`, `secondary`, `accent`, `neutral`, `info`, `success`, `warning`, `error`, `danger`, `destructive`, `ghost` and `link`.
+Prefix one with `outline-` for an outlined button; Tailwind outlines only `primary`, `error`, `danger` and `destructive`.
+Without a variant, row actions use `ghost` and other actions use `primary`.
 
 ### Variants in custom themes
 

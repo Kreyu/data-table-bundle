@@ -14,7 +14,6 @@ Expression transformers provide a way to extend Doctrine DQL expressions before 
 The expression transformers can be passed using the `expression_transformers` option:
 
 ```php
-use App\DataTable\Filter\ExpressionTransformer\UnaccentExpressionTransformer;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionTransformer\CallbackExpressionTransformer;
@@ -72,7 +71,7 @@ class ProductDataTableType extends AbstractDataTableType
 
 <div class="warning custom-block" style="padding-top: 8px;">
 
-When using the `trim`, `lower` or `upper` options, their transformers are called **before** the `expression_transformers` ones.
+When using the `trim`, `lower` or `upper` options, their transformers are called in that order, **before** the `expression_transformers` ones.
 
 </div>
 
@@ -104,6 +103,11 @@ class UnaccentExpressionTransformer implements ExpressionTransformerInterface
 }
 ```
 
+::: warning
+This version breaks `LIKE` filters, such as `StringFilterType` with "contains". Their right side is a `LikePattern` that renders with `ESCAPE '\'`, so the escape clause ends up inside `UNACCENT()`.
+Unwrap it with `getPattern()` and wrap the result in a new `LikePattern`, or extend the `AbstractComparisonExpressionTransformer` class shown below, which does that for you.
+:::
+
 If you're sure that the expression transformer requires the expression to be a comparison (it will be in most cases),
 you can extend the `AbstractComparisonExpressionTransformer` class which simplifies the definition:
 
@@ -125,6 +129,8 @@ class UnaccentExpressionTransformer extends AbstractComparisonExpressionTransfor
     }
 }
 ```
+
+It also handles `LIKE` comparisons: `transformRightExpr()` gets the pattern without its `ESCAPE` clause.
 
 The `AbstractComparisonExpressionTransformer` accepts two boolean arguments:
 

@@ -37,7 +37,8 @@ For reference, see [available filter types](../../reference/types/filter.md).
 ### Case-insensitive filters for Postgres or MySQL with a case sensitive collation
 
 If your database does `LIKE` comparisons in a case-sensitive manner (aka `A` is not the same as `a`), but you want
-a filter to be case-insensitive, use the `lower` (or `upper`) option. For optimal performance, it is recommended to
+a filter to be case-insensitive, use the `lower` (or `upper`) option of Doctrine ORM filter types.
+It wraps both sides of the comparison in `LOWER()` (or `UPPER()`). For optimal performance, it is recommended to
 create an additional index in the database on the column with the `lower` function.
 
 ```php
@@ -286,7 +287,7 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 ::: tip This is only a simple example of using the `active_filter_formatter` option.
-[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) has a `choice_label` option that takes the property path of the value to render:
+[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) has a `choice_label` option that takes the property path of the value to render, or a callable that gets the entity:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
@@ -334,7 +335,7 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\StringFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 
-class ProductDataTableType extends AbstractDataTableType
+class BookDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
@@ -371,7 +372,7 @@ use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\StringFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 
-class ProductDataTableType extends AbstractDataTableType
+class BookDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {

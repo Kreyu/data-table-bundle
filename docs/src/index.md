@@ -21,17 +21,17 @@ features:
   - title: Type classes
     details: Class-based configuration, like in a Symfony Form component
   - title: Sorting, filtering, pagination
-    details: Classic triforce of the data tables
+    details: Classic triforce of the data tables, with keyset pagination for large Doctrine tables
   - title: Personalization
     details: User decides the order and visibility of columns
   - title: Persistence
     details: Saving applied data (e.g. filters) between requests
   - title: Exporting
-    details: Popular formats, with or without applied pagination, filters and personalization - you name it
+    details: CSV, XLSX, ODS, PDF and more, with or without applied pagination, filters and personalization - you name it
   - title: Theming
-    details: Every template part of the bundle is customizable using Twig
+    details: Bootstrap 5, Tabler, daisyUI and Tailwind themes, and every template part of the bundle is customizable using Twig
   - title: Data source agnostic
-    details: With Doctrine ORM supported out of the box
+    details: With Doctrine ORM and arrays supported out of the box, and any other source through a proxy query
   - title: Asynchronicity
     details: Thanks to integration with Hotwire Turbo, data tables are asynchronous
 ---

@@ -39,7 +39,6 @@ To disable this behavior, use the `setAutoAddingSearchFilter()` method:
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
 class ProductDataTableType extends AbstractDataTableType
 {
@@ -50,12 +49,12 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
-To override configuration of the automatically added filter, you can add search filter manually with the same name:
+To override configuration of the automatically added filter, you can add search filter manually with the same name.
+Your filter replaces the automatic one, so pass the `handler` option too:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
 
 class ProductDataTableType extends AbstractDataTableType
@@ -76,7 +75,10 @@ class ProductDataTableType extends AbstractDataTableType
 
 - **type**: `callable`
 
-Sets callable that operates on the query passed as a first argument:
+This option is required.
+
+Sets callable that operates on the query passed as a first argument.
+The callable gets the query, the search text and the filter:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
@@ -92,6 +94,8 @@ $builder
 ```
 
 ## Inherited options
+
+The `Search...` placeholder stays when you pass your own `form_options`, unless you set `attr.placeholder`.
 
 <FilterTypeOptions :defaults="{
     label: 'false',

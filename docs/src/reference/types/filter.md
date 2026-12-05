@@ -18,3 +18,7 @@ The built-in Doctrine ORM integration provides additional filter types:
 - [DateRange](filter/doctrine-orm/date-range.md)
 - [Entity](filter/doctrine-orm/entity.md)
 - [DoctrineOrm](filter/doctrine-orm/doctrine-orm.md)
+
+::: warning Doctrine ORM `CallbackFilterType` is deprecated since 0.15
+Use the generic [Callback](filter/callback.md) filter type instead.
+:::

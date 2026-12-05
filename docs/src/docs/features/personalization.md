@@ -14,7 +14,7 @@ The data tables can be _personalized_, which can be helpful when working with ma
 ## Prerequisites
 
 First, make sure the [Stimulus controllers are enabled](../installation.md#enable-the-stimulus-controllers).
-Then, enable the **personalization** controller in your `assets/controllers.json` file:
+Then, make sure the **personalization** controller is enabled in your `assets/controllers.json` file. It's enabled by default:
 
 ```json
 {
@@ -123,7 +123,7 @@ kreyu_data_table:
       persistence_enabled: true
       # if persistence is enabled and symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.personalization.persistence.adapter.cache
-      # if persistence is enabled and symfony/security-bundle is installed, null otherwise
+      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -137,7 +137,7 @@ return static function (ContainerConfigurator $container): void {
                 'persistence_enabled' => true,
                 // if persistence is enabled and symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.personalization.persistence.adapter.cache',
-                // if persistence is enabled and symfony/security-bundle is installed, null otherwise
+                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -215,6 +215,9 @@ There are two ways to configure the default personalization data for the data ta
 
 - using the columns [`priority`](../../reference/types/column/column.md#priority), [`visible`](../../reference/types/column/column.md#visible) and [`personalizable`](../../reference/types/column/column.md#personalizable) options (recommended);
 - using the data table builder's `setDefaultPersonalizationData()` method;
+
+Columns with higher `priority` render first. Columns with `personalizable` set to `false` stay out of the personalization form.
+Columns that `setDefaultPersonalizationData()` leaves out keep their column options.
 
 ```php src/DataTable/Type/ProductDataTableType.php
 use Kreyu\Bundle\DataTableBundle\Column\Type\DateTimeColumnType;
@@ -295,3 +298,5 @@ class DataTablePersonalizationListener
     }
 }
 ```
+
+To register the listener, see [Registering event listeners](extensibility.md#registering-event-listeners).

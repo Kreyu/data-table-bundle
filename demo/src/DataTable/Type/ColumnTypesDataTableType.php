@@ -101,6 +101,11 @@ class ColumnTypesDataTableType extends AbstractDataTableType
             ->addColumn('weight', ColumnType::class, [
                 'label' => 'column_type.column',
             ])
+            ->addColumn('weightInKilograms', NumberColumnType::class, [
+                'label' => 'column_type.custom_template',
+                'property_path' => 'weight',
+                'template' => 'weight',
+            ])
         ;
     }
 

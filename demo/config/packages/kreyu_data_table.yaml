@@ -8,6 +8,9 @@ kreyu_data_table:
         pagination: *persistence
         filtration: *persistence
         personalization: *persistence
+    column_template_paths:
+        '@KreyuDataTable/themes/base.html.twig':
+            - 'data_table/column'
 
 framework:
     cache:

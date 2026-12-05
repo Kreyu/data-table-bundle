@@ -68,7 +68,7 @@
         filter_attr: { class: 'd-flex align-items-center gap-1 mt-1' }|merge(filter_attr|default({})),
         filter_operator_attr,
         filter_value_attr,
-        form_themes: [_self, 'bootstrap_5_layout.html.twig'],
+        form_themes: data_table.vars.themes|merge(['bootstrap_5_layout.html.twig']),
     } %}
         {{ parent() }}
     {% endwith %}
@@ -178,7 +178,7 @@
 {% endblock %}
 
 {% block action_search %}
-    {% form_theme filtration_form with [_self, 'bootstrap_5_layout.html.twig']|merge(data_table.vars.form_themes) %}
+    {% form_theme filtration_form with data_table.vars.themes|merge(['bootstrap_5_layout.html.twig'])|merge(data_table.vars.form_themes) %}
 
     <div class="input-group input-group-sm flex-nowrap">
         {% for child in filtration_form.vars.search_fields %}
@@ -322,8 +322,8 @@
 
 {# Filtration #}
 
-{% block kreyu_data_table_filters_form %}
-    {% with { form_themes: [_self, 'bootstrap_5_layout.html.twig'] } %}
+{% block filters_form %}
+    {% with { form_themes: form.vars.data_table_view.vars.themes|merge(['bootstrap_5_layout.html.twig']) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -339,7 +339,7 @@
 {% endblock %}
 
 {% block filtration_form_row %}
-    {% with { attr: { class: 'col-12 col-md-6' }, form_themes: [_self, 'bootstrap_5_layout.html.twig'] } %}
+    {% with { attr: { class: 'col-12 col-md-6' } } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -358,8 +358,8 @@
 
 {# Personalization #}
 
-{% block kreyu_data_table_personalization_form %}
-    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig']|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
+{% block personalization_form %}
+    {% form_theme form with form.vars.data_table_view.vars.themes|merge(['bootstrap_5_layout.html.twig'])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
         {{ form_start(form, { attr: { 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id } }) }}
@@ -466,8 +466,8 @@
     </div>
 {% endblock %}
 
-{% block kreyu_data_table_export_form %}
-    {% form_theme form with [_self, 'bootstrap_5_layout.html.twig']|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
+{% block export_form %}
+    {% form_theme form with form.vars.data_table_view.vars.themes|merge(['bootstrap_5_layout.html.twig'])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div>
         {{ form_start(form) }}
@@ -520,7 +520,7 @@
     </div>
 {% endblock %}
 
-{% block pagination_widget %}
+{% block pagination %}
     <div class="card-footer">
         <div class="d-flex flex-wrap justify-content-between align-items-center flex-lg-row flex-column gap-2">
             {{ parent() }}
@@ -794,30 +794,12 @@
         'outline-dark': 'btn-outline-dark',
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
 
-    {% set base_classes = base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2' %}
-    {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
-
-    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
-
-    {% if confirmation and not disabled %}
-        {% set attr = {
-            'data-bs-toggle': 'modal',
-            'data-bs-target': '#' ~ confirmation.identifier,
-            'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
-        }|merge(attr) %}
-
-        {% set confirm_button_attr = { href, 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr|default({})) %}
-
-        {% if batch %}
-            {% set confirm_button_attr = {
-                'data-kreyu--data-table-bundle--batch-target': 'identifierHolder',
-            }|merge(confirm_button_attr) %}
-        {% endif %}
-
-        {% with { attr, confirm_button_attr } %}{{ block('action_confirmation_modal') }}{% endwith %}
-    {% endif %}
-
-    {% with { confirmation: false } %}{{ parent() }}{% endwith %}
+    {% with {
+        base_classes: base_classes ?? 'btn btn-sm text-nowrap d-inline-flex align-items-center gap-2',
+        variant_classes: variant_classes ?? variants[variant ?? default_variant ?? 'primary'] ?? '',
+    } %}
+        {{- block('action_link_control') -}}
+    {% endwith %}
 {%- endblock %}
 
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType #}
@@ -921,7 +903,7 @@
     {% else %}
         <div class="d-inline-block" data-controller="kreyu--data-table-bundle--dialog">
             <a{{ _self.attributes(attr) }}>
-                {% with { attr: {} } %}{{- block('action_control', theme, _context) -}}{% endwith %}
+                {% with { attr: {} } %}{{- block('action_control') -}}{% endwith %}
             </a>
 
             <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-hidden="true">
@@ -976,7 +958,7 @@
         {{ block('action_disabled_control') }}
     {% else %}
         <button{{ _self.attributes(attr) }}>
-            {% with { attr: {} } %}{{- block('action_control', theme) -}}{% endwith %}
+            {% with { attr: {} } %}{{- block('action_control') -}}{% endwith %}
         </button>
 
         {# We must define the confirmation modals outside the ul/li, because the ul is in "position: relative" and that does not work properly with modals. #}
@@ -1032,11 +1014,6 @@
         emphasis: 'link-body-emphasis',
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
 
-    {% set base_classes = base_classes ?? 'd-inline-flex align-items-center gap-2 dropdown-item' %}
-    {% set variant_classes = variant_classes ?? variants[variant] ?? '' %}
-
-    {% set attr = attr|merge({ class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim }) %}
-
     {% if confirmation and not disabled %}
         {% set attr = {
             'data-bs-toggle': 'modal',
@@ -1045,7 +1022,14 @@
         }|merge(attr) %}
     {% endif %}
 
-    {% with { confirmation: false, batch: batch and not confirmation } %}{{ parent() }}{% endwith %}
+    {% with {
+        base_classes: base_classes ?? 'd-inline-flex align-items-center gap-2 dropdown-item',
+        variant_classes: variant_classes ?? variants[variant] ?? '',
+        confirmation: false,
+        batch: batch and not confirmation,
+    } %}
+        {{- block('action_link_control') -}}
+    {% endwith %}
 {% endblock %}
 
 {% block sort_arrow_none %}

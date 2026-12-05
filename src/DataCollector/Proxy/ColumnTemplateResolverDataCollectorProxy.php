@@ -9,11 +9,11 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataCollector\DataTableDataCollectorInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
+use Kreyu\Bundle\DataTableBundle\Twig\TemplateExtendsChain;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Environment;
 use Twig\Error\Error as TwigError;
-use Twig\Node\Expression\ConstantExpression;
 
 class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolverInterface, ResetInterface
 {
@@ -25,14 +25,10 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
      */
     private array $checkedColumns = [];
 
-    /**
-     * @var array<string, list<string>>
-     */
-    private array $extendsChains = [];
-
     public function __construct(
         private readonly ColumnTemplateResolverInterface $resolver,
         private readonly DataTableDataCollectorInterface $dataCollector,
+        private readonly TemplateExtendsChain $templateExtendsChain,
     ) {}
 
     public function resolve(Environment $environment, ColumnHeaderView|ColumnValueView $view): string
@@ -47,8 +43,10 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         /** @var list<string> $themes */
         $themes = $dataTableView->vars['themes'];
 
-        /** @var string $columnTemplate */
-        $columnTemplate = $view->vars['template'];
+        /** @var string $configuredTemplate */
+        $configuredTemplate = $view->vars['template'];
+
+        $columnTemplate = ColumnTemplateResolver::expandShortName($configuredTemplate);
 
         $columnPath = $this->getColumnPath($view);
         $columnKey = serialize([spl_object_id($environment), $dataTableName, $themes, $columnPath, $columnTemplate]);
@@ -63,7 +61,7 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         $columnName = $this->formatColumnPath($columnPath);
 
         try {
-            $extendsChain = $this->getExtendsChain($environment, $template);
+            $extendsChain = $this->templateExtendsChain->get($environment, $template);
         } catch (TwigError $error) {
             $this->dataCollector->collectColumnTemplateWarning(
                 $dataTableName,
@@ -115,7 +113,6 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
     public function reset(): void
     {
         $this->checkedColumns = [];
-        $this->extendsChains = [];
 
         if ($this->resolver instanceof ResetInterface) {
             $this->resolver->reset();
@@ -177,7 +174,7 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
                     sprintf(
                         'Or create "%s" that extends "%s", in a directory listed for "%s" or for a theme that extends it in "%s".',
                         ColumnTemplateResolver::getThemedTemplate(self::DIRECTORY_PLACEHOLDER, $column['template']),
-                        $column['template'],
+                        $extendsChain[0],
                         $theme,
                         ColumnTemplateResolver::TEMPLATE_PATHS_CONFIG,
                     ),
@@ -199,12 +196,12 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         $handledPaths = [];
 
         foreach ($themePaths as $paths) {
-            foreach ($paths as $path) {
+            foreach ($paths as $index => $path) {
                 $themedColumnTemplate = ColumnTemplateResolver::getThemedTemplate($path, $columnTemplate);
                 $hasThemedColumnTemplate = $loader->exists($themedColumnTemplate);
 
                 if ($hasThemedColumnTemplate) {
-                    $handledPaths = [...$handledPaths, ...$paths];
+                    $handledPaths = [...$handledPaths, ...array_slice($paths, $index)];
 
                     break;
                 }
@@ -290,62 +287,5 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         }
 
         return $columnName;
-    }
-
-    /**
-     * @return list<string>
-     *
-     * @throws TwigError
-     */
-    private function getExtendsChain(Environment $environment, string $template): array
-    {
-        $cacheKey = spl_object_id($environment)."\n".$template;
-        $isCached = array_key_exists($cacheKey, $this->extendsChains);
-
-        if ($isCached) {
-            return $this->extendsChains[$cacheKey];
-        }
-
-        $extendsChain = [];
-        $chainTemplate = $template;
-
-        while ($chainTemplate !== null) {
-            $isCircularChain = in_array($chainTemplate, $extendsChain, strict: true);
-
-            if ($isCircularChain) {
-                break;
-            }
-
-            $extendsChain[] = $chainTemplate;
-            $chainTemplate = $this->findParentTemplate($environment, $chainTemplate);
-        }
-
-        return $this->extendsChains[$cacheKey] = $extendsChain;
-    }
-
-    /**
-     * @throws TwigError
-     */
-    private function findParentTemplate(Environment $environment, string $template): ?string
-    {
-        $source = $environment->getLoader()->getSourceContext($template);
-        $module = $environment->parse($environment->tokenize($source));
-
-        $hasParent = $module->hasNode('parent');
-
-        if (!$hasParent) {
-            return null;
-        }
-
-        $parent = $module->getNode('parent');
-
-        if (!$parent instanceof ConstantExpression) {
-            return null;
-        }
-
-        /** @var mixed $parentTemplate */
-        $parentTemplate = $parent->getAttribute('value');
-
-        return is_string($parentTemplate) ? $parentTemplate : null;
     }
 }

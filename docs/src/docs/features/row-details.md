@@ -149,7 +149,7 @@ After each value row:
 
 ```twig
 {% if value_row.vars.row_details %}
-    {{ block('table_body_row_details', theme) }}
+    {{ block('table_body_row_details') }}
 {% endif %}
 ```
 :::

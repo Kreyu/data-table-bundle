@@ -2,8 +2,23 @@
 
 ## Functions
 
-Even though the helper functions simply renders a template block of a specific part of the data table,
-they are very useful because they take use the theme configured in bundle.
+Each function renders one block of the table's themes, so overriding that block changes what it renders:
+
+| Function                            | Renders block                                                  |
+|-------------------------------------|----------------------------------------------------------------|
+| `data_table()`                      | `data_table`                                                   |
+| `data_table_table()`                | `table`                                                        |
+| `data_table_action_bar()`           | `action_bar`                                                   |
+| `data_table_header_row()`           | `header_row`                                                   |
+| `data_table_value_row()`            | `value_row`                                                    |
+| `data_table_column_label()`         | `column_header_label`                                          |
+| `data_table_column_header()`        | `header` of the [column template](#column-templates)           |
+| `data_table_column_value()`         | `value` of the column template                                 |
+| `data_table_action()`               | `kreyu_data_table_action`, which renders `action_<block prefix>_control` |
+| `data_table_pagination()`           | `pagination`                                                   |
+| `data_table_filters_form()`         | `filters_form`                                                 |
+| `data_table_personalization_form()` | `personalization_form`                                         |
+| `data_table_export_form()`          | `export_form`                                                  |
 
 ### `data_table`
 
@@ -68,7 +83,7 @@ The value is already read from the row data based on the column's configuration 
 
 **Usage**: `data_table_action(action_view, variables)`
 
-Renders one action through its `action_<block prefix>_control` block. Themes without that block fall back to the parent type's block, e.g. `action_button_control`.
+Renders one action through its `action_<block prefix>_control` block. Without that block, the parent type's block renders it: `base` has no `action_button_control`, so button actions render `action_link_control` there.
 Renders nothing when the action's `visible` variable is `false`.
 
 ### `data_table_filters_form`
@@ -143,14 +158,8 @@ Pass a list of filter views to clear several filters at once.
 
 Renders the block from the data table's last theme that defines it, with the current template variables.
 `resetAttr = true` renders it with an empty `attr`. Throws an error when no theme defines the block.
-Use it in a theme to render a block that a later theme may override.
 
-### `data_table_form_aware`
-
-**Usage**: `data_table_form_aware(data_table_view, form_view, data_table_variables, form_variables)`
-
-Deprecated. Renders the data table with its `<table>` inside the given form.
-Render the table with `data_table()` instead, and link the fields inside it to your form with the `form` HTML attribute.
+Use it in templates outside the table's themes: column templates and your pages. Inside a theme, plain `block()` already reaches every theme of the table, see [Theme order](../docs/features/theming.md#theme-order).
 
 ## Column templates
 
@@ -173,10 +182,11 @@ kreyu_data_table:
       - 'themes/data_table/column'
 ```
 
-Files there replace a column's template. Their path inside the directory comes from the template's name: bundle templates keep only their file name, other templates their full name without a leading `@`:
+Files there replace a column's template. Their path inside the directory comes from the template's name: short names and bundle templates keep only their file name, other templates their full name without a leading `@`:
 
 | Column `template`                         | Replaced by                                      |
 |-------------------------------------------|--------------------------------------------------|
+| `weight`                                  | `<directory>/weight.html.twig`                   |
 | `@KreyuDataTable/column/number.html.twig` | `<directory>/number.html.twig`                   |
 | `data_table/column/weight.html.twig`      | `<directory>/data_table/column/weight.html.twig` |
 | `@Acme/column/price.html.twig`            | `<directory>/Acme/column/price.html.twig`        |
@@ -184,11 +194,13 @@ Files there replace a column's template. Their path inside the directory comes f
 Themes also use the directories of the themes they extend, after their own. Themes that extend `@KreyuDataTable/themes/bootstrap_5.html.twig` find Bootstrap's copies without listing them.
 
 Within a theme, the last directory wins, and the data table's last theme wins over the ones before it.
-Without a match, the column renders its `template` as is.
+Without a match, the column renders its `template` as is. Short names fall back to `@KreyuDataTable/column/<name>.html.twig`.
+If that doesn't exist either, rendering fails with a `Twig\Error\LoaderError` that lists every path it tried.
+To use short names for your own templates, list your directory under `@KreyuDataTable/themes/base.html.twig`, see [Column template paths](configuration.md#column-template-paths).
 
 ::: warning
-Your theme must not define a `column_value`, `column_<type>_value`, `column_<type>_header`, `kreyu_data_table_column_value`, `kreyu_data_table_column_header` or `column_template_paths` block. Rendering a column then throws a `LogicException`.
-Move column markup to a column template's `value` or `header` block, and directories to the `column_template_paths` config. The exception says where.
+Columns no longer render the `column_value`, `column_<type>_value`, `column_<type>_header`, `kreyu_data_table_column_value`, `kreyu_data_table_column_header` and `column_template_paths` theme blocks. If your theme still defines one, it's ignored.
+Move column markup to a column template's `value` or `header` block, and directories to the `column_template_paths` config.
 :::
 
 ### `icon`
@@ -237,15 +249,15 @@ Override one block to change one part:
 | `batch_action_bar`                                 | Selected count and batch actions. Hidden until a row is selected.                                         |
 | `batch_action_bar_title`                           | Selected count.                                                                                           |
 | `batch_action_bar_actions`                         | Batch actions.                                                                                            |
-| `kreyu_data_table_filters_form`                    | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: a `<div>` with `filtration_form_row` for each filter, then `filtration_form_footer`. |
+| `filters_form`                                     | Filter form, rendered by `data_table_filters_form()`. Its fields render in `filtration_form_content`: a `<div>` with `filtration_form_row` for each filter, then `filtration_form_footer`. |
 | `filtration_form_footer`                           | Footer of the filter form (`data-testid="kreyu-filters-footer"`): `filtration_form_clear`, while a filter is active, then `filtration_form_submit`. |
 | `filtration_form_clear`                            | **Clear all filters** link (`data-testid="kreyu-filters-clear"`).                                         |
 | `filtration_form_submit`                           | **Filter** button (`data-testid="kreyu-filters-submit"`). Submits the filter form into the table's Turbo frame. |
 | `kreyu_data_table_filter_data_row`                 | Form theme block for one filter of the filters dialog: label, fields and the filter's errors (`form_errors(form)`). |
-| `kreyu_data_table_export_form`                     | Export form, rendered by `data_table_export_form()`. It renders `export_form_fields` and `export_form_submit`. |
+| `export_form`                                      | Export form, rendered by `data_table_export_form()`. It renders `export_form_fields` and `export_form_submit`. |
 | `export_form_fields`                               | Fields of the export form.                                                                                |
 | `export_form_submit`                               | Submit button of the export form.                                                                         |
-| `kreyu_data_table_personalization_form`            | Personalization form, rendered by `data_table_personalization_form()`. It renders `personalization_form_help`, `personalization_form_columns` and `personalization_form_submit`. |
+| `personalization_form`                             | Personalization form, rendered by `data_table_personalization_form()`. It renders `personalization_form_help`, `personalization_form_columns` and `personalization_form_submit`. |
 | `personalization_form_help`                        | Help text above the column lists.                                                                         |
 | `personalization_form_columns`                     | Visible and hidden column lists. Renders `personalization_form_column_list` for each, with `visible` and `column_list_title` set. |
 | `personalization_form_column_list`                 | One list: a `<fieldset>` with `column_list_title` as its legend, then `personalization_form_column_list_items`. |

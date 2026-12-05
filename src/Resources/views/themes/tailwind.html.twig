@@ -4,7 +4,7 @@
 
 {% trans_default_domain 'KreyuDataTable' %}
 
-{% block kreyu_data_table %}
+{% block data_table %}
     {% set root_attr = root_attr|default({}) %}
 
     {% with { root_attr: root_attr|merge({ class: (_self.box_class() ~ ' not-prose divide-y divide-neutral-200 *:first:rounded-t-[inherit] *:last:rounded-b-[inherit] dark:divide-neutral-800 ' ~ root_attr.class|default(''))|trim }) } %}
@@ -123,12 +123,6 @@
     {{ parent() }}
 {% endblock %}
 
-{% block kreyu_data_table_filters_form %}
-    {% with { form_themes: form_themes|default([_self]) } %}
-        {{ parent() }}
-    {% endwith %}
-{% endblock %}
-
 {% block filtration_form_content %}
     {% with {
         attr: attr|default({})|merge({ class: ('grid grid-cols-1 items-start gap-4 sm:grid-cols-2 ' ~ attr.class|default(''))|trim }),
@@ -190,12 +184,6 @@
             {{ form_widget(child, { attr: child.vars.attr|merge({ class: (attr.class|default(_self.field_class()) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
         {% endfor %}
     </div>
-{% endblock %}
-
-{% block kreyu_data_table_personalization_form %}
-    {% with { form_themes: form_themes|default([_self]) } %}
-        {{ parent() }}
-    {% endwith %}
 {% endblock %}
 
 {% block personalization_form_help %}
@@ -304,7 +292,6 @@
             filter_attr: filter_attr|default({})|merge({ class: ('mt-1.5 flex items-center gap-1 font-normal ' ~ filter_attr.class|default(''))|trim }),
             filter_operator_attr: filter_operator_attr|default({})|merge({ class: [_self.field_class() ~ ' w-auto', filter_form.operator.vars.attr.class|default(''), filter_operator_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
             filter_value_attr: filter_value_attr|default({})|merge({ class: [value_class, filter_form.value.vars.attr.class|default(''), filter_value_attr.class|default('')]|filter(c => c is not empty)|join(' ') }),
-            form_themes: form_themes|default([_self]),
         } %}
             {{ parent() }}
         {% endwith %}
@@ -315,7 +302,7 @@
     {% with { svg_icon_name: 'selector', svg_icon_class: 'size-4 opacity-50' } %}{{ block('svg_icon') }}{% endwith %}
 {% endblock %}
 
-{% block pagination_widget %}
+{% block pagination %}
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 text-sm">{{ parent() }}</div>
 {% endblock %}
 
@@ -362,15 +349,15 @@
 {%- endblock %}
 
 {% block action_link_control %}
-    {% set attr = attr|merge({ class: (_self.link_class(variant ?? default_variant ?? 'primary', variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
+    {% set attr = attr|merge({ class: ((link_control_class ?? _self.link_class(variant ?? default_variant ?? 'primary', variants ?? {})) ~ ' ' ~ attr.class|default(''))|trim }) %}
 
     {{ parent() }}
 {% endblock %}
 
 {% block action_button_control %}
-    {% set attr = attr|merge({ class: (_self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) ~ ' ' ~ attr.class|default(''))|trim }) %}
-
-    {{ parent() }}
+    {% with { link_control_class: _self.button_class(variant ?? default_variant ?? null, context, variants ?? {}, icon_only ? 'icon' : null) } %}
+        {{ block('action_link_control') }}
+    {% endwith %}
 {% endblock %}
 
 {% block action_form_control %}
@@ -452,10 +439,9 @@
 {% endblock %}
 
 {% block action_link_dropdown_item_control %}
-    {% set attr = attr|default({}) %}
-    {% set attr = attr|merge({ class: (_self.dropdown_item_class(variant, variants ?? {}) ~ ' ' ~ attr.class|default(''))|trim }) %}
-
-    {{ parent() }}
+    {% with { link_control_class: _self.dropdown_item_class(variant, variants ?? {}) } %}
+        {{ block('action_link_control') }}
+    {% endwith %}
 {% endblock %}
 
 {% block action_confirmation_modal %}

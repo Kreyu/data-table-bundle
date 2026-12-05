@@ -17,12 +17,24 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Contracts\Service\ResetInterface;
+use Twig\BlockChain;
 use Twig\Environment;
 use Twig\Error\Error as TwigException;
 use Twig\Error\RuntimeError;
 
-class DataTableRenderer implements DataTableRendererInterface
+class DataTableRenderer implements DataTableRendererInterface, ResetInterface
 {
+    /**
+     * @var array<string, BlockChain>
+     */
+    private array $blockChains = [];
+
+    /**
+     * @var array<string, array<string, string>>
+     */
+    private array $blockThemes = [];
+
     public function __construct(
         private readonly ColumnSortUrlGeneratorInterface $columnSortUrlGenerator,
         private readonly FilterClearUrlGeneratorInterface $filterClearUrlGenerator,
@@ -58,33 +70,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view, $variables),
-            blockName: 'kreyu_data_table',
-        );
-    }
-
-    /**
-     * @param array<string, mixed> $dataTableVariables
-     * @param array<string, mixed> $formVariables
-     *
-     * @throws TwigException|\Throwable
-     *
-     * @deprecated Render the table with "data_table()" and link its fields to your form with the "form" HTML attribute.
-     */
-    public function renderDataTableFormAware(
-        Environment $environment,
-        DataTableView $view,
-        FormView $formView,
-        array $dataTableVariables = [],
-        array $formVariables = [],
-    ): string {
-        return $this->renderThemeBlock(
-            environment: $environment,
-            context: array_merge($view->vars, $dataTableVariables, [
-                'form' => $formView,
-                'form_variables' => $formVariables,
-            ]),
-            dataTable: $this->getDecoratedDataTable($view, $dataTableVariables),
-            blockName: 'kreyu_data_table_form_aware',
+            blockName: 'data_table',
         );
     }
 
@@ -99,7 +85,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view, $variables),
-            blockName: 'kreyu_data_table_table',
+            blockName: 'table',
         );
     }
 
@@ -117,7 +103,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view, $variables),
-            blockName: 'kreyu_data_table_action_bar',
+            blockName: 'action_bar',
         );
     }
 
@@ -132,7 +118,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view->parent, $variables),
-            blockName: 'kreyu_data_table_header_row',
+            blockName: 'header_row',
         );
     }
 
@@ -147,7 +133,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view->parent, $variables),
-            blockName: 'kreyu_data_table_value_row',
+            blockName: 'value_row',
         );
     }
 
@@ -162,7 +148,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view->getDataTable(), $variables),
-            blockName: 'kreyu_data_table_column_label',
+            blockName: 'column_header_label',
         );
     }
 
@@ -222,7 +208,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: array_merge($view->vars, $variables),
             dataTable: $this->getDecoratedDataTable($view->parent, $variables),
-            blockName: 'kreyu_data_table_pagination',
+            blockName: 'pagination',
         );
     }
 
@@ -244,7 +230,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: ['form' => $form],
             dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'kreyu_data_table_filters_form',
+            blockName: 'filters_form',
         );
     }
 
@@ -266,7 +252,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: ['form' => $form],
             dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'kreyu_data_table_personalization_form',
+            blockName: 'personalization_form',
         );
     }
 
@@ -288,7 +274,7 @@ class DataTableRenderer implements DataTableRendererInterface
             environment: $environment,
             context: ['form' => $form],
             dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'kreyu_data_table_export_form',
+            blockName: 'export_form',
         );
     }
 
@@ -304,28 +290,33 @@ class DataTableRenderer implements DataTableRendererInterface
     ): string {
         /** @var list<string> $themes */
         $themes = $dataTable->vars['themes'];
-        $hasAttributes = array_key_exists('attr', $context);
+        $blockTheme = $this->getBlockThemes($environment, $themes)[$blockName] ?? null;
+
+        if ($blockTheme === null) {
+            throw new RuntimeError(sprintf(
+                'Block "%s" does not exist in any configured data table theme: %s.',
+                $blockName,
+                implode(', ', array_map(static fn (string $theme) => "\"{$theme}\"", $themes)),
+            ));
+        }
+
+        /** @var array<string, mixed> $blockContext */
+        $blockContext = $context;
+        $hasAttributes = array_key_exists('attr', $blockContext);
 
         if ($resetAttr && $hasAttributes) {
-            $context['attr'] = [];
+            $blockContext['attr'] = [];
         }
 
-        foreach (array_reverse($themes) as $theme) {
-            $wrapper = $environment->load($theme);
-            $hasBlock = $wrapper->hasBlock($blockName, $context);
+        $blockContext['theme'] = $blockTheme;
 
-            if ($hasBlock) {
-                $context['theme'] = $theme;
+        return $this->getBlockChain($environment, $themes)->renderBlock($blockName, $blockContext);
+    }
 
-                return $wrapper->renderBlock($blockName, $context);
-            }
-        }
-
-        throw new RuntimeError(sprintf(
-            'Block "%s" does not exist in any configured data table theme: %s.',
-            $blockName,
-            implode(', ', array_map(static fn (string $theme) => "\"{$theme}\"", $themes)),
-        ));
+    public function reset(): void
+    {
+        $this->blockChains = [];
+        $this->blockThemes = [];
     }
 
     /**
@@ -393,13 +384,12 @@ class DataTableRenderer implements DataTableRendererInterface
         string $prefix,
         string $suffix,
     ): array {
-        $dataTable = $view->getDataTable();
-
         /** @var list<string> $blockPrefixes */
         $blockPrefixes = $view->vars['block_prefixes'];
 
         /** @var list<string> $themes */
-        $themes = $dataTable->vars['themes'];
+        $themes = $view->getDataTable()->vars['themes'];
+        $blockThemes = $this->getBlockThemes($environment, $themes);
 
         /** @var array<string, mixed> $context */
         $context = array_merge($view->vars, $variables);
@@ -412,20 +402,61 @@ class DataTableRenderer implements DataTableRendererInterface
                 $blockName = $prefix.'_'.$blockName;
             }
 
-            foreach ($themes as $theme) {
-                $wrapper = $environment->load($theme);
-                $hasBlock = $wrapper->hasBlock($blockName, $context);
+            $hasBlock = array_key_exists($blockName, $blockThemes);
 
-                if ($hasBlock) {
-                    $context['block_name'] = $blockName;
-                    $context['block_theme'] = $theme;
+            if ($hasBlock) {
+                $context['block_name'] = $blockName;
 
-                    break 2;
-                }
+                break;
             }
         }
 
         return $context;
+    }
+
+    /**
+     * @param list<string> $themes
+     */
+    private function getBlockChain(Environment $environment, array $themes): BlockChain
+    {
+        $cacheKey = $this->getThemeListCacheKey($environment, $themes);
+
+        return $this->blockChains[$cacheKey] ??= new BlockChain($environment, array_reverse($themes));
+    }
+
+    /**
+     * @param list<string> $themes
+     *
+     * @return array<string, string> block name → last theme that defines it, directly or through "extends"
+     */
+    private function getBlockThemes(Environment $environment, array $themes): array
+    {
+        $cacheKey = $this->getThemeListCacheKey($environment, $themes);
+        $isCached = array_key_exists($cacheKey, $this->blockThemes);
+
+        if ($isCached) {
+            return $this->blockThemes[$cacheKey];
+        }
+
+        $blockThemes = [];
+
+        foreach (array_reverse($themes) as $theme) {
+            $blockNames = $environment->load($theme)->getBlockNames();
+
+            foreach ($blockNames as $blockName) {
+                $blockThemes[$blockName] ??= $theme;
+            }
+        }
+
+        return $this->blockThemes[$cacheKey] = $blockThemes;
+    }
+
+    /**
+     * @param list<string> $themes
+     */
+    private function getThemeListCacheKey(Environment $environment, array $themes): string
+    {
+        return implode("\n", [spl_object_id($environment), ...$themes]);
     }
 
     /**

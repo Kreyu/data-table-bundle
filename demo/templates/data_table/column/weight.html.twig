@@ -1,0 +1,15 @@
+{% extends '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig' %}
+
+{% block value %}
+    {% if value is not null and use_intl_formatter %}
+        {% set value = value|format_number(intl_formatter_options.attrs, intl_formatter_options.style) %}
+    {% endif %}
+
+    {% if value is not null %}
+        {% set value = 'product.weight_in_kilograms'|trans({ '%weight%': value }) %}
+    {% endif %}
+
+    {% with { use_intl_formatter: false } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}

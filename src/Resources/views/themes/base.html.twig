@@ -2,7 +2,7 @@
 
 {# Base HTML Theme #}
 
-{% block kreyu_data_table %}
+{% block data_table %}
     {% set frame_attr = { id: turbo_frame_id, target: '_top' } %}
 
     {% if async_deferred %}
@@ -11,7 +11,7 @@
 
     <turbo-frame {% with { attr: frame_attr } %}{{ block('attributes') }}{% endwith %}>
         {% if async_deferred %}
-            {{ block('async_placeholder', theme) }}
+            {{ block('async_placeholder') }}
         {% else %}
             {% set stimulus_controllers = ['kreyu--data-table-bundle--state'] %}
 
@@ -26,8 +26,8 @@
             }) %}
 
             <div{% with { attr: root_attr } %}{{ block('attributes') }}{% endwith %}>
-                {{ block('action_bar', theme) }}
-                {{ block('table', theme) }}
+                {{ block('action_bar') }}
+                {{ block('table') }}
 
                 {% if pagination_enabled %}
                     {{ data_table_pagination(pagination) }}
@@ -39,54 +39,6 @@
 
 {% block async_placeholder %}
     <progress>{{ 'Loading'|trans({}, 'KreyuDataTable') }}</progress>
-{% endblock %}
-
-{% block kreyu_data_table_form_aware %}
-    {% deprecated 'The "kreyu_data_table_form_aware" block is deprecated. Instead of wrapping the data table with form, reference it by using the "form" HTML attribute.' %}
-
-    {% set frame_attr = { id: turbo_frame_id, target: '_top' } %}
-
-    {% if async_deferred %}
-        {% set frame_attr = frame_attr|merge({ src: app.request.requestUri, loading: async_loading }) %}
-    {% endif %}
-
-    <turbo-frame {% with { attr: frame_attr } %}{{ block('attributes') }}{% endwith %}>
-        {% if async_deferred %}
-            {{ block('async_placeholder', theme) }}
-        {% else %}
-            {% set stimulus_controllers = ['kreyu--data-table-bundle--state'] %}
-
-            {% if has_batch_actions %}
-                {% set stimulus_controllers = stimulus_controllers|merge(['kreyu--data-table-bundle--batch']) %}
-            {% endif %}
-
-            {% set root_attr = root_attr|default({}) %}
-            {% set root_attr = root_attr|merge({
-                'data-controller': (stimulus_controllers|join(' ') ~ ' ' ~ root_attr['data-controller']|default(''))|trim,
-                'data-kreyu--data-table-bundle--state-url-query-parameters-value': url_query_parameters|default({})|json_encode(constant('JSON_FORCE_OBJECT')),
-            }) %}
-
-            <div{% with { attr: root_attr } %}{{ block('attributes') }}{% endwith %}>
-                {{ block('action_bar', theme) }}
-
-                {{ form_start(form, form_variables) }}
-                    {{ block('table', theme) }}
-                {{ form_end(form, { render_rest: false }) }}
-
-                {% if pagination_enabled %}
-                    {{ data_table_pagination(pagination) }}
-                {% endif %}
-            </div>
-        {% endif %}
-    </turbo-frame>
-{% endblock %}
-
-{% block kreyu_data_table_table %}
-    {{ block('table', theme) }}
-{% endblock %}
-
-{% block kreyu_data_table_action_bar %}
-    {{ block('action_bar', theme) }}
 {% endblock %}
 
 {% block action_bar %}
@@ -194,7 +146,7 @@
 {% block action_filter_icon %}{% endblock %}
 
 {% block action_search %}
-    {% form_theme filtration_form with [theme]|merge(data_table.vars.form_themes|default([])) %}
+    {% form_theme filtration_form with data_table.vars.themes|merge(data_table.vars.form_themes|default([])) %}
 
     {% set action_search_group_attr = action_search_group_attr|default({}) %}
 
@@ -312,7 +264,7 @@
         choice_labels: column_visibility_groups|map(label => translation_domain is same as false ? label : label|trans({}, translation_domain)),
         selected_choice: column_visibility_group,
     } %}
-        {{ block('select_form', theme) }}
+        {{ block('select_form') }}
     {% endwith %}
 {% endblock %}
 
@@ -343,42 +295,38 @@
 
 {% block table %}
     <table {% with { attr: table_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>
-        {{ block('table_head', theme) }}
-        {{ block('table_body', theme) }}
+        {{ block('table_head') }}
+        {{ block('table_body') }}
     </table>
 {% endblock %}
 
 {% block table_head %}
-    <thead>{{ block('table_head_row', theme) }}</thead>
-{% endblock %}
-
-{% block table_head_row %}
-    {{ data_table_header_row(header_row) }}
+    <thead>{{ data_table_header_row(header_row) }}</thead>
 {% endblock %}
 
 {% block table_body %}
-    <tbody>{{ block('table_body_row', theme) }}</tbody>
+    <tbody>{{ block('table_body_row') }}</tbody>
 {% endblock %}
 
 {% block table_body_row %}
     {% if value_rows|length > 0 %}
-        {{ block('table_body_row_results', theme) }}
+        {{ block('table_body_row_results') }}
     {% else %}
-        {{ block('table_body_row_no_results', theme) }}
+        {{ block('table_body_row_no_results') }}
     {% endif %}
 {% endblock %}
 
 {% block table_body_row_results %}
     {% for value_row in value_rows %}
         {% if value_row.vars.row_type == 'group_header' %}
-            {{ block('table_body_row_group_header', theme) }}
+            {{ block('table_body_row_group_header') }}
         {% elseif value_row.vars.row_type == 'group_footer' %}
-            {{ block('table_body_row_group_footer', theme) }}
+            {{ block('table_body_row_group_footer') }}
         {% else %}
             <tr {% with { attr: value_row.vars.attr } %}{{ block('attributes') }}{% endwith %}>{{ data_table_value_row(value_row) }}</tr>
 
             {% if value_row.vars.row_details ?? null %}
-                {{ block('table_body_row_details', theme) }}
+                {{ block('table_body_row_details') }}
             {% endif %}
         {% endif %}
     {% endfor %}
@@ -416,7 +364,7 @@
         <td colspan="{{ column_count }}" {% with { attr: table_body_row_details_attr|default({}) } %}{{- block('attributes') -}}{% endwith %}>
             {% if row_details.url is not null %}
                 <turbo-frame id="{{ row_details.id }}--frame" src="{{ row_details.url }}" loading="lazy" target="_top">
-                    {{- block('action_modal_loading', theme) -}}
+                    {{- block('action_modal_loading') -}}
                 </turbo-frame>
             {% else %}
                 {{- include(row_details.template_path, row_details.template_vars) -}}
@@ -425,11 +373,7 @@
     </tr>
 {% endblock %}
 
-{% block pagination %}
-    {{ data_table_pagination(pagination) }}
-{% endblock %}
-
-{% block kreyu_data_table_header_row %}
+{% block header_row %}
     <tr {% with { attr: row.vars.attr } %}{{ block('attributes') }}{% endwith %}>
         {% for column_header in row %}
             {{- data_table_column_header(column_header) -}}
@@ -437,16 +381,12 @@
     </tr>
 {% endblock %}
 
-{% block kreyu_data_table_value_row %}
+{% block value_row %}
     {% for column_value in row %}
         <td{{ _self.attributes(column_value.vars.cell_attr) }}>
             {{- data_table_column_value(column_value) -}}
         </td>
     {% endfor %}
-{% endblock %}
-
-{% block kreyu_data_table_column_label %}
-    {{ data_table_theme_block(data_table, 'column_header_label') }}
 {% endblock %}
 
 {% block kreyu_data_table_action %}
@@ -467,43 +407,39 @@
 
 {# Pagination #}
 
-{% block kreyu_data_table_pagination %}
-    {{ block('pagination_widget', theme) }}
-{% endblock %}
-
-{% block pagination_widget %}
-    {{ block('pagination_counters', theme) }}
+{% block pagination %}
+    {{ block('pagination_counters') }}
 
     {% if page_count is null ? (has_previous_page or has_next_page) : page_count > 1 %}
-        {{ block('pagination_controls', theme) }}
+        {{ block('pagination_controls') }}
     {% endif %}
 
-    {{ block('pagination_per_page', theme) }}
+    {{ block('pagination_per_page') }}
 {% endblock %}
 
 {% block pagination_controls %}
     {%- if has_previous_page -%}
         {% with { path: data_table_pagination_url(data_table, 1) } %}
-            {{ block('pagination_first', theme) }}
+            {{ block('pagination_first') }}
         {% endwith %}
 
         {% with { path: data_table_pagination_url(data_table, current_page_number - 1) } %}
-            {{ block('pagination_previous', theme) }}
+            {{ block('pagination_previous') }}
         {% endwith %}
     {%- else -%}
         {% with { attr: attr|default({})|merge(disabled_attr|default({})) } %}
-            {{ block('pagination_first_disabled', theme) }}
-            {{ block('pagination_previous_disabled', theme) }}
+            {{ block('pagination_first_disabled') }}
+            {{ block('pagination_previous_disabled') }}
         {% endwith %}
     {%- endif -%}
 
     {% if page_count is not null %}
         {% for page_number in range(first_visible_page_number, last_visible_page_number) %}
             {% if page_number == current_page_number %}
-                {{ block('pagination_page_active', theme) }}
+                {{ block('pagination_page_active') }}
             {% else %}
                 {% with { path: data_table_pagination_url(data_table, page_number) } %}
-                    {{ block('pagination_page', theme) }}
+                    {{ block('pagination_page') }}
                 {% endwith %}
             {% endif %}
         {% endfor %}
@@ -511,20 +447,20 @@
 
     {%- if has_next_page -%}
         {% with { path: data_table_pagination_url(data_table, current_page_number + 1) } %}
-            {{ block('pagination_next', theme) }}
+            {{ block('pagination_next') }}
         {% endwith %}
 
         {% if page_count is not null %}
             {% with { path: data_table_pagination_url(data_table, page_count) } %}
-                {{ block('pagination_last', theme) }}
+                {{ block('pagination_last') }}
             {% endwith %}
         {% endif %}
     {%- else -%}
         {% with { attr: attr|default({})|merge(disabled_attr|default({})) } %}
-            {{ block('pagination_next_disabled', theme) }}
+            {{ block('pagination_next_disabled') }}
 
             {% if page_count is not null %}
-                {{ block('pagination_last_disabled', theme) }}
+                {{ block('pagination_last_disabled') }}
             {% endif %}
         {% endwith %}
     {%- endif -%}
@@ -534,8 +470,8 @@
     {% set choices = data_table.vars.per_page_choices %}
 
     {% if choices is not empty %}
-        {{ block('pagination_per_page_message', theme) }}
-        {{ block('pagination_per_page_form', theme) }}
+        {{ block('pagination_per_page_message') }}
+        {{ block('pagination_per_page_form') }}
     {% else %}
         <div></div>
     {% endif %}
@@ -566,14 +502,14 @@
         select_attr: { name: data_table.vars.per_page_parameter_name }|merge(select_attr|default({})),
         selected_choice: item_number_per_page,
     } %}
-        {{ block('select_form', theme) }}
+        {{ block('select_form') }}
     {% endwith %}
 {% endblock %}
 
 {% block pagination_counters %}
     {% if current_page_item_count > 0 %}
         <span {{- block('attributes') -}}>
-            {{- block('pagination_counters_message', theme) -}}
+            {{- block('pagination_counters_message') -}}
         </span>
     {% endif %}
 {% endblock %}
@@ -595,13 +531,13 @@
 
 {% block pagination_page %}
     <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_page_message', theme) }}
+        {{ block('pagination_page_message') }}
     </a>
 {% endblock %}
 
 {% block pagination_page_active %}
     <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_page_message', theme) }}
+        {{ block('pagination_page_message') }}
     </span>
 {% endblock %}
 
@@ -609,13 +545,13 @@
 
 {% block pagination_first %}
     <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_first_message', theme) }}
+        {{ block('pagination_first_message') }}
     </a>
 {% endblock %}
 
 {% block pagination_first_disabled %}
     <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_first_message', theme) }}
+        {{ block('pagination_first_message') }}
     </span>
 {% endblock %}
 
@@ -623,44 +559,44 @@
 
 {% block pagination_previous %}
     <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_previous_message', theme) }}
+        {{ block('pagination_previous_message') }}
     </a>
 {% endblock %}
 
 {% block pagination_previous_disabled %}
-    <span {{ block('attributes') }}>{{ block('pagination_previous_message', theme) }}</span>
+    <span {{ block('attributes') }}>{{ block('pagination_previous_message') }}</span>
 {% endblock %}
 
 {% block pagination_previous_message '‹' %}
 
 {% block pagination_last %}
     <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_last_message', theme) }}
+        {{ block('pagination_last_message') }}
     </a>
 {% endblock %}
 
 {% block pagination_last_disabled %}
-    <span {{ block('attributes') }}>{{ block('pagination_last_message', theme) }}</span>
+    <span {{ block('attributes') }}>{{ block('pagination_last_message') }}</span>
 {% endblock %}
 
 {% block pagination_last_message '»' %}
 
 {% block pagination_next %}
     <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
-        {{ block('pagination_next_message', theme) }}
+        {{ block('pagination_next_message') }}
     </a>
 {% endblock %}
 
 {% block pagination_next_disabled %}
-    <span {{ block('attributes') }}>{{ block('pagination_next_message', theme) }}</span>
+    <span {{ block('attributes') }}>{{ block('pagination_next_message') }}</span>
 {% endblock %}
 
 {% block pagination_next_message '›' %}
 
 {# Filtration #}
 
-{% block kreyu_data_table_filters_form %}
-    {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
+{% block filters_form %}
+    {% form_theme form with form_themes|default(form.vars.data_table_view.vars.themes)|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     {% set data_table = form.vars.data_table_view %}
 
@@ -669,14 +605,14 @@
     {{ form_end(form, { render_rest: false }) }}
 
     {% if form.count > 0 %}
-        {{ block('filtration_widget', theme) }}
+        <div {{ block('attributes') }}>{{ block('filtration_form_content') }}</div>
     {% endif %}
 
     {#
         Submitting the filtration form keeps the current "per page" and goes back to the first page.
         To turn this off, override the block in your own theme that extends this one:
 
-        {% block kreyu_data_table_filters_form %}
+        {% block filters_form %}
             {% with { should_reset_to_first_page: false, should_keep_per_page: false } %}
                 {{ parent() }}
             {% endwith %}
@@ -698,35 +634,27 @@
     {{ _self.array_to_form_inputs(url_query_parameters, { form: form.vars.id }) }}
 {% endblock %}
 
-{% block filtration_widget %}
-    <div {{ block('attributes') }}>{{ block('filtration_form', theme) }}</div>
-{% endblock %}
-
-{% block filtration_form %}
-    {{ block('filtration_form_content', theme) }}
-{% endblock %}
-
 {% block filtration_form_content %}
     {% set filtration_form_body_attr = filtration_form_body_attr|default({}) %}
 
     {% if filtration_form_body_attr is not empty %}<div{{ _self.attributes(filtration_form_body_attr) }}>{% endif %}
     <div {{ block('attributes') }}>
         {% for child in form %}
-            {{ block('filtration_form_row', theme) }}
+            {{ block('filtration_form_row') }}
         {% endfor %}
     </div>
     {% if filtration_form_body_attr is not empty %}</div>{% endif %}
 
-    {{ block('filtration_form_footer', theme) }}
+    {{ block('filtration_form_footer') }}
 {% endblock %}
 
 {% block filtration_form_footer %}
     <div{{ _self.attributes(filtration_form_footer_attr|default({}), { 'data-testid': 'kreyu-filters-footer' }) }}>
         {% if data_table.vars.has_active_filters %}
-            {{ block('filtration_form_clear', theme) }}
+            {{ block('filtration_form_clear') }}
         {% endif %}
 
-        {{ block('filtration_form_submit', theme) }}
+        {{ block('filtration_form_submit') }}
     </div>
 {% endblock %}
 
@@ -830,8 +758,8 @@
 
 {% block filter_clear_button_icon '×' %}
 
-{% block kreyu_data_table_personalization_form %}
-    {% form_theme form with form_themes|default([_self])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
+{% block personalization_form %}
+    {% form_theme form with form_themes|default(form.vars.data_table_view.vars.themes)|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     <div data-controller="kreyu--data-table-bundle--personalization">
         {{ form_start(form, { attr: { 'data-turbo-frame': form.vars.data_table_view.vars.turbo_frame_id } }) }}
@@ -890,12 +818,8 @@
     </li>
 {% endblock %}
 
-{% block kreyu_data_table_export_form %}
-    {% set app_form_themes = form.vars.data_table_view.vars.form_themes|default([]) %}
-
-    {% if app_form_themes is not empty %}
-        {% form_theme form with app_form_themes %}
-    {% endif %}
+{% block export_form %}
+    {% form_theme form with form_themes|default(form.vars.data_table_view.vars.themes)|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
 
     {{ form_start(form, { attr: { 'data-turbo': 'false' } }) }}
         {{ block('export_form_fields') }}
@@ -940,35 +864,35 @@
             {% set label_attr = { 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }|merge(label_attr) %}
 
             <a {% with { attr: label_attr } %}{{- block('attributes') -}}{% endwith %}>
-                {{- block('column_header_label', theme, _context) -}}
+                {{- block('column_header_label') -}}
 
                 {% if sorted %}
                     {% if sort_direction == 'asc' %}
-                        {{ block('sort_arrow_asc', theme, _context) }}
+                        {{ block('sort_arrow_asc') }}
                     {% else %}
-                        {{ block('sort_arrow_desc', theme, _context) }}
+                        {{ block('sort_arrow_desc') }}
                     {% endif %}
                 {% else %}
-                    {{ block('sort_arrow_none', theme, _context) }}
+                    {{ block('sort_arrow_none') }}
                 {% endif %}
             </a>
 
-            {{ block('column_header_filter', theme, _context) }}
+            {{ block('column_header_filter') }}
         </th>
     {% else %}
         <th {{ block('attributes') }}>
             <span {% with { attr: label_attr } %}{{- block('attributes') -}}{% endwith %}>
-                {{- block('column_header_label', theme, _context) -}}
+                {{- block('column_header_label') -}}
             </span>
 
-            {{ block('column_header_filter', theme, _context) }}
+            {{ block('column_header_filter') }}
         </th>
     {% endif %}
 {% endblock %}
 
 {% block column_header_filter %}
     {% if filter_form %}
-        {% form_theme filter_form with form_themes|default([_self])|merge(data_table.vars.form_themes|default([])) %}
+        {% form_theme filter_form with form_themes|default(data_table.vars.themes)|merge(data_table.vars.form_themes|default([])) %}
 
         {% set filter_aria_label = translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) %}
         {% set filter_value_attr = filter_form.value.vars.attr|merge(filter_value_attr|default({})) %}
@@ -1104,28 +1028,6 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType #}
-{% block action_button_control %}
-    {% set attr = { href, target }|filter(v => v != null)|merge(attr) %}
-    {% set tag = tag ?? 'a' %}
-
-    {% if batch %}
-        {% set attr = { 'data-kreyu--data-table-bundle--batch-target': 'identifierHolder' }|merge(attr) %}
-    {% endif %}
-
-    {# Button action should work like a link action styled to look like a button #}
-
-    {% if disabled %}
-        {{ block('action_disabled_control') }}
-    {% elseif confirmation %}
-        {{ block('action_confirmable_control') }}
-    {% else %}
-        <{{ tag }}{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-        </{{ tag }}>
-    {% endif %}
-{% endblock %}
-
 {# @see Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType #}
 {% block action_form_control %}
     {# @var string form_id - Unique identifier of the form #}
@@ -1222,27 +1124,6 @@
                 {% endfor %}
             </ul>
         </details>
-    {% endif %}
-{% endblock %}
-
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType #}
-{% block action_link_dropdown_item_control %}
-    {% set attr = { href, target }|filter(v => v != null)|merge(attr|default({})) %}
-
-    {% if batch %}
-        {% set attr = { 'data-kreyu--data-table-bundle--batch-target': 'identifierHolder' }|merge(attr) %}
-    {% endif %}
-
-    {% set tag = tag ?? 'a' %}
-
-    {% if disabled %}
-        {{ block('action_disabled_control') }}
-    {% elseif confirmation %}
-        {{ block('action_confirmable_control') }}
-    {% else %}
-        <{{ tag }}{{ _self.attributes(attr) }}>
-            {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
-        </{{ tag }}>
     {% endif %}
 {% endblock %}
 

@@ -195,15 +195,21 @@ To change one column, extend the type's template and override a block. <code v-p
 ```php
 $builder
     ->addColumn('quantity', NumberColumnType::class, [
-        'template' => 'data_table/column/quantity.html.twig',
+        'template' => 'quantity',
     ])
 ;
 ```
 
+Short names like `quantity` work once your template directory is listed in [`column_template_paths`](../../../configuration.md#column-template-paths).
+The bundle looks for `quantity.html.twig` in the table themes' directories, then in `@KreyuDataTable/column/`, so `'template' => 'number'` also finds the bundle's number template.
+Values with a `/` or `.twig` are full template names, like `'template' => 'admin/quantity.html.twig'`.
+
+> If no template is found, rendering fails with a `Twig\Error\LoaderError` that lists every path it tried.
+
 Its `value` block gets the [column value variables](../../../twig.md#column-value-variables), and its `header` block gets the [column header variables](../../../twig.md#column-header-variables).
 
 > Themes replace a template with their copy in one of their [`column_template_paths`](../../../configuration.md#column-template-paths) directories.
-> The copy of `@KreyuDataTable/column/number.html.twig` is `<directory>/number.html.twig`. The copy of `data_table/column/quantity.html.twig` is `<directory>/data_table/column/quantity.html.twig`.
+> The copy of `number`, or of `@KreyuDataTable/column/number.html.twig`, is `<directory>/number.html.twig`. The copy of `data_table/column/quantity.html.twig` is `<directory>/data_table/column/quantity.html.twig`.
 > For example, `bootstrap_5` right-aligns numbers with its own `number.html.twig`.
 > To keep that, extend `@KreyuDataTable/themes/bootstrap_5/column/number.html.twig` instead.
 

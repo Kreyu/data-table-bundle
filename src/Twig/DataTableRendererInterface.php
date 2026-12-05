@@ -33,22 +33,6 @@ interface DataTableRendererInterface
     public function renderDataTable(Environment $environment, DataTableView $view, array $variables = []): string;
 
     /**
-     * @param array<string, mixed> $dataTableVariables
-     * @param array<string, mixed> $formVariables
-     *
-     * @throws TwigException|\Throwable
-     *
-     * @deprecated Render the table with "data_table()" and link its fields to your form with the "form" HTML attribute.
-     */
-    public function renderDataTableFormAware(
-        Environment $environment,
-        DataTableView $view,
-        FormView $formView,
-        array $dataTableVariables = [],
-        array $formVariables = [],
-    ): string;
-
-    /**
      * @param array<string, mixed> $variables
      *
      * @throws TwigException|\Throwable

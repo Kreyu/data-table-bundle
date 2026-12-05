@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRenderer;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRendererInterface;
+use Kreyu\Bundle\DataTableBundle\Twig\TemplateExtendsChain;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
@@ -17,8 +18,13 @@ return static function (ContainerConfigurator $configurator) {
     $services = $configurator->services();
 
     $services
+        ->set('kreyu_data_table.twig.template_extends_chain', TemplateExtendsChain::class)
+    ;
+
+    $services
         ->set('kreyu_data_table.twig.column_template_resolver', ColumnTemplateResolver::class)
         ->args([
+            service('kreyu_data_table.twig.template_extends_chain'),
             abstract_arg('column template directories per theme, from "kreyu_data_table.column_template_paths"'),
         ])
         ->tag('kernel.reset', ['method' => 'reset'])
@@ -33,6 +39,7 @@ return static function (ContainerConfigurator $configurator) {
             service('kreyu_data_table.pagination.url_generator'),
             service(ColumnTemplateResolverInterface::class),
         ])
+        ->tag('kernel.reset', ['method' => 'reset'])
         ->alias(DataTableRendererInterface::class, 'kreyu_data_table.twig.renderer')
     ;
 

@@ -108,9 +108,9 @@ They come in `value_rows` with `row_type` `group_header` or `group_footer` and n
 ```twig
 {% for value_row in value_rows %}
     {% if value_row.vars.row_type == 'group_header' %}
-        {{ block('table_body_row_group_header', theme) }}
+        {{ block('table_body_row_group_header') }}
     {% elseif value_row.vars.row_type == 'group_footer' %}
-        {{ block('table_body_row_group_footer', theme) }}
+        {{ block('table_body_row_group_footer') }}
     {% else %}
         {# your data row #}
     {% endif %}
@@ -125,6 +125,18 @@ See [Theming](theming.md) for where to put block overrides.
 **The bundle doesn't compute totals. Print your own in the group header or in `table_body_row_group_footer`.**
 The footer block renders after each group's last row on the page and is empty by default.
 It gets the same variables as the header, listed above.
+
+The block can live in a theme of its own, without `extends`. List it after the shipped theme, for one table type:
+
+```php
+public function configureOptions(OptionsResolver $resolver): void
+{
+    $resolver->addNormalizer('themes', static fn (Options $options, array $themes): array => [
+        ...$themes,
+        'data_table/group_totals.html.twig',
+    ]);
+}
+```
 
 ### Totals of the current page
 

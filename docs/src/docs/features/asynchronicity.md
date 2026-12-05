@@ -18,7 +18,7 @@ which wraps the whole table in the `<turbo-frame>` tag:
 
 ```twig
 {# @KreyuDataTable/themes/base.html.twig #}
-{% block kreyu_data_table %}
+{% block data_table %}
     <turbo-frame id="{{ turbo_frame_id }}">
         {# ... #}
     </turbo-frame>

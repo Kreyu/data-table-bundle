@@ -80,7 +80,7 @@ The other themes extend it, so it's also the place to start a theme for another 
 The [Twig reference](../../reference/twig.md#action-bar-blocks) lists the blocks above the table.
 
 ::: warning Theme order matters
-Each theme overrides the themes before it. Put the most specific theme last.
+Each theme overrides the themes before it. Put the most specific theme last. See [Theme order](#theme-order).
 :::
 
 ## Icon themes
@@ -213,9 +213,9 @@ A CSS tooltip that opens upward (`tooltip-top`, daisyUI's default) stays whole w
 
 ## Your form themes
 
-The table's forms render with the data table theme as their form theme: filters dialog, header filters, search, export and personalization. Form themes from `twig.form_themes` lose to it there.
+The table's forms render with the table's themes as their form themes: filters dialog, header filters, search, export and personalization. A form block in any of your themes applies there, such as `kreyu_data_table_filter_data_row` in a theme that extends `bootstrap_5`. Form themes from `twig.form_themes` lose to them there.
 
-**List the form themes that must win in `form_themes`.** They're applied after the data table theme:
+**List the form themes that must win in `form_themes`.** They're applied after the data table themes:
 
 ::: code-group
 ```yaml [YAML]
@@ -366,7 +366,14 @@ Create a template that extends a shipped theme and override its blocks:
 
 Then add it to `themes` after the shipped theme, as shown in [Selecting a theme](#selecting-a-theme).
 
-Your theme can also start from scratch, without `extends`. Its blocks can't call `parent()` then.
+Your theme can also skip `extends` and define only the blocks it changes. List it after the shipped theme, and its blocks replace the shipped ones everywhere they render. They can't call `parent()` then:
+
+```twig
+{# templates/themes/group_totals.html.twig #}
+{% block table_body_row_group_footer %}
+    <tr><th colspan="{{ column_count }}">{{ value_row.vars.group_rows|length }} products</th></tr>
+{% endblock %}
+```
 
 Column headers are still theme blocks: `column_header`, `column_header_label`, `column_header_filter` and the sort arrows `sort_arrow_none`, `sort_arrow_asc` and `sort_arrow_desc`.
 Column values aren't. They come from [column templates](#column-templates).
@@ -513,9 +520,9 @@ When `attr` may have no `class`, use the `default` and `trim` filters to avoid s
 {# Now "attr" equals to: { class: 'btn btn-primary' } #}
 ```
 
-## Rendering blocks from other themes
+## Theme order
 
-Twig's `block()` only sees the current template. Use `data_table_theme_block()` to render the block from the last theme that defines it.
+**Each block renders from the last theme that defines it**, also when another theme's block renders it with `block()`. It works like Symfony's form themes.
 Take a table with two themes:
 
 ```twig
@@ -538,17 +545,19 @@ Take a table with two themes:
 {% endblock %}
 ```
 
-`column_header` renders "Label A", because `block()` doesn't know about theme B. With `data_table_theme_block()` it renders "Label B":
+With `themes: ['themes/theme-a.html.twig', 'themes/theme-b.html.twig']`, `column_header` renders "Label B". Theme B needs no `extends`.
+
+- `parent()` still goes up the `extends` chain of the template that defines the block.
+- `block('column_label', 'themes/theme-a.html.twig')`, with a template name, renders only from that template and the templates it extends.
+
+Templates outside the table's themes, such as column templates and your pages, render theme blocks with `data_table_theme_block()`:
 
 ```twig
-{# themes/theme-a.html.twig #}
+{# templates/data_table/column/weight.html.twig #}
+{% extends '@KreyuDataTable/column/number.html.twig' %}
 
-{% block column_header %}
-    {{ data_table_theme_block(data_table, 'column_label') }}
-{% endblock %}
-
-{% block column_label %}
-    Label A
+{% block header %}
+    {{ data_table_theme_block(data_table, 'column_header') }}
 {% endblock %}
 ```
 
@@ -639,11 +648,34 @@ Built-in templates live in `@KreyuDataTable/column/` and extend each other the w
 If your custom column type sets no `template`, it renders with its parent type's template.
 The [Twig reference](../../reference/twig.md#column-value-variables) lists the variables a `value` block can use.
 
+`template` takes a short name or a full template name. Short names, like `weight`, have no `/` and no `.twig`. The bundle looks for `weight.html.twig` in the [column template directories](../../reference/configuration.md#column-template-paths) of the table's themes, then in `@KreyuDataTable/column/`.
+If none of them exists, rendering fails with an error that lists every path it tried.
+
 ## Extending a column
 
 Say a weight column should show a box icon in front of the number.
 
-1. `templates/data_table/column/weight.html.twig`: extend the number template and wrap <code v-pre>{{ parent() }}</code>:
+1. `config/packages/kreyu_data_table.yaml`: list your column template directory under the base theme, which every shipped theme extends:
+
+   ::: code-group
+   ```yaml [YAML]
+   kreyu_data_table:
+     column_template_paths:
+       '@KreyuDataTable/themes/base.html.twig':
+         - 'data_table/column'
+   ```
+
+   ```php [PHP]
+   // config/packages/kreyu_data_table.php
+   $container->extension('kreyu_data_table', [
+       'column_template_paths' => [
+           '@KreyuDataTable/themes/base.html.twig' => ['data_table/column'],
+       ],
+   ]);
+   ```
+   :::
+
+2. `templates/data_table/column/weight.html.twig`: extend the number template and wrap <code v-pre>{{ parent() }}</code>:
 
    ```twig
    {% extends '@KreyuDataTable/column/number.html.twig' %}
@@ -659,17 +691,17 @@ Say a weight column should show a box icon in front of the number.
 
    <code v-pre>{{ parent() }}</code> renders the formatted number. The table's [icon theme](#icon-themes) provides the `icon` block.
 
-2. Use it for one column with the `template` option:
+3. Use it for one column with the `template` option:
 
    ```php
    use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
 
    $builder->addColumn('weight', NumberColumnType::class, [
-       'template' => 'data_table/column/weight.html.twig',
+       'template' => 'weight',
    ]);
    ```
 
-3. Or make it a column type, so every weight column gets it. Set the `template` default and keep `NumberColumnType` as the parent:
+4. Or make it a column type, so every weight column gets it. Set the `template` default and keep `NumberColumnType` as the parent:
 
    ```php
    // src/DataTable/Column/Type/WeightColumnType.php
@@ -683,7 +715,7 @@ Say a weight column should show a box icon in front of the number.
    {
        public function configureOptions(OptionsResolver $resolver): void
        {
-           $resolver->setDefault('template', 'data_table/column/weight.html.twig');
+           $resolver->setDefault('template', 'weight');
        }
 
        public function getParent(): string
@@ -760,7 +792,7 @@ Or keep `weight.html.twig` theme-neutral and give your own theme a copy of it.
    ```
    :::
 
-3. `templates/themes/data_table/column/data_table/column/weight.html.twig`: the copy goes under the column's full template name, `data_table/column/weight.html.twig`, inside that directory. Extend the column's template and add the theme's styling:
+3. `templates/themes/data_table/column/weight.html.twig`: the copy of `weight` goes under its file name inside that directory. Extend the column's template by its full name and add the theme's styling:
 
    ```twig
    {% extends 'data_table/column/weight.html.twig' %}
@@ -800,10 +832,11 @@ kreyu_data_table:
 {% endblock %}
 ```
 
-- **Put each copy where the bundle looks for the template it replaces.** Bundle templates keep only their file name. Other templates keep their full name, without a leading `@`:
+- **Put each copy where the bundle looks for the template it replaces.** Short names and bundle templates keep only their file name. Other templates keep their full name, without a leading `@`:
 
   | Column `template`                         | Themed copy                                      |
   |-------------------------------------------|--------------------------------------------------|
+  | `weight`                                  | `<directory>/weight.html.twig`                   |
   | `@KreyuDataTable/column/number.html.twig` | `<directory>/number.html.twig`                   |
   | `data_table/column/weight.html.twig`      | `<directory>/data_table/column/weight.html.twig` |
   | `@Acme/column/price.html.twig`            | `<directory>/Acme/column/price.html.twig`        |
@@ -813,7 +846,7 @@ kreyu_data_table:
 - Themes also use the directories of the themes they extend with `{% extends %}`, after their own. Themes that extend `tabler` look in their own directories, then Tabler's, then Bootstrap 5's.
 - Entries for a shipped theme add to its directory. Within one theme, later directories win over earlier ones.
 
-For each column, the bundle walks the table's themes from the last to the first. For each theme, it checks the theme's own directories from the last one up, then those of the themes it extends. It renders the first copy it finds, or the column's `template` when there's none.
+For each column, the bundle walks the table's themes from the last to the first. For each theme, it checks the theme's own directories from the last one up, then those of the themes it extends. It renders the first copy it finds, or the column's `template` when there's none. If that doesn't exist either, rendering fails with an error that lists every path it tried.
 
 ## Profiler warnings
 
@@ -827,7 +860,7 @@ The _Data Tables_ panel lists each warning in a _Theme warnings_ table: the data
 Column "weight" renders "data_table/column/weight.html.twig", which extends "@KreyuDataTable/column/number.html.twig", so the theme's "@KreyuDataTable/themes/bootstrap_5/column/number.html.twig" is skipped.
 
 - In "data_table/column/weight.html.twig", extend "@KreyuDataTable/themes/bootstrap_5/column/number.html.twig" instead of "@KreyuDataTable/column/number.html.twig".
-- Or create "<directory>/data_table/column/weight.html.twig" that extends "data_table/column/weight.html.twig", in a directory listed for "@KreyuDataTable/themes/bootstrap_5.html.twig" or for a theme that extends it in "kreyu_data_table.column_template_paths".
+- Or create "<directory>/weight.html.twig" that extends "data_table/column/weight.html.twig", in a directory listed for "@KreyuDataTable/themes/bootstrap_5.html.twig" or for a theme that extends it in "kreyu_data_table.column_template_paths".
 ```
 
 Both fixes are shown in [Theming a custom column](#theming-a-custom-column).
@@ -838,87 +871,5 @@ When a template the column extends fails to load, the warning shows the Twig err
 
 ## Upgrading a custom theme
 
-Columns no longer render from theme blocks. **Move each column block of your theme into a column template:**
-
-| Removed                                                         | Use instead                                                                    |
-|-----------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `column_value` theme block                                      | `value` block of a themed `column.html.twig`                                   |
-| `column_<type>_value` theme block                               | `value` block of a themed `<type>.html.twig`                                   |
-| `column_<type>_header` theme block                              | `header` block of a themed `<type>.html.twig`                                  |
-| `kreyu_data_table_column_value` theme block                     | `value` block of the column's template                                         |
-| `kreyu_data_table_column_header` theme block                    | `column_header` theme block                                                    |
-| `column_template_paths` theme block                             | [`column_template_paths` config](../../reference/configuration.md#column-template-paths) |
-| `block_prefix` column option                                    | [`template` column option](#extending-a-column)                                |
-| `block_name` and `block_theme` variables in column blocks       | none; column templates render their own blocks                                 |
-
-`column_header`, `column_header_label` and `column_header_filter` are still theme blocks and need no change.
-
-If your theme still defines one of the removed blocks, the bundle throws a `LogicException` as soon as a column renders. The message names the block and where to move it:
-
-```
-Data table theme "themes/data_table.html.twig" defines block "column_number_value", which columns no longer render. Move it to block "value" of a "number.html.twig" column template, in a directory listed for the theme in "kreyu_data_table.column_template_paths".
-```
-
-To fix it, remove the block from your theme:
-
-```diff
- {# templates/themes/data_table.html.twig #}
- {% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
-
--{% block column_number_value %}
--    <strong>{{ parent() }}</strong>
--{% endblock %}
-```
-
-List a directory for your theme:
-
-```yaml
-# config/packages/kreyu_data_table.yaml
-kreyu_data_table:
-  column_template_paths:
-    'themes/data_table.html.twig':
-      - 'themes/data_table/column'
-```
-
-Move the block's markup into a column template there:
-
-```twig
-{# templates/themes/data_table/column/number.html.twig #}
-{% extends '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig' %}
-
-{% block value %}
-    <strong>{{ parent() }}</strong>
-{% endblock %}
-```
-
-Extend the template your old `parent()` reached: the theme's copy when your theme extends a theme that has one, the plain `@KreyuDataTable/column/<type>.html.twig` otherwise.
-For your own column types, drop the `column_<prefix>_value` block and set the type's `template` option, as in [Extending a column](#extending-a-column).
-
-::: warning Other changes to custom themes
-- Link, button, form and dropdown item actions with `confirmation` set now render their dialog in `base`. Confirmation stays opt-in.
-  Your block renders its own confirmation, then calls `parent()`? **Turn the built-in one off:**
-  ```twig
-  {% with { confirmation: false } %}
-      {{ parent() }}
-  {% endwith %}
-  ```
-- `base` now shows active filter chips in `action_bar`. Your theme renders its own chips outside `action_bar`? They now show twice. **Remove yours, or override `action_bar`.**
-- `base` now renders the filter, export and personalization forms, global actions and the batch action bar in `action_bar`. Your page calls `data_table_filters_form()`, `data_table_export_form()` or `data_table_personalization_form()` next to a `base` table? **Remove those calls, or the forms show twice.**
-- `base` renders dropdown actions as `<details>` with a `<summary>`, no longer as a `<button>` followed by an always visible list.
-- `bootstrap-modal` is deprecated. Modal actions and `base` confirmations use the `dialog` controller. **Enable it in `assets/controllers.json`:**
-  ```json
-  {
-      "controllers": {
-          "@kreyu/data-table-bundle": {
-              "dialog": {
-                  "enabled": true
-              }
-          }
-      }
-  }
-  ```
-- The per-page select now submits through the `state` controller's `submit` action, not an inline `onchange`.
-  - Refresh the bundle's JS assets. Encore with `file:vendor/kreyu/data-table-bundle/assets`? Reinstall the package (`npm install --force` or `yarn install --force`).
-  - Your theme sets `form_attr['data-controller']` on `pagination_per_page_form`? Keep `kreyu--data-table-bundle--state` in it.
-  - Your theme sets `select_attr.onchange`? Remove it, or the form submits twice.
-:::
+Upgrading from 0.33 or earlier with your own theme or block overrides? Blocks were renamed, column blocks moved to [column templates](#column-templates), and some variables and markup changed.
+**Follow [Migrating custom themes](https://github.com/Kreyu/data-table-bundle/blob/main/CHANGELOG.md#migrating-custom-themes) in the changelog.** It maps every renamed and removed block.

@@ -228,7 +228,7 @@ return static function (ContainerConfigurator $container): void {
 :::
 
 If no configured theme defines the `action_offcanvas_control` block, the bundle renders the parent type's block.
-Here the parent is [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php), so the action renders the `action_button_control` block: a plain button without the panel.
+Here the parent is [`ButtonActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Action/Type/ButtonActionType.php), so the action renders the `action_button_control` block: a plain button without the panel. `base` has no `action_button_control`, so there it renders `action_link_control`, the block of the button's own parent type.
 
 ### Adding configuration options
 

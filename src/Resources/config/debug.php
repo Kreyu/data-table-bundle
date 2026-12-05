@@ -63,6 +63,7 @@ return static function (ContainerConfigurator $container) {
         ->args([
             service('.inner'),
             service('kreyu_data_table.debug.data_collector'),
+            service('kreyu_data_table.twig.template_extends_chain'),
         ])
         ->tag('kernel.reset', ['method' => 'reset'])
     ;

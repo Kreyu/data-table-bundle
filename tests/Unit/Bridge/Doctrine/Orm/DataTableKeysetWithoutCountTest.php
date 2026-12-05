@@ -31,6 +31,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEnt
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRenderer;
+use Kreyu\Bundle\DataTableBundle\Twig\TemplateExtendsChain;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
@@ -200,7 +201,7 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
             $this->createStub(ColumnSortUrlGeneratorInterface::class),
             $this->createStub(FilterClearUrlGeneratorInterface::class),
             $this->createStub(PaginationUrlGeneratorInterface::class),
-            new ColumnTemplateResolver([]),
+            new ColumnTemplateResolver(new TemplateExtendsChain()),
         );
     }
 

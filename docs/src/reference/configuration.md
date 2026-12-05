@@ -90,7 +90,7 @@ kreyu_data_table:
       enabled: true
       form_factory: form.factory
       exporter_factory: kreyu_data_table.exporter.factory
-  # directories of themed column templates, per theme template name; adds to the shipped themes' directories
+  # directories searched for column templates, per theme template name; adds to the shipped themes' directories
   column_template_paths: {}
   profiler:
     # how deep the profiler serializes collected objects; -1 = no limit
@@ -183,7 +183,7 @@ return static function (ContainerConfigurator $container): void {
                 'exporter_factory' => 'kreyu_data_table.exporter.factory',
             ],
         ],
-        // directories of themed column templates, per theme template name; adds to the shipped themes' directories
+        // directories searched for column templates, per theme template name; adds to the shipped themes' directories
         'column_template_paths' => [],
         'profiler' => [
             // how deep the profiler serializes collected objects; -1 = no limit
@@ -227,6 +227,39 @@ To use your own provider everywhere, alias `PersistenceSubjectProviderInterface`
 :::
 
 ## Column template paths
+
+**List your app's column template directory under the base theme:**
+
+::: code-group
+```yaml [YAML]
+# config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  column_template_paths:
+    '@KreyuDataTable/themes/base.html.twig':
+      - 'data_table/column'
+```
+
+```php [PHP]
+<?php // config/packages/kreyu_data_table.php
+
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'column_template_paths' => [
+            '@KreyuDataTable/themes/base.html.twig' => [
+                'data_table/column',
+            ],
+        ],
+    ]);
+};
+```
+:::
+
+Columns can then name their template by its short name: `'template' => 'weight'` renders `templates/data_table/column/weight.html.twig`.
+Every shipped theme extends `base.html.twig`, so this one entry covers Bootstrap 5, Tabler, daisyUI and Tailwind. Your own themes need to extend a shipped theme, or be used next to one.
+
+> Files in that directory named like a bundle template, such as `number.html.twig`, replace it in every table. Themes' own copies still win over them.
 
 **List the directories that hold your theme's column templates under its template name:**
 

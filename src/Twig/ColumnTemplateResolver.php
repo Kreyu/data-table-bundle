@@ -8,27 +8,18 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Environment;
-use Twig\Error\Error as TwigError;
-use Twig\Template;
-use Twig\TemplateWrapper;
+use Twig\Error\LoaderError;
 
 class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetInterface
 {
     public const TEMPLATE_PATHS_CONFIG = 'kreyu_data_table.column_template_paths';
 
-    private const COLUMN_BLOCK_PATTERN = '/^column_(?<prefix>.+)_(?<block>value|header)$/';
     private const BUNDLE_COLUMN_TEMPLATE_PREFIX = '@KreyuDataTable/column/';
+    private const BUNDLE_TEMPLATE_PREFIX = '@KreyuDataTable/';
     private const TEMPLATE_NAMESPACE_PREFIX = '@';
-
-    private const REMOVED_BLOCK_INSTRUCTIONS = [
-        'kreyu_data_table_column_value' =>
-            'Move its markup to block "value" of the column templates, in a directory listed for the theme in "'
-                .self::TEMPLATE_PATHS_CONFIG
-                .'".',
-        'kreyu_data_table_column_header' => 'Move its markup to the theme\'s "column_header" block.',
-        'column_template_paths' =>
-            'Move its directories to "'.self::TEMPLATE_PATHS_CONFIG.'", under the theme template name.',
-    ];
+    private const TEMPLATE_DIRECTORY_SEPARATOR = '/';
+    private const TWIG_EXTENSION = '.twig';
+    private const SHORT_NAME_SUFFIX = '.html.twig';
 
     /**
      * @var array<string, string>
@@ -44,6 +35,7 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
      * @param array<string, list<string>> $columnTemplatePaths
      */
     public function __construct(
+        private readonly TemplateExtendsChain $templateExtendsChain,
         private readonly array $columnTemplatePaths = [],
     ) {}
 
@@ -57,7 +49,7 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
 
         $cacheKey = implode("\n", [spl_object_id($environment), $template, ...$themes]);
 
-        return $this->resolvedTemplates[$cacheKey] ??= $this->findTemplate($environment, $template, $themes);
+        return $this->resolvedTemplates[$cacheKey] ??= $this->findTemplate($environment, $view, $template, $themes);
     }
 
     public function getTemplatePaths(Environment $environment, array $themes): array
@@ -94,23 +86,121 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
         return $path.'/'.$template;
     }
 
-    /**
-     * @param list<string> $themes
-     */
-    private function findTemplate(Environment $environment, string $template, array $themes): string
+    public static function expandShortName(string $template): string
     {
-        $loader = $environment->getLoader();
+        $isShortName = self::isShortName($template);
 
-        foreach ($this->getTemplatePaths($environment, $themes) as $path) {
-            $themedTemplate = self::getThemedTemplate($path, $template);
-            $hasThemedTemplate = $loader->exists($themedTemplate);
-
-            if ($hasThemedTemplate) {
-                return $themedTemplate;
-            }
+        if ($isShortName) {
+            return self::BUNDLE_COLUMN_TEMPLATE_PREFIX.$template.self::SHORT_NAME_SUFFIX;
         }
 
         return $template;
+    }
+
+    private static function isShortName(string $template): bool
+    {
+        $hasDirectory = str_contains($template, self::TEMPLATE_DIRECTORY_SEPARATOR);
+        $hasExtension = str_contains($template, self::TWIG_EXTENSION);
+
+        return !$hasDirectory && !$hasExtension;
+    }
+
+    /**
+     * @param list<string> $themes
+     *
+     * @throws LoaderError
+     */
+    private function findTemplate(
+        Environment $environment,
+        ColumnHeaderView|ColumnValueView $view,
+        string $template,
+        array $themes,
+    ): string {
+        $loader = $environment->getLoader();
+        $expandedTemplate = self::expandShortName($template);
+        $templatePaths = $this->getTemplatePaths($environment, $themes);
+
+        $candidates = [
+            ...array_map(
+                static fn (string $path): string => self::getThemedTemplate($path, $expandedTemplate),
+                $templatePaths,
+            ),
+            $expandedTemplate,
+        ];
+
+        foreach ($candidates as $candidate) {
+            $hasCandidate = $loader->exists($candidate);
+
+            if ($hasCandidate) {
+                return $candidate;
+            }
+        }
+
+        throw $this->createTemplateNotFoundError($view, $template, $templatePaths, $candidates);
+    }
+
+    /**
+     * @param list<string> $templatePaths
+     * @param list<string> $candidates
+     */
+    private function createTemplateNotFoundError(
+        ColumnHeaderView|ColumnValueView $view,
+        string $template,
+        array $templatePaths,
+        array $candidates,
+    ): LoaderError {
+        /** @var string $columnName */
+        $columnName = $view->vars['name'];
+
+        $triedTemplates = implode('", "', $candidates);
+        $isShortName = self::isShortName($template);
+
+        if (!$isShortName) {
+            return new LoaderError(sprintf(
+                'Template "%s" of column "%s" was not found. Tried "%s". Create one of them, or fix the path.',
+                $template,
+                $columnName,
+                $triedTemplates,
+            ));
+        }
+
+        $appPath = $this->findAppTemplatePath($templatePaths);
+
+        if ($appPath === null) {
+            return new LoaderError(sprintf(
+                'Template "%s" of column "%s" was not found. Tried "%s". Add your template directory to "%s", or pass the template\'s full path.',
+                $template,
+                $columnName,
+                $triedTemplates,
+                self::TEMPLATE_PATHS_CONFIG,
+            ));
+        }
+
+        return new LoaderError(sprintf(
+            'Template "%s" of column "%s" was not found. Tried "%s". Create one of them, or pass the template\'s full path, e.g. "%s/%s%s".',
+            $template,
+            $columnName,
+            $triedTemplates,
+            $appPath,
+            $template,
+            self::SHORT_NAME_SUFFIX,
+        ));
+    }
+
+    /**
+     * @param list<string> $templatePaths
+     */
+    private function findAppTemplatePath(array $templatePaths): ?string
+    {
+        foreach ($templatePaths as $path) {
+            $isBundlePath = str_starts_with($path, self::BUNDLE_TEMPLATE_PREFIX);
+
+            if (!$isBundlePath) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -125,83 +215,13 @@ class ColumnTemplateResolver implements ColumnTemplateResolverInterface, ResetIn
             return $this->themeTemplatePaths[$cacheKey];
         }
 
-        $wrapper = $environment->load($theme);
-
-        $this->assertNoColumnBlocks($wrapper, $theme);
-
         $paths = [];
 
-        foreach ($this->getExtendsChain($environment, $wrapper) as $chainTemplate) {
+        foreach ($this->templateExtendsChain->get($environment, $theme) as $chainTemplate) {
             $configuredPaths = $this->columnTemplatePaths[$chainTemplate] ?? [];
             $paths = [...$paths, ...array_reverse($configuredPaths)];
         }
 
         return $this->themeTemplatePaths[$cacheKey] = $paths;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function getExtendsChain(Environment $environment, TemplateWrapper $wrapper): array
-    {
-        $extendsChain = [];
-        $template = $wrapper->unwrap($environment);
-
-        while ($template !== false) {
-            $templateName = $template->getTemplateName();
-            $isCircularChain = in_array($templateName, $extendsChain, strict: true);
-
-            if ($isCircularChain) {
-                break;
-            }
-
-            $extendsChain[] = $templateName;
-            $template = $this->findParentTemplate($template);
-        }
-
-        return $extendsChain;
-    }
-
-    private function findParentTemplate(Template $template): Template|false
-    {
-        try {
-            return $template->getParent([]);
-        } catch (TwigError) {
-            return false;
-        }
-    }
-
-    private function assertNoColumnBlocks(TemplateWrapper $wrapper, string $theme): void
-    {
-        foreach ($wrapper->getBlockNames() as $blockName) {
-            $removedBlockInstruction = self::REMOVED_BLOCK_INSTRUCTIONS[$blockName] ?? null;
-
-            if ($removedBlockInstruction !== null) {
-                throw new \LogicException(sprintf(
-                    'Data table theme "%s" defines block "%s", which data tables no longer render. %s',
-                    $theme,
-                    $blockName,
-                    $removedBlockInstruction,
-                ));
-            }
-
-            $matches = [];
-            $isColumnValueBlock = $blockName === 'column_value';
-            $isColumnTypeBlock = preg_match(self::COLUMN_BLOCK_PATTERN, $blockName, $matches) === 1;
-            $isColumnBlock = $isColumnValueBlock || $isColumnTypeBlock;
-
-            if (!$isColumnBlock) {
-                continue;
-            }
-
-            throw new \LogicException(sprintf(
-                'Data table theme "%s" defines block "%s", which columns no longer render. Move it to block "%s" of a "%s" column template, in a directory listed for the theme in "%s".',
-                $theme,
-                $blockName,
-                $matches['block'] ?? 'value',
-                ($matches['prefix'] ?? 'column').'.html.twig',
-                self::TEMPLATE_PATHS_CONFIG,
-            ));
-        }
     }
 }

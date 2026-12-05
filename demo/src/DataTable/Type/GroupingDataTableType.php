@@ -28,10 +28,7 @@ class GroupingDataTableType extends AbstractDataTableType
 
     private const int DEFAULT_PER_PAGE = 50;
 
-    /**
-     * @invariant Extends the page's shipped theme: a theme without "extends" can't override the footer block.
-     */
-    private const string GROUP_TOTALS_THEME = 'data_table/group_totals/%s.html.twig';
+    private const string GROUP_TOTALS_THEME = 'data_table/_group_totals.html.twig';
 
     public function __construct(
         private readonly ProductRepository $productRepository,
@@ -67,10 +64,7 @@ class GroupingDataTableType extends AbstractDataTableType
 
         $resolver->addNormalizer(
             'themes',
-            static fn (Options $options, array $themes): array => [
-                ...$themes,
-                sprintf(self::GROUP_TOTALS_THEME, $options['theme']->value),
-            ],
+            static fn (Options $options, array $themes): array => [...$themes, self::GROUP_TOTALS_THEME],
         );
     }
 

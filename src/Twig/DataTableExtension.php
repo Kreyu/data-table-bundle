@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Twig;
 
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
-use Twig\DeprecatedCallableInfo;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -59,12 +58,6 @@ final class DataTableExtension extends AbstractExtension
                 'is_safe' => ['html'],
             ]);
         }
-
-        $functions[] = new TwigFunction('data_table_form_aware', $renderer->renderDataTableFormAware(...), [
-            'needs_environment' => true,
-            'is_safe' => ['html'],
-            'deprecation_info' => new DeprecatedCallableInfo('kreyu/data-table-bundle', '0.25'),
-        ]);
 
         return $functions;
     }

@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\Deprecations\PHPUnit\VerifyDeprecations;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder;
@@ -46,6 +47,10 @@ use Symfony\Component\Uid\Ulid;
 
 class DoctrineOrmFilterHandlerTest extends TestCase
 {
+    use VerifyDeprecations;
+
+    private const LEGACY_PROXY_DEPRECATION = 'https://github.com/doctrine/orm/pull/12005';
+
     private MockObject&FilterInterface $filter;
     private MockObject&DoctrineOrmProxyQueryInterface $query;
     private MockObject&FilterData $data;
@@ -206,6 +211,8 @@ class DoctrineOrmFilterHandlerTest extends TestCase
     {
         $entityManager = TestEntityManagerFactory::create();
 
+        $this->expectNoDeprecationWithIdentifier(self::LEGACY_PROXY_DEPRECATION);
+
         (new SchemaTool($entityManager))->createSchema([
             $entityManager->getClassMetadata(Author::class),
             $entityManager->getClassMetadata(Book::class),
@@ -265,6 +272,13 @@ class DoctrineOrmFilterHandlerTest extends TestCase
         $this->assertInstanceOf(Parameter::class, $categoriesParameter);
         $this->assertSame([$herbert->getId()->toBinary()], $authorsParameter->getValue());
         $this->assertFalse($categoriesParameter->typeWasSpecified());
+
+        $entityManager->clear();
+
+        $tolkienReference = $entityManager->getReference(Author::class, $tolkien->getId());
+        $booksByAuthorReferences = $filterBooks(new FilterData(new ArrayCollection([$tolkienReference]), Operator::In));
+
+        $this->assertSame(['The Hobbit'], $booksByAuthorReferences->getQuery()->getSingleColumnResult());
     }
 
     /**

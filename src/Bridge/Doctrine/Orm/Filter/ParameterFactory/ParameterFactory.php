@@ -73,7 +73,7 @@ class ParameterFactory implements ParameterFactoryInterface
             default => [$value],
         };
 
-        $entityClass = $this->getSharedClass($entities);
+        $entityClass = $this->getSharedClass($query, $entities);
 
         if ($entityClass === null) {
             return new Parameter($name, $value);
@@ -119,7 +119,7 @@ class ParameterFactory implements ParameterFactoryInterface
      *
      * @return class-string|null
      */
-    private function getSharedClass(array $values): ?string
+    private function getSharedClass(DoctrineOrmProxyQueryInterface $query, array $values): ?string
     {
         $objects = array_filter($values, is_object(...));
         $hasOnlyObjects = count($objects) === count($values);
@@ -128,7 +128,10 @@ class ParameterFactory implements ParameterFactoryInterface
             return null;
         }
 
-        $classNames = array_values(array_unique(array_map(DefaultProxyClassNameResolver::getClass(...), $objects)));
+        $classNames = array_values(array_unique(array_map(
+            fn (object $object): string => $this->getEntityClass($query, $object),
+            $objects,
+        )));
         $hasOneClass = count($classNames) === 1;
 
         if (!$hasOneClass) {
@@ -136,6 +139,21 @@ class ParameterFactory implements ParameterFactoryInterface
         }
 
         return $classNames[0];
+    }
+
+    /**
+     * @return class-string
+     */
+    private function getEntityClass(DoctrineOrmProxyQueryInterface $query, object $object): string
+    {
+        $configuration = $query->getQueryBuilder()->getEntityManager()->getConfiguration();
+        $hasNativeLazyObjects = $configuration->isNativeLazyObjectsEnabled();
+
+        if ($hasNativeLazyObjects) {
+            return $object::class;
+        }
+
+        return DefaultProxyClassNameResolver::getClass($object);
     }
 
     private function isBinaryType(DoctrineOrmProxyQueryInterface $query, string $typeName): bool

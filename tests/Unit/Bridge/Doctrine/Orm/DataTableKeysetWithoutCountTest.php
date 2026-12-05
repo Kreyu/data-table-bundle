@@ -191,7 +191,7 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
         return $this->dataTableFactory->createNamed('articles', DataTableType::class, $queryBuilder, [
             'keyset' => ['createdAt', 'id'],
             'keyset_without_count' => true,
-            'themes' => ['@KreyuDataTable/themes/base.html.twig'],
+            'themes' => ['@KreyuDataTable/theme/base.html.twig'],
         ]);
     }
 
@@ -217,6 +217,7 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
         $environment->addExtension(new DataTableExtension(
             $this->createRenderer(),
             new UrlQueryParametersResolver(new RequestStack()),
+            new ColumnTemplateResolver(new TemplateExtendsChain()),
         ));
 
         return $environment;

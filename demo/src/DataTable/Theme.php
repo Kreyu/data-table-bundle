@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\DataTable;
 
-/**
- * Built-in themes; every feature page renders in each of them.
- */
 enum Theme: string
 {
     case Base = 'base';
@@ -14,6 +11,7 @@ enum Theme: string
     case Tabler = 'tabler';
     case Daisyui = 'daisyui';
     case Tailwind = 'tailwind';
+    case Custom = 'custom';
 
     public const string APP_ENTRYPOINT = 'app';
 
@@ -25,6 +23,7 @@ enum Theme: string
             self::Tabler => 'Tabler',
             self::Daisyui => 'daisyUI 5',
             self::Tailwind => 'Tailwind CSS 4',
+            self::Custom => 'Custom',
         };
     }
 
@@ -34,7 +33,7 @@ enum Theme: string
     public function getDataTableThemes(): array
     {
         return [
-            sprintf('@KreyuDataTable/themes/%s.html.twig', $this->value),
+            $this->getThemeTemplate(),
             $this->getIconTheme(),
         ];
     }
@@ -48,7 +47,7 @@ enum Theme: string
     {
         return match ($this) {
             self::Daisyui => ['daisyui_5_layout.html.twig'],
-            self::Base, self::Bootstrap5, self::Tabler, self::Tailwind => [],
+            self::Base, self::Bootstrap5, self::Tabler, self::Tailwind, self::Custom => [],
         };
     }
 
@@ -60,7 +59,7 @@ enum Theme: string
     public function getImportmapEntrypoints(): array
     {
         return match ($this) {
-            self::Base => [self::APP_ENTRYPOINT],
+            self::Base, self::Custom => [self::APP_ENTRYPOINT],
             self::Bootstrap5, self::Tabler, self::Daisyui, self::Tailwind => [
                 self::APP_ENTRYPOINT,
                 'themes/'.$this->value,
@@ -75,7 +74,7 @@ enum Theme: string
     {
         return match ($this) {
             self::Bootstrap5, self::Tabler => true,
-            self::Base, self::Daisyui, self::Tailwind => false,
+            self::Base, self::Daisyui, self::Tailwind, self::Custom => false,
         };
     }
 
@@ -86,7 +85,7 @@ enum Theme: string
     {
         return match ($this) {
             self::Bootstrap5, self::Tabler => 'card',
-            self::Base, self::Daisyui, self::Tailwind => 'demo-section',
+            self::Base, self::Daisyui, self::Tailwind, self::Custom => 'demo-section',
         };
     }
 
@@ -99,7 +98,7 @@ enum Theme: string
             self::Bootstrap5, self::Tabler => 'form-control form-control-sm demo-number-input',
             self::Daisyui => 'input input-sm demo-number-input',
             self::Tailwind => 'demo-number-input h-8 rounded-md border border-neutral-300 bg-white px-2 text-sm text-neutral-900 shadow-xs dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100',
-            self::Base => 'demo-number-input',
+            self::Base, self::Custom => 'demo-number-input',
         };
     }
 
@@ -111,7 +110,7 @@ enum Theme: string
         return match ($this) {
             self::Bootstrap5, self::Tabler, self::Daisyui => 'btn btn-primary',
             self::Tailwind => 'inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent bg-blue-600 px-2.5 text-sm font-medium text-white shadow-xs hover:bg-blue-700',
-            self::Base => '',
+            self::Base, self::Custom => '',
         };
     }
 
@@ -123,16 +122,27 @@ enum Theme: string
         return match ($this) {
             self::Bootstrap5 => $bootstrapIcon,
             self::Tabler => $tablerIcon,
-            self::Base, self::Daisyui, self::Tailwind => 'bi:'.$bootstrapIcon,
+            self::Base, self::Daisyui, self::Tailwind, self::Custom => 'bi:'.$bootstrapIcon,
+        };
+    }
+
+    private function getThemeTemplate(): string
+    {
+        return match ($this) {
+            self::Custom => 'data_table/theme/custom.html.twig',
+            self::Base, self::Bootstrap5, self::Tabler, self::Daisyui, self::Tailwind => sprintf(
+                '@KreyuDataTable/theme/%s.html.twig',
+                $this->value,
+            ),
         };
     }
 
     private function getIconTheme(): string
     {
         return match ($this) {
-            self::Bootstrap5 => '@KreyuDataTable/themes/bootstrap_icons_ux.html.twig',
-            self::Tabler => '@KreyuDataTable/themes/tabler_icons_ux.html.twig',
-            self::Base, self::Daisyui, self::Tailwind => '@KreyuDataTable/themes/icons_ux.html.twig',
+            self::Bootstrap5 => '@KreyuDataTable/theme/bootstrap_icons_ux.html.twig',
+            self::Tabler => '@KreyuDataTable/theme/tabler_icons_ux.html.twig',
+            self::Base, self::Daisyui, self::Tailwind, self::Custom => '@KreyuDataTable/theme/icons_ux.html.twig',
         };
     }
 }

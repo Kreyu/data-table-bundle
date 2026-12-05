@@ -14,13 +14,13 @@ final class TemplateExtendsChain
     /**
      * Returns the template's name, then the names of the templates it extends, nearest first.
      *
-     * Twig evaluates a dynamic "extends" without variables. If that fails or gives no name, the chain stops there.
+     * @param array<string, mixed> $context
      *
      * @return list<string>
      *
      * @throws TwigError if a template in the chain fails to load
      */
-    public function get(Environment $environment, string $templateName): array
+    public function get(Environment $environment, string $templateName, array $context = []): array
     {
         $extendsChain = [];
         $template = $environment->load($templateName)->unwrap($environment);
@@ -34,16 +34,19 @@ final class TemplateExtendsChain
             }
 
             $extendsChain[] = $chainTemplateName;
-            $template = $this->findParentTemplate($template);
+            $template = $this->findParentTemplate($template, $context);
         }
 
         return $extendsChain;
     }
 
-    private function findParentTemplate(Template $template): Template|false
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function findParentTemplate(Template $template, array $context): Template|false
     {
         try {
-            return $template->getParent([]);
+            return $template->getParent($context);
         } catch (RuntimeError) {
             return false;
         }

@@ -40,6 +40,16 @@ interface DataTableDataCollectorInterface extends DataCollectorInterface
     public function collectActionView(ActionInterface $action, ActionView $view): void;
 
     /**
+     * @param list<string> $candidates
+     */
+    public function collectColumnTemplate(
+        string $dataTableName,
+        string $columnName,
+        string $template,
+        array $candidates,
+    ): void;
+
+    /**
      * @param list<string> $fixes
      */
     public function collectColumnTemplateWarning(

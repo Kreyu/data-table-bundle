@@ -984,7 +984,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * @psalm-type KreyuDataTableConfig = array{
  *     themes?: list<scalar|Param|null>,
  *     defaults?: array{
- *         theme?: null|"base"|"bootstrap_5"|"tabler"|"daisyui"|"tailwind"|Param, // Default: null
+ *         theme?: scalar|Param|null, // Built-in theme ("base", "bootstrap_5", "tabler", "daisyui", "tailwind"), or the name of your theme in "<template_directory>/theme/<name>.html.twig". // Default: "base"
  *         icons?: "none"|"ux"|"webfont"|Param, // Default: "none"
  *         themes?: list<scalar|Param|null>,
  *         form_themes?: list<scalar|Param|null>,
@@ -1041,7 +1041,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             form_factory?: scalar|Param|null, // Default: "form.factory"
  *         },
  *     },
- *     column_template_paths?: array<string, list<scalar|Param|null>>,
+ *     template_directory?: scalar|Param|null, // Directory of your data table themes and column templates, relative to "twig.default_path". // Default: "data_table"
  *     profiler?: array{
  *         max_depth?: scalar|Param|null, // Default: 3
  *     },

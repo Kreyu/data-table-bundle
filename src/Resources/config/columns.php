@@ -27,6 +27,7 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\ResolvedColumnTypeFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TemplateColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
+use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -59,7 +60,10 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.column.type.column', ColumnType::class)
-        ->args([service('translator')->nullOnInvalid()])
+        ->args([
+            service('translator')->nullOnInvalid(),
+            service(ColumnTemplateResolverInterface::class),
+        ])
         ->tag('kreyu_data_table.column.type')
     ;
 

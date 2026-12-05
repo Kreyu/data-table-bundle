@@ -251,6 +251,26 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
         $this->data = $collectedData;
     }
 
+    public function collectColumnTemplate(
+        string $dataTableName,
+        string $columnName,
+        string $template,
+        array $candidates,
+    ): void {
+        $collectedData = $this->getCollectedData();
+        $columns = $collectedData[$dataTableName]['columns'] ?? [];
+        $hasColumn = array_key_exists($columnName, $columns);
+
+        if (!$hasColumn) {
+            return;
+        }
+
+        $collectedData[$dataTableName]['columns'][$columnName]['resolved_template'] = $template;
+        $collectedData[$dataTableName]['columns'][$columnName]['template_candidates'] = $candidates;
+
+        $this->data = $collectedData;
+    }
+
     public function collectColumnTemplateWarning(
         string $dataTableName,
         string $columnName,

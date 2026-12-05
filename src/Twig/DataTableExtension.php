@@ -4,20 +4,74 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Twig;
 
+use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
+use Twig\Environment;
+use Twig\Error\Error as TwigError;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 final class DataTableExtension extends AbstractExtension
 {
+    private const COMPILER_CLASSES = [ColumnParentNodeVisitor::class, ColumnParentExpression::class];
+
     public function __construct(
         private readonly DataTableRendererInterface $renderer,
         private readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver,
+        private readonly ColumnTemplateResolverInterface $columnTemplateResolver,
     ) {}
 
     public function getRenderer(): DataTableRendererInterface
     {
         return $this->renderer;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @throws TwigError if a theme fails to load
+     */
+    public function resolveColumnParent(
+        Environment $environment,
+        array $context,
+        string $template,
+        string $caller,
+    ): string {
+        /** @var DataTableView|mixed $dataTable */
+        $dataTable = $context['data_table'] ?? null;
+
+        if (!$dataTable instanceof DataTableView) {
+            return $template;
+        }
+
+        /** @var list<string> $themes */
+        $themes = $dataTable->vars['themes'];
+
+        return $this->columnTemplateResolver->resolveParent($environment, $template, $caller, $themes);
+    }
+
+    public function getNodeVisitors(): array
+    {
+        return [
+            new ColumnParentNodeVisitor(),
+        ];
+    }
+
+    public function getLastModified(): int
+    {
+        $lastModified = parent::getLastModified();
+
+        foreach (self::COMPILER_CLASSES as $compilerClass) {
+            $fileName = (new \ReflectionClass($compilerClass))->getFileName();
+
+            if ($fileName === false) {
+                continue;
+            }
+
+            $lastModified = max($lastModified, (int) filemtime($fileName));
+        }
+
+        return $lastModified;
     }
 
     public function getFunctions(): array

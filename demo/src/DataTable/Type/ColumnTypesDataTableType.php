@@ -104,7 +104,7 @@ class ColumnTypesDataTableType extends AbstractDataTableType
             ->addColumn('weightInKilograms', NumberColumnType::class, [
                 'label' => 'column_type.custom_template',
                 'property_path' => 'weight',
-                'template' => 'weight',
+                'template' => 'data_table/column/weight.html.twig',
             ])
         ;
     }

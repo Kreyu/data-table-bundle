@@ -13,8 +13,11 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Test\Column\Type\ColumnTypeTestCase;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Model\User;
 use Kreyu\Bundle\DataTableBundle\Tests\ReflectionTrait;
+use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
+use Kreyu\Bundle\DataTableBundle\Twig\TemplateExtendsChain;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
+use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -29,7 +32,7 @@ class ColumnTypeTest extends ColumnTypeTestCase
 
     protected function getTestedColumnType(): ColumnTypeInterface
     {
-        return new ColumnType($this->translator);
+        return new ColumnType($this->translator, new ColumnTemplateResolver(new TemplateExtendsChain()));
     }
 
     public function testDefaultLabelInheritsFromName(): void
@@ -1030,6 +1033,26 @@ class ColumnTypeTest extends ColumnTypeTestCase
         $exportColumnValueView = $this->createExportColumnValueView($column);
 
         $this->assertEquals(['attr' => []], $exportColumnValueView->vars);
+    }
+
+    public function testTemplateOutsideColumnTemplateDirectoriesThrows(): void
+    {
+        $this->expectExceptionObject(new InvalidOptionsException(sprintf(
+            'Resolving options of column "weight" of type "%s" failed: Template "column/weight.html.twig" is outside the column template directories "data_table/column/" and "@KreyuDataTable/column/". Move it to "data_table/column/weight.html.twig".',
+            ColumnType::class,
+        )));
+
+        $this->createNamedColumn('weight', ['template' => 'column/weight.html.twig']);
+    }
+
+    public function testTemplateWithParentDirectorySegmentThrows(): void
+    {
+        $this->expectExceptionObject(new InvalidOptionsException(sprintf(
+            'Resolving options of column "weight" of type "%s" failed: Template "data_table/column/../weight.html.twig" has a ".." segment. Use a path inside "data_table/column/" without it.',
+            ColumnType::class,
+        )));
+
+        $this->createNamedColumn('weight', ['template' => 'data_table/column/../weight.html.twig']);
     }
 
     public function testBlockPrefixesWithParent()

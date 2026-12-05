@@ -3,7 +3,7 @@
 ## Breaking changes
 
 - **Symfony 6.4, 7.4 or 8 is required.** Symfony 6.0–6.3 and 7.0–7.3 are no longer supported. PHP 8.1 stays the minimum.
-- **Twig 3.29 or higher is required.** Clear the Twig cache after upgrading: compiled templates call methods that moved. Themes render through Twig's `BlockChain`, new in 3.29.
+- **Twig 3.30 or higher is required.** Clear the Twig cache after upgrading: compiled templates call methods that moved. Themes render through Twig's `BlockChain`, new in 3.29. Twig 3.29.0 itself breaks every Symfony form theme, the bundle's filter forms included.
 - **On Symfony 6.4, `symfony/twig-bridge` 6.4.16 or higher is required.** Older versions fail to compile the bundle's templates with current Twig ("EmptyNode cannot have children").
 - **`symfony/yaml` is required.** The translation catalogs are YAML.
 - **`AbstractOpenSpoutExporterType::getStyle()` returns `null` when no style is set.** It returned an empty `Style` before. On OpenSpout 5, an empty `Style` on a cell replaces the row style and `default_row_style`. Subclasses that call it accept `null`:
@@ -13,25 +13,17 @@
   +$fontSize = $this->getStyle($view, 'value_cell_style', $options)?->getFontSize();
   ```
 
-- **Column values render from one Twig template per column type.** The new `template` column option names it; templates are in `@KreyuDataTable/column/`. Templates of custom types extend their parent type's template and call `{{ parent() }}`. Themes style columns through themed copies of the templates, in directories listed per theme in the new `kreyu_data_table.column_template_paths` config. Column theme blocks are removed: see [Migrating custom themes](#migrating-custom-themes).
-  - Removed: the `block_prefix` column option. Columns that set it name their template instead. For the short name, list your template directory under the base theme once:
+- **Column values render from one Twig template per column type.** The new `template` column option takes the template's full path. Built-in templates are in `@KreyuDataTable/column/`, yours go in `templates/data_table/column/`. Templates of custom types extend their parent type's template and call `{{ parent() }}`. Themes style columns through their copies of the templates, in `@KreyuDataTable/theme/<theme>/column/` and `templates/data_table/theme/<theme>/column/`. Column theme blocks are removed: see [Migrating custom themes](#migrating-custom-themes).
+  - Removed: the `block_prefix` column option. Columns that set it name their template instead:
 
     ```diff
      $builder->addColumn('weight', NumberColumnType::class, [
     -    'block_prefix' => 'weight',
-    +    'template' => 'weight',
+    +    'template' => 'data_table/column/weight.html.twig',
      ]);
     ```
 
-    `config/packages/kreyu_data_table.yaml`:
-
-    ```yaml
-    kreyu_data_table:
-      column_template_paths:
-        '@KreyuDataTable/themes/base.html.twig':
-          - 'data_table/column'
-    ```
-
+- **The bundle's theme directory is `theme/`, not `themes/`.** Change the bundle's theme paths in your config, templates and Tailwind `@source` lines: see [Migrating custom themes](#migrating-custom-themes).
 - **Custom themes and block overrides need changes** #91. Theme blocks lost their `kreyu_data_table_` prefix, blocks that only rendered another block are gone, `block()` renders from every theme the table lists, and some variables and markup changed. See [Migrating custom themes](#migrating-custom-themes).
 - **`data_table_form_aware()` is removed**, deprecated since 0.25, together with `DataTableRendererInterface::renderDataTableFormAware()` and the `kreyu_data_table_form_aware` block. It wrapped the `<table>` in your form, so fields you rendered in cells were submitted with it. That nested forms: row actions with `method: POST` render their own `<form>`, and browsers drop a `<form>` inside another one. Render your form's tag empty next to the table instead, and point the fields and the submit button at it with the HTML `form` attribute. See [Form fields in cells](https://data-table-bundle.swroblewski.pl/docs/components/columns#form-fields-in-cells):
 
@@ -63,7 +55,7 @@
   -{{ data_table_export_form(products.vars.export_form) }}
   ```
 
-- **`defaults.themes` is empty by default.** With no `theme` and no `themes`, tables use `base.html.twig` and `icons_none.html.twig`.
+- **`defaults.themes` is empty by default.** `defaults.theme` is `base`, so tables use `base.html.twig` and `icons_none.html.twig`, then the themes listed in `defaults.themes`.
 - **The per-page select (`select_form` block) submits through the `state` Stimulus controller** instead of an inline `onchange`. Enable the controller in `assets/controllers.json`. Encore apps that install the bundle's assets from `file:vendor/kreyu/data-table-bundle/assets` reinstall the package (`npm install --force` or `yarn install --force`). Theme overrides: see [Migrating custom themes](#migrating-custom-themes).
 
   ```diff
@@ -157,7 +149,7 @@
   - `DataTableTypeInterface` and `ResolvedDataTableTypeInterface`: `createDefaultQuery()`
   - `DataTableTypeExtensionInterface`: `buildExportView()`
   - `ResolvedExporterTypeInterface`: `export()`
-  - `DataTableDataCollectorInterface`: `collectColumnTemplateWarning()`, `getColumnTemplateWarningCount()`
+  - `DataTableDataCollectorInterface`: `collectColumnTemplate()`, `collectColumnTemplateWarning()`, `getColumnTemplateWarningCount()`
 - **`DataTableInterface::createFiltrationFormBuilder()` takes no arguments, and `FiltrationDataType` has no `data_table_view` option** #92. Positional calls that still pass a view keep working, since PHP ignores the extra argument. Drop it:
 
   ```diff
@@ -184,13 +176,7 @@
 - **The Tailwind root no longer has `overflow-hidden`**, so popups aren't cut off. Its first and last children take the rounded corners instead. Content you put in the root that relied on the clipping needs its own rounding.
 - **daisyUI and Tailwind roots have the `not-prose` class; daisyUI's also sets `text-base-content` and `leading-normal`.** A `root_attr` class that sets the text color or line height in daisyUI now competes with these.
 - **Every theme uses small controls.** Buttons, inputs, selects and pagination are the framework's small size (`btn-sm`, `form-control-sm`, `input-sm`, `pagination-sm`, 32 px in Tailwind). Action buttons don't wrap their label. To get the old size back for one action, set its `attr` class.
-- **Actions columns are right-aligned in every theme**, header included. Apps that right-aligned them with their own `actions.html.twig` column template can delete it:
-
-  ```diff
-   kreyu_data_table:
-  -    column_template_paths:
-  -        '@KreyuDataTable/themes/daisyui.html.twig': ['data_table/column']
-  ```
+- **Actions columns are right-aligned in every theme**, header included. If your theme right-aligned them, drop that override.
 
 - **Bootstrap 5 and Tabler markup changed around the toolbar and pagination.** The toolbar has no `card-actions` wrapper, and `.pagination` sits on the page links' wrapper instead of the whole footer row. CSS that targets those elements needs updating.
 - **The `bootstrap-modal` Stimulus controller is deprecated.** Modals and confirmations use the native `<dialog>` element through the new `dialog` controller. Enable it in `assets/controllers.json`:
@@ -383,20 +369,50 @@
 
 Apps with their own data table theme or block overrides. Default themes need nothing.
 
-1. List the blocks your themes define:
+1. Replace the bundle's `themes/` directory with `theme/` in your config, templates and Tailwind or daisyUI `@source` lines. The bundle doesn't map the old paths:
+
+   `config/packages/kreyu_data_table.yaml`:
+
+   ```diff
+    kreyu_data_table:
+      defaults:
+        themes:
+   -      - '@KreyuDataTable/themes/bootstrap_5.html.twig'
+   +      - '@KreyuDataTable/theme/bootstrap_5.html.twig'
+   ```
+
+   Your theme:
+
+   ```diff
+   -{% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
+   +{% extends '@KreyuDataTable/theme/bootstrap_5.html.twig' %}
+   ```
+
+   `assets/styles/app.css` (for daisyUI, change the `daisyui.html.twig` and `daisyui` lines the same way):
+
+   ```diff
+   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind.html.twig";
+   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
+   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind";
+   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind.html.twig";
+   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/_svg_icons.html.twig";
+   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind";
+   ```
+
+2. List the blocks your themes define:
 
    ```bash
    grep -rhoE '\{%-? *block [a-z0-9_]+' templates/ | awk '{print $NF}' | sort -u
    ```
 
-2. Rename or replace each one listed under "Renamed and removed blocks" below. Data tables ignore the old blocks without an error, so their markup disappears. Blocks that call `parent()` keep working after the rename. `kreyu_data_table_action` and form theme blocks such as `kreyu_data_table_filter_data_row` keep their names.
-3. Optionally replace `block('…', theme)` with `block('…')`, so the call picks up the block from every theme the table lists.
-4. Clear the Twig cache: `bin/console cache:clear`.
-5. Check the blocks you override against "Changed variables and markup" below. For CSS that targets theme markup, see the markup changes under [Breaking changes](#breaking-changes).
+3. Rename or replace each one listed under "Renamed and removed blocks" below. Data tables ignore the old blocks without an error, so their markup disappears. Blocks that call `parent()` keep working after the rename. `kreyu_data_table_action` and form theme blocks such as `kreyu_data_table_filter_data_row` keep their names.
+4. Optionally replace `block('…', theme)` with `block('…')`, so the call picks up the block from every theme the table lists.
+5. Clear the Twig cache: `bin/console cache:clear`.
+6. Check the blocks you override against "Changed variables and markup" below. For CSS that targets theme markup, see the markup changes under [Breaking changes](#breaking-changes).
 
 Each block renders from the table's last theme that defines it, also when another block renders it with `block()`, like Symfony's form themes #91. Themes listed after the shipped theme replace every block they define, without `extends`. Before, blocks the shipped theme rendered with `block('…', theme)` ignored them. `parent()` still follows `extends`, and `block('…', theme)` still renders from that one theme and the themes it extends. `DataTableRenderer` implements `ResetInterface` and caches the blocks per theme list. Each `data_table_*()` function renders the block with the plain name: `data_table()` renders `data_table`, `data_table_pagination()` renders `pagination`.
 
-Renamed blocks keep their markup. `templates/themes/data_table.html.twig`:
+Renamed blocks keep their markup. `templates/data_table/theme/acme.html.twig`:
 
 ```diff
 -{% block kreyu_data_table %}
@@ -412,7 +428,7 @@ Renamed blocks keep their markup. `templates/themes/data_table.html.twig`:
  {% endblock %}
 ```
 
-<details><summary>Renamed and removed blocks (27)</summary>
+<details><summary>Renamed and removed blocks (26)</summary>
 
 | Old block | New block | Note |
 |-----------|-----------|------|
@@ -423,7 +439,6 @@ Renamed blocks keep their markup. `templates/themes/data_table.html.twig`:
 | `checkbox_column_input` in daisyUI | daisyUI's `checkbox.html.twig` column template | Removed |
 | `column_<type>_header` | `header` block of a themed `<type>.html.twig` | Removed; columns render from templates, see below |
 | `column_<type>_value` | `value` block of a themed `<type>.html.twig` | Removed; columns render from templates, see below |
-| `column_template_paths` | `kreyu_data_table.column_template_paths` config | Removed |
 | `column_value` | `value` block of a themed `column.html.twig` | Removed |
 | `end_aligned_column_value` in daisyUI | daisyUI's `number.html.twig` and `money.html.twig` column templates | Removed |
 | `filtration_form` | `filtration_form_content` | |
@@ -469,9 +484,19 @@ Button and dropdown item actions render `action_link_control` in `base`. Render 
  {% endblock %}
 ```
 
-Columns render from one template per column type, not from theme blocks. Move each column block of your theme into a themed copy of the column's template. `column_header`, `column_header_label` and `column_header_filter` are still theme blocks.
+Columns render from one template per column type, not from theme blocks. Move each column block of your theme into your theme's copy of the column's template. `column_header`, `column_header_label` and `column_header_filter` are still theme blocks.
 
-`templates/themes/data_table.html.twig`:
+The bundle finds your theme's copies by path, so move your theme to `templates/data_table/theme/<name>.html.twig`. `config/packages/kreyu_data_table.yaml`:
+
+```diff
+ kreyu_data_table:
+   defaults:
+     themes:
+-      - 'themes/data_table.html.twig'
++      - 'data_table/theme/acme.html.twig'
+```
+
+`templates/data_table/theme/acme.html.twig`:
 
 ```diff
 -{% block column_number_value %}
@@ -479,24 +504,15 @@ Columns render from one template per column type, not from theme blocks. Move ea
 -{% endblock %}
 ```
 
-`config/packages/kreyu_data_table.yaml`:
-
-```yaml
-kreyu_data_table:
-  column_template_paths:
-    'themes/data_table.html.twig':
-      - 'themes/data_table/column'
-```
-
-`templates/themes/data_table/column/number.html.twig`:
+`templates/data_table/theme/acme/column/number.html.twig`:
 
 ```twig
-{% extends '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig' %}
+{% extends '@KreyuDataTable/column/number.html.twig' %}
 
 {% block value %}<strong>{{ parent() }}</strong>{% endblock %}
 ```
 
-Themes also use the directories of the themes they extend. Copy bundle templates to `<directory>/<file name>` and other templates to `<directory>/<template name without the leading @>`. Extend the template your old `parent()` reached: the theme's copy when your theme extends a theme that has one, the plain `@KreyuDataTable/column/<type>.html.twig` otherwise. For your own column types, drop the `column_<prefix>_value` block and set the type's `template` option.
+Your copy keeps the built-in template's file name. Its `extends '@KreyuDataTable/column/number.html.twig'` renders the next copy in the table's themes, such as Bootstrap 5's, or the plain template if no theme has one. For your own column types, drop the `column_<prefix>_value` block, move it into the `value` block of `templates/data_table/column/<prefix>.html.twig`, and set the type's `template` option to that path.
 
 </details>
 
@@ -546,7 +562,7 @@ Your own confirmation dialog:
 
 ```diff
  {% block action_link_control %}
-     {% include 'themes/confirmation_dialog.html.twig' %}
+     {% include 'data_table/confirmation_dialog.html.twig' %}
 -    {{ parent() }}
 +    {% with { confirmation: false } %}{{ parent() }}{% endwith %}
  {% endblock %}
@@ -601,13 +617,15 @@ Your own Turbo frame or frame target:
 - **[Feature]** Group footers and group totals: each group ends with a `group_footer` row, rendered by the new `table_body_row_group_footer` block (empty in built-in themes). Group header and footer rows get the group's rows on the current page in the `group_rows` variable, for page totals in Twig. Totals over the whole result come from the table's query in your type's `buildView()`; see the grouping docs #256
 - **[Feature]** Data table types can provide their own query with `createDefaultQuery()` (https://github.com/Kreyu/data-table-bundle/pull/252)
 - **[Feature]** Deferred data table loading through lazy Turbo frames, with the `async` and `async_loading` options, the `AsyncLoading` enum and `isAsync()` / `getAsyncLoading()` on the config (https://github.com/Kreyu/data-table-bundle/pull/240)
-- **[Feature]** Column templates: one Twig template per column type, extended with `{% extends %}` and `{{ parent() }}`, set with the column `template` option
-- **[Feature]** Themed column templates per data table, in the directories listed per theme in `kreyu_data_table.column_template_paths`
-- **[Feature]** The column `template` option takes a short name, like `'template' => 'weight'`, looked up in the `column_template_paths` directories, then in `@KreyuDataTable/column/`. Missing column templates fail with an error that lists every path tried
+- **[Feature]** Column templates: one Twig template per column type, extended with `{% extends %}` and `{{ parent() }}`, set with the column `template` option as a full path, like `'template' => 'data_table/column/weight.html.twig'`. Your templates go in `templates/data_table/column/`, subdirectories included. Other paths fail when the column is built, with "Move it to …" naming the right path. See [Theming](https://data-table-bundle.swroblewski.pl/docs/features/theming)
+- **[Feature]** Themed column templates, found by path: a column on theme `bootstrap_5` renders `templates/data_table/theme/bootstrap_5/column/<file>` if it exists, then, for built-in templates, `@KreyuDataTable/theme/bootstrap_5/column/<file>`, then the template itself. Themes your theme extends are searched too. `kreyu_data_table.template_directory` (default `data_table`, relative to Twig's default path) sets the `templates/data_table/` directory. Missing column templates fail with "Looked in: …", listing every path tried
+- **[Feature]** In your column templates, `{% extends '@KreyuDataTable/column/number.html.twig' %}` and `{% embed %}` render the `number.html.twig` of the table's theme, such as Bootstrap 5's copy. To change a built-in column template in every theme, override it the Symfony way in `templates/bundles/KreyuDataTableBundle/column/number.html.twig`
 - **[Feature]** `defaults.theme` and `defaults.icons` select a shipped theme and its icon theme with one value each
-- **[Feature]** Tailwind CSS 4 theme: `@KreyuDataTable/themes/tailwind.html.twig`
+- **[Feature]** `defaults.theme` also takes the name of your own theme: `theme: acme` uses `templates/data_table/theme/acme.html.twig`. If the file is missing, the container build fails
+- **[Feature]** Every table's theme list starts with `base` when it's missing, also after `{% data_table_theme … only %}`. Your theme needs `extends` only to call `parent()`
+- **[Feature]** Tailwind CSS 4 theme: `@KreyuDataTable/theme/tailwind.html.twig`
 - **[Feature]** `icons_none.html.twig` icon theme that renders no icons
-- **[Feature]** The profiler lists columns whose template skips a theme's column template, with the count in the toolbar
+- **[Feature]** The profiler shows each column's template and the paths it looked in. It warns about column templates that extend another theme's copy, such as `@KreyuDataTable/theme/bootstrap_5/column/number.html.twig` on a daisyUI table, with the count in the toolbar
 - **[Feature]** Replaceable renderer: decorate or alias `DataTableRendererInterface` and `ColumnTemplateResolverInterface`
 - **[Feature]** Custom query parameter names with the `parameter_names` option and `defaults.parameter_names`. Invalid or duplicate names throw when the config is built
 - **[Feature]** `base` splits its action bar into blocks that themes restyle with `{{ parent() }}` and `*_attr` variables: `action_bar_header`, `action_bar_title`, `action_bar_toolbar`, `toolbar_dialog_content`, `export_form_fields`, `export_form_submit`, `personalization_form_column_list`, `personalization_form_column_list_items`
@@ -620,7 +638,7 @@ Your own Turbo frame or frame target:
 - **[Feature]** Doctrine ORM paginator factory, alias resolver, result set factory, expression factory and parameter factory are services with interface aliases; the filter handler is the `kreyu_data_table.doctrine_orm.filter.handler` service
 - **[Feature]** `HttpFoundationRequestHandler` steps are `protected`
 - **[Feature]** Replaceable pagination factory (`PaginationFactoryInterface`) and the `page_visible_range` option (https://github.com/Kreyu/data-table-bundle/issues/219)
-- **[Feature]** daisyUI 5 theme: `@KreyuDataTable/themes/daisyui.html.twig`
+- **[Feature]** daisyUI 5 theme: `@KreyuDataTable/theme/daisyui.html.twig`
 - **[Feature]** Native `<dialog>` modals and confirmations, with attribute hooks for the modal, its box, title, description, close and cancel buttons
 - **[Feature]** Theme attribute hooks: `root_attr`, `cell_attr`, `value_cell_attr`, `active_filters_attr`, `disabled_attr`
 - **[Feature]** `FormActionType` `csrf_token_id` option
@@ -725,7 +743,6 @@ Your own Turbo frame or frame target:
 - **[Bugfix]** Bootstrap 5 and Tabler: modal action dialogs no longer reference a missing label element, and their "Loading" text is translated
 - **[Bugfix]** Persistence no longer crashes for anonymous visitors: without a persistence subject, the table skips reading and saving persisted data and uses its defaults
 - **[Bugfix]** Deprecation notices for `data_table_form_aware` name this bundle instead of `twig/twig`
-- **[Bugfix]** In debug mode, long-running workers reset the column template resolver between requests, so new themed column templates are picked up
 - **[Bugfix]** Long-running workers without the profiler reset the data table profiler collector between requests, so it no longer keeps the previous request's table data
 - **[Bugfix]** On Symfony 8.2+, the bundle registers its Stimulus controllers with AssetMapper. StimulusBundle threw "Could not find an asset mapper path that points to the personalization controller" before
 - **[Bugfix]** Exporting a table without an exportable column throws a `LogicException` that names the table. It wrote a file of empty lines without a header before
@@ -743,6 +760,7 @@ Your own Turbo frame or frame target:
 ## Deprecations
 
 - `FilterTypeExtensionInterface::apply()` is deprecated. The bundle never calls it; use a filter handler or the `PRE_HANDLE` / `POST_HANDLE` filter events.
+- `setName()`, `setOptions()` and `setOption()` of the data table, action and exporter config builders now trigger the deprecation notice they've had in their docblocks since 0.14. Pass the name and the options when you create the builder instead.
 
 # 0.17
 

@@ -5,7 +5,7 @@
     Need to change the default width or height in Twig?
     Just override the `width` and `height` attributes in the `icon_attr` array:
 
-    {% extends '@KreyuDataTable/themes/bootstrap_icons_ux.html.twig' %}
+    {% extends '@KreyuDataTable/theme/bootstrap_icons_ux.html.twig' %}
 
     {% block icon -%}
         {% with { icon_attr: { width: '1.5em', height: '1.5em' }|merge(icon_attr) %}
@@ -15,7 +15,7 @@
 
     You can also remove the "width" and "height" attributes by setting them to `false`:
 
-    {% extends '@KreyuDataTable/themes/bootstrap_icons_ux.html.twig' %}
+    {% extends '@KreyuDataTable/theme/bootstrap_icons_ux.html.twig' %}
 
     {% block icon -%}
         {% with { icon_attr: { width: false, height: false }|merge(icon_attr) %}

@@ -17,8 +17,8 @@ use Twig\Error\Error as TwigError;
 
 class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolverInterface, ResetInterface
 {
-    private const DIRECTORY_PLACEHOLDER = '<directory>';
     private const COLLECTION_ENTRY_SUFFIX = '[]';
+    private const BUNDLE_COLUMN_TEMPLATE_PATTERN = '~^@!?KreyuDataTable/(?:theme/[^/]+/)?column/(?<name>.+)$~';
 
     /**
      * @var array<string, true>
@@ -43,10 +43,8 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         /** @var list<string> $themes */
         $themes = $dataTableView->vars['themes'];
 
-        /** @var string $configuredTemplate */
-        $configuredTemplate = $view->vars['template'];
-
-        $columnTemplate = ColumnTemplateResolver::expandShortName($configuredTemplate);
+        /** @var string $columnTemplate */
+        $columnTemplate = $view->vars['template'];
 
         $columnPath = $this->getColumnPath($view);
         $columnKey = serialize([spl_object_id($environment), $dataTableName, $themes, $columnPath, $columnTemplate]);
@@ -60,54 +58,40 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
 
         $columnName = $this->formatColumnPath($columnPath);
 
-        try {
-            $extendsChain = $this->templateExtendsChain->get($environment, $template);
-        } catch (TwigError $error) {
-            $this->dataCollector->collectColumnTemplateWarning(
-                $dataTableName,
-                $columnName,
-                sprintf(
-                    'Column "%s" renders "%s", but its theme templates were not checked: %s',
-                    $columnName,
-                    $template,
-                    $error->getMessage(),
-                ),
-                [],
-            );
+        $this->dataCollector->collectColumnTemplate(
+            $dataTableName,
+            $columnName,
+            $template,
+            $this->resolver->getCandidates($environment, $columnTemplate, $themes),
+        );
 
+        /** @var array<string, mixed> $context */
+        $context = $view->vars;
+
+        try {
+            $extendsChain = $this->templateExtendsChain->get($environment, $template, $context);
+        } catch (TwigError) {
             return $template;
         }
 
-        $themePaths = [];
-
-        foreach ($themes as $theme) {
-            $themePaths[$theme] = $this->resolver->getTemplatePaths($environment, [$theme]);
-        }
-
-        $handledPaths = $this->getHandledPaths($environment, $columnTemplate, $themePaths);
-
-        foreach ($this->resolver->getTemplatePaths($environment, $themes) as $path) {
-            $isHandledPath = in_array($path, $handledPaths, strict: true);
-
-            if ($isHandledPath) {
-                continue;
-            }
-
-            $this->checkTemplatePath(
-                environment: $environment,
-                column: ['data_table' => $dataTableName, 'name' => $columnName, 'template' => $columnTemplate],
-                extendsChain: $extendsChain,
-                path: $path,
-                theme: $this->findPathTheme($themePaths, $path),
-            );
-        }
+        $this->checkExtendsChain($environment, $dataTableName, $columnName, $extendsChain, $themes);
 
         return $template;
     }
 
-    public function getTemplatePaths(Environment $environment, array $themes): array
+    public function getColumnTemplateName(string $template): string
     {
-        return $this->resolver->getTemplatePaths($environment, $themes);
+        return $this->resolver->getColumnTemplateName($template);
+    }
+
+    public function getCandidates(Environment $environment, string $template, array $themes): array
+    {
+        return $this->resolver->getCandidates($environment, $template, $themes);
+    }
+
+    public function resolveParent(Environment $environment, string $template, string $caller, array $themes): string
+    {
+        return $this->resolver->resolveParent($environment, $template, $caller, $themes);
     }
 
     public function reset(): void
@@ -120,63 +104,52 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
     }
 
     /**
-     * @param array{data_table: string, name: string, template: string} $column
      * @param list<string> $extendsChain
+     * @param list<string> $themes
      */
-    private function checkTemplatePath(
+    private function checkExtendsChain(
         Environment $environment,
-        array $column,
+        string $dataTableName,
+        string $columnName,
         array $extendsChain,
-        string $path,
-        string $theme,
+        array $themes,
     ): void {
-        $themedChain = array_map(
-            static fn (string $chainTemplate): string => ColumnTemplateResolver::getThemedTemplate(
-                $path,
-                $chainTemplate,
-            ),
-            $extendsChain,
-        );
-
-        $themedChainTemplates = array_intersect($themedChain, $extendsChain);
-
-        if ($themedChainTemplates !== []) {
-            return;
-        }
-
-        $loader = $environment->getLoader();
-
         foreach (array_slice($extendsChain, offset: 1, preserve_keys: true) as $index => $chainTemplate) {
-            $themeTemplate = $themedChain[$index];
-            $hasThemeTemplate = $loader->exists($themeTemplate);
+            $childTemplate = $extendsChain[$index - 1];
+            $isBundleChild = $this->findBuiltInTemplate($childTemplate) !== null;
 
-            if (!$hasThemeTemplate) {
+            if ($isBundleChild) {
+                return;
+            }
+
+            $builtInTemplate = $this->findBuiltInTemplate($chainTemplate);
+
+            if ($builtInTemplate === null) {
                 continue;
             }
 
+            $themeTemplate = $this->resolver->resolveParent($environment, $builtInTemplate, $childTemplate, $themes);
+            $isThemeTemplateInChain = in_array($themeTemplate, $extendsChain, strict: true);
+
+            if ($isThemeTemplateInChain) {
+                return;
+            }
+
             $this->dataCollector->collectColumnTemplateWarning(
-                $column['data_table'],
-                $column['name'],
+                $dataTableName,
+                $columnName,
                 sprintf(
-                    'Column "%s" renders "%s", which extends "%s", so the theme\'s "%s" is skipped.',
-                    $column['name'],
+                    'Column "%s" renders "%s", which extends "%s", so "%s" is skipped.',
+                    $columnName,
                     $extendsChain[0],
                     $chainTemplate,
                     $themeTemplate,
                 ),
                 [
                     sprintf(
-                        'In "%s", extend "%s" instead of "%s".',
-                        $extendsChain[$index - 1],
-                        $themeTemplate,
-                        $chainTemplate,
-                    ),
-                    sprintf(
-                        'Or create "%s" that extends "%s", in a directory listed for "%s" or for a theme that extends it in "%s".',
-                        ColumnTemplateResolver::getThemedTemplate(self::DIRECTORY_PLACEHOLDER, $column['template']),
-                        $extendsChain[0],
-                        $theme,
-                        ColumnTemplateResolver::TEMPLATE_PATHS_CONFIG,
+                        'In "%s", extend "%s" instead. It renders the copy of the table\'s theme.',
+                        $childTemplate,
+                        $builtInTemplate,
                     ),
                 ],
             );
@@ -185,46 +158,15 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         }
     }
 
-    /**
-     * @param array<string, list<string>> $themePaths
-     *
-     * @return list<string>
-     */
-    private function getHandledPaths(Environment $environment, string $columnTemplate, array $themePaths): array
+    private function findBuiltInTemplate(string $template): ?string
     {
-        $loader = $environment->getLoader();
-        $handledPaths = [];
+        $isBundleColumnTemplate = preg_match(self::BUNDLE_COLUMN_TEMPLATE_PATTERN, $template, $matches) === 1;
 
-        foreach ($themePaths as $paths) {
-            foreach ($paths as $index => $path) {
-                $themedColumnTemplate = ColumnTemplateResolver::getThemedTemplate($path, $columnTemplate);
-                $hasThemedColumnTemplate = $loader->exists($themedColumnTemplate);
-
-                if ($hasThemedColumnTemplate) {
-                    $handledPaths = [...$handledPaths, ...array_slice($paths, $index)];
-
-                    break;
-                }
-            }
+        if (!$isBundleColumnTemplate) {
+            return null;
         }
 
-        return $handledPaths;
-    }
-
-    /**
-     * @param array<string, list<string>> $themePaths
-     */
-    private function findPathTheme(array $themePaths, string $path): string
-    {
-        foreach ($themePaths as $theme => $paths) {
-            $isThemePath = in_array($path, $paths, strict: true);
-
-            if ($isThemePath) {
-                return $theme;
-            }
-        }
-
-        return '';
+        return ColumnTemplateResolver::BUNDLE_COLUMN_DIRECTORY.$matches['name'];
     }
 
     /**

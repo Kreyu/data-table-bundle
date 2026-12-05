@@ -9,6 +9,8 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
+use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
+use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -26,6 +28,7 @@ final class ColumnType implements ColumnTypeInterface
 {
     public function __construct(
         private ?TranslatorInterface $translator = null,
+        private readonly ?ColumnTemplateResolverInterface $columnTemplateResolver = null,
     ) {}
 
     public function buildColumn(ColumnBuilderInterface $builder, array $options): void
@@ -251,6 +254,7 @@ final class ColumnType implements ColumnTypeInterface
             ->define('template')
             ->default('@KreyuDataTable/column/column.html.twig')
             ->allowedTypes('string')
+            ->normalize($this->normalizeTemplate(...))
             ->info('Twig template whose "value" and "header" blocks render the column.')
         ;
 
@@ -383,6 +387,17 @@ final class ColumnType implements ColumnTypeInterface
     public static function isNotTrue(mixed $value): bool
     {
         return $value !== true;
+    }
+
+    private function normalizeTemplate(Options $options, string $template): string
+    {
+        try {
+            $this->columnTemplateResolver?->getColumnTemplateName($template);
+        } catch (\InvalidArgumentException $exception) {
+            throw new InvalidOptionsException($exception->getMessage(), previous: $exception);
+        }
+
+        return $template;
     }
 
     /**

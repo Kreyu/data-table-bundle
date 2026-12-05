@@ -51,7 +51,7 @@ class FormFieldsDataTableType extends AbstractDataTableType
             ->addColumn('status', EnumColumnType::class)
             ->addColumn('price', PriceColumnType::class, ['sort' => 'product.priceCents'])
             ->addColumn('stock', ColumnType::class, [
-                'template' => 'stock_field',
+                'template' => 'data_table/column/stock_field.html.twig',
                 'value_attr' => ['form' => 'products-form', 'class' => $theme->getInputClass()],
             ])
             ->addFilter('category', CategoryFilterType::class)

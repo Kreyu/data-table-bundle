@@ -484,7 +484,7 @@
 
     {#
         Changing the "per page" parameter goes back to the first page.
-        To turn this off, override the block in your own theme that extends this one:
+        To turn this off, override the block in your own theme. For "parent()", the theme extends this one or a theme built on it:
 
         {% block pagination_per_page_form %}
             {% with { should_reset_to_first_page: false } %}
@@ -610,7 +610,7 @@
 
     {#
         Submitting the filtration form keeps the current "per page" and goes back to the first page.
-        To turn this off, override the block in your own theme that extends this one:
+        To turn this off, override the block in your own theme. For "parent()", the theme extends this one or a theme built on it:
 
         {% block filters_form %}
             {% with { should_reset_to_first_page: false, should_keep_per_page: false } %}

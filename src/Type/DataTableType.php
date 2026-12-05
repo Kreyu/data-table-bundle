@@ -28,6 +28,7 @@ use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\RowIterator;
+use Kreyu\Bundle\DataTableBundle\Twig\BaseTheme;
 use Kreyu\Bundle\DataTableBundle\Util\FormUtil;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -447,8 +448,11 @@ final class DataTableType implements DataTableTypeInterface
      */
     private function getConfigViewVars(DataTableConfigInterface $config): array
     {
+        /** @var list<string> $themes */
+        $themes = $config->getThemes();
+
         return [
-            'themes' => $config->getThemes(),
+            'themes' => BaseTheme::prependTo($themes),
             'form_themes' => $config->getFormThemes(),
             'name' => $config->getName(),
             'is_async' => $config->isAsync(),

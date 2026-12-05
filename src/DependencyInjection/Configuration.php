@@ -10,7 +10,15 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
 
 class Configuration implements ConfigurationInterface
 {
-    private const THEME_TEMPLATE = '@KreyuDataTable/themes/%s.html.twig';
+    public const BUILT_IN_THEMES = ['base', 'bootstrap_5', 'tabler', 'daisyui', 'tailwind'];
+
+    public const DEFAULT_TEMPLATE_DIRECTORY = 'data_table';
+
+    public const APP_THEME_TEMPLATE = '%s/theme/%s.html.twig';
+
+    private const THEME_TEMPLATE = '@KreyuDataTable/theme/%s.html.twig';
+
+    private const THEME_NAME_PATTERN = '~^[a-z0-9_]+$~';
 
     private const FALLBACK_THEME = 'base';
 
@@ -23,13 +31,6 @@ class Configuration implements ConfigurationInterface
     private const ICON_THEME_PREFIXES = [
         'bootstrap_5' => 'bootstrap_icons',
         'tabler' => 'tabler_icons',
-    ];
-
-    private const BUNDLE_COLUMN_TEMPLATE_PATHS = [
-        '@KreyuDataTable/themes/bootstrap_5.html.twig' => ['@KreyuDataTable/themes/bootstrap_5/column'],
-        '@KreyuDataTable/themes/tabler.html.twig' => ['@KreyuDataTable/themes/tabler/column'],
-        '@KreyuDataTable/themes/daisyui.html.twig' => ['@KreyuDataTable/themes/daisyui/column'],
-        '@KreyuDataTable/themes/tailwind.html.twig' => ['@KreyuDataTable/themes/tailwind/column'],
     ];
 
     public function getConfigTreeBuilder(): TreeBuilder
@@ -47,10 +48,6 @@ class Configuration implements ConfigurationInterface
             ->validate()
             ->always()
             ->then(self::expandDefaultTheme(...))
-            ->end()
-            ->validate()
-            ->always()
-            ->then(self::addBundleColumnTemplatePaths(...))
         ;
 
         $rootNode
@@ -67,9 +64,12 @@ class Configuration implements ConfigurationInterface
             ->arrayNode('defaults')
             ->addDefaultsIfNotSet()
             ->children()
-            ->enumNode('theme')
-            ->values([null, 'base', 'bootstrap_5', 'tabler', 'daisyui', 'tailwind'])
-            ->defaultNull()
+            ->scalarNode('theme')
+            ->info(sprintf(
+                'Built-in theme ("%s"), or the name of your theme in "<template_directory>/theme/<name>.html.twig".',
+                implode('", "', self::BUILT_IN_THEMES),
+            ))
+            ->defaultValue(self::FALLBACK_THEME)
             ->end()
             ->enumNode('icons')
             ->values([self::NO_ICONS, 'ux', 'webfont'])
@@ -241,14 +241,10 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->end()
             ->end()
-            ->arrayNode('column_template_paths')
-            ->useAttributeAsKey('theme')
-            ->normalizeKeys(false)
-            ->arrayPrototype()
-            ->scalarPrototype()
+            ->scalarNode('template_directory')
+            ->info('Directory of your data table themes and column templates, relative to "twig.default_path".')
+            ->defaultValue(self::DEFAULT_TEMPLATE_DIRECTORY)
             ->cannotBeEmpty()
-            ->end()
-            ->end()
             ->end()
             ->arrayNode('profiler')
             ->addDefaultsIfNotSet()
@@ -304,59 +300,63 @@ class Configuration implements ConfigurationInterface
         /** @var array<string, mixed> $defaults */
         $defaults = $config['defaults'];
 
-        /** @var string|null $theme */
-        $theme = $defaults['theme'] ?? null;
+        /** @var mixed $theme */
+        $theme = $defaults['theme'];
 
         /** @var string $icons */
-        $icons = $defaults['icons'] ?? self::NO_ICONS;
+        $icons = $defaults['icons'];
 
         /** @var list<string> $configuredThemes */
-        $configuredThemes = $defaults['themes'] ?? [];
+        $configuredThemes = $defaults['themes'];
 
-        $themes = array_values(array_unique([
-            ...self::getDefaultThemeTemplates($theme, $icons),
+        /** @var string $templateDirectory */
+        $templateDirectory = $config['template_directory'];
+
+        if (!is_string($theme)) {
+            throw new \InvalidArgumentException(sprintf(
+                'Data table theme name must be a string, "%s" given.',
+                get_debug_type($theme),
+            ));
+        }
+
+        $isThemeName = preg_match(self::THEME_NAME_PATTERN, $theme) === 1;
+
+        if (!$isThemeName) {
+            throw self::createInvalidThemeNameException($theme, $templateDirectory);
+        }
+
+        $defaults['themes'] = array_values(array_unique([
+            ...self::getDefaultThemeTemplates($theme, $icons, $templateDirectory),
             ...$configuredThemes,
         ]));
 
-        if ($themes === []) {
-            $themes = self::getDefaultThemeTemplates(self::FALLBACK_THEME, self::NO_ICONS);
-        }
-
-        $defaults['themes'] = $themes;
         $config['defaults'] = $defaults;
 
         return $config;
     }
 
-    /**
-     * @param array<string, mixed> $config
-     *
-     * @return array<string, mixed>
-     */
-    private static function addBundleColumnTemplatePaths(array $config): array
-    {
-        /** @var array<string, list<string>> $columnTemplatePaths */
-        $columnTemplatePaths = $config['column_template_paths'] ?? [];
-
-        foreach (self::BUNDLE_COLUMN_TEMPLATE_PATHS as $theme => $bundlePaths) {
-            $columnTemplatePaths[$theme] = [...$bundlePaths, ...($columnTemplatePaths[$theme] ?? [])];
-        }
-
-        $config['column_template_paths'] = $columnTemplatePaths;
-
-        return $config;
+    private static function createInvalidThemeNameException(
+        string $theme,
+        string $templateDirectory,
+    ): \InvalidArgumentException {
+        return new \InvalidArgumentException(sprintf(
+            'Data table theme name "%s" is invalid. Use the name of a file in "%s" without ".html.twig", in lowercase letters, digits and underscores, e.g. "acme".',
+            $theme,
+            $templateDirectory.'/theme/',
+        ));
     }
 
     /**
      * @return list<string>
      */
-    private static function getDefaultThemeTemplates(?string $theme, string $icons): array
+    private static function getDefaultThemeTemplates(string $theme, string $icons, string $templateDirectory): array
     {
-        if ($theme === null) {
-            return [];
-        }
+        $isBuiltInTheme = in_array($theme, self::BUILT_IN_THEMES, strict: true);
+        $themeTemplate = sprintf(self::APP_THEME_TEMPLATE, $templateDirectory, $theme);
 
-        $themeTemplate = sprintf(self::THEME_TEMPLATE, $theme);
+        if ($isBuiltInTheme) {
+            $themeTemplate = sprintf(self::THEME_TEMPLATE, $theme);
+        }
 
         if ($icons === self::NO_ICONS) {
             return [$themeTemplate, sprintf(self::THEME_TEMPLATE, self::NO_ICONS_THEME)];

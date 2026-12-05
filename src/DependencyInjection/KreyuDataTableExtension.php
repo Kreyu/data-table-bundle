@@ -74,10 +74,7 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
             ->setArgument('$defaults', $config['defaults'])
         ;
 
-        $container
-            ->getDefinition('kreyu_data_table.twig.column_template_resolver')
-            ->setArgument('$columnTemplatePaths', $config['column_template_paths'])
-        ;
+        $container->setParameter('kreyu_data_table.template_directory', $config['template_directory']);
 
         if ($container->getParameter('kernel.debug')) {
             $container
@@ -116,7 +113,7 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
     /**
      * @param array<array<mixed>> $configs
      *
-     * @return array{defaults: array<string, mixed>, column_template_paths: array<string, list<string>>, profiler: array{max_depth: mixed}}
+     * @return array{defaults: array<string, mixed>, template_directory: string, profiler: array{max_depth: mixed}}
      */
     private function resolveConfiguration(array $configs, ContainerBuilder $container): array
     {
@@ -145,7 +142,7 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
             }
         });
 
-        /** @var array{defaults: array<string, mixed>, column_template_paths: array<string, list<string>>, profiler: array{max_depth: mixed}} $config */
+        /** @var array{defaults: array<string, mixed>, template_directory: string, profiler: array{max_depth: mixed}} $config */
         return $config;
     }
 

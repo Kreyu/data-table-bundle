@@ -720,6 +720,22 @@
                 <th>Priority</th>
                 <td>{{ column.resolved_options.seek('priority') }}</td>
             </tr>
+            {% if column.resolved_template|default(null) %}
+                <tr>
+                    <th>Template</th>
+                    <td>{{ column.resolved_template }}</td>
+                </tr>
+                <tr>
+                    <th>Looked in</th>
+                    <td>
+                        <ol>
+                            {% for candidate in column.template_candidates|default([]) %}
+                                <li>{{ candidate }}</li>
+                            {% endfor %}
+                        </ol>
+                    </td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
 {% endmacro %}

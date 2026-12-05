@@ -20,11 +20,11 @@ The given values represent the default ones, unless specifically stated otherwis
 # config/packages/kreyu_data_table.yaml
 kreyu_data_table:
   defaults:
-    # shipped theme: null, base, bootstrap_5, tabler, daisyui or tailwind
-    theme: null
+    # built-in theme (base, bootstrap_5, tabler, daisyui or tailwind), or the name of your theme in templates/data_table/theme/<name>.html.twig
+    theme: base
     # icons for that theme: none, ux (Symfony UX Icons) or webfont (icon font CSS)
     icons: none
-    # extra themes, applied after the shipped theme; with nothing set, base.html.twig is used
+    # extra themes, applied after that theme; base.html.twig always comes first
     themes: []
     # your form themes for the table's forms (filters, search, export, personalization); they win over the data table theme
     form_themes: []
@@ -90,8 +90,8 @@ kreyu_data_table:
       enabled: true
       form_factory: form.factory
       exporter_factory: kreyu_data_table.exporter.factory
-  # directories searched for column templates, per theme template name; adds to the shipped themes' directories
-  column_template_paths: {}
+  # directory of your themes and column templates, relative to twig.default_path (usually templates/)
+  template_directory: data_table
   profiler:
     # how deep the profiler serializes collected objects; -1 = no limit
     max_depth: 3
@@ -106,11 +106,11 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 return static function (ContainerConfigurator $container): void {
     $container->extension('kreyu_data_table', [
         'defaults' => [
-            // shipped theme: null, base, bootstrap_5, tabler, daisyui or tailwind
-            'theme' => null,
+            // built-in theme (base, bootstrap_5, tabler, daisyui or tailwind), or the name of your theme in templates/data_table/theme/<name>.html.twig
+            'theme' => 'base',
             // icons for that theme: none, ux (Symfony UX Icons) or webfont (icon font CSS)
             'icons' => 'none',
-            // extra themes, applied after the shipped theme; with nothing set, base.html.twig is used
+            // extra themes, applied after that theme; base.html.twig always comes first
             'themes' => [],
             // your form themes for the table's forms (filters, search, export, personalization); they win over the data table theme
             'form_themes' => [],
@@ -183,8 +183,8 @@ return static function (ContainerConfigurator $container): void {
                 'exporter_factory' => 'kreyu_data_table.exporter.factory',
             ],
         ],
-        // directories searched for column templates, per theme template name; adds to the shipped themes' directories
-        'column_template_paths' => [],
+        // directory of your themes and column templates, relative to twig.default_path (usually templates/)
+        'template_directory' => 'data_table',
         'profiler' => [
             // how deep the profiler serializes collected objects; -1 = no limit
             'max_depth' => 3,
@@ -195,10 +195,17 @@ return static function (ContainerConfigurator $container): void {
 :::
 
 ::: tip
-`theme` and `icons` build the start of the theme list. For example, `theme: tabler` with `icons: ux` gives `@KreyuDataTable/themes/tabler.html.twig` and `@KreyuDataTable/themes/tabler_icons_ux.html.twig`, followed by your `themes`.
-Bootstrap 5 and Tabler get their own icon themes; the other themes use the generic `icons_ux` or `icons_webfont`.
-`icons: none` adds `@KreyuDataTable/themes/icons_none.html.twig`, which renders no icons.
-Without `theme`, `icons` has no effect. With no `theme` and no `themes`, tables use `base.html.twig` and `icons_none.html.twig`.
+`theme` and `icons` build the start of the theme list. For example, `theme: tabler` with `icons: ux` gives `@KreyuDataTable/theme/tabler.html.twig` and `@KreyuDataTable/theme/tabler_icons_ux.html.twig`, followed by your `themes`.
+Bootstrap 5 and Tabler get their own icon themes; the other themes, yours included, use the generic `icons_ux` or `icons_webfont`.
+`icons: none` adds `@KreyuDataTable/theme/icons_none.html.twig`, which renders no icons.
+With no config at all, tables use `base.html.twig` and `icons_none.html.twig`.
+:::
+
+::: tip
+`theme: acme` uses your theme `templates/data_table/theme/acme.html.twig`. If the file is missing, the container build fails:
+`Data table theme "acme" was not found. Create "templates/data_table/theme/acme.html.twig", or use one of the built-in themes: "base", "bootstrap_5", "tabler", "daisyui", "tailwind".`
+Theme names use lowercase letters, digits and underscores. Other values, like a path, fail the container build too.
+See [Theming](../docs/features/theming.md).
 :::
 
 ::: tip
@@ -226,17 +233,24 @@ If the component is not installed, then the default value equals null, meaning y
 To use your own provider everywhere, alias `PersistenceSubjectProviderInterface` to your service.
 :::
 
-## Column template paths
+## Template directory
 
-**List your app's column template directory under the base theme:**
+Your themes and column templates live in one directory, `templates/data_table/` by default:
+
+```
+templates/data_table/
+├── column/weight.html.twig                   # column template: 'template' => 'data_table/column/weight.html.twig'
+├── theme/acme.html.twig                      # your theme: theme: acme
+└── theme/bootstrap_5/column/number.html.twig # copy of a column template for tables on bootstrap_5
+```
+
+**Set `template_directory` to use another directory:**
 
 ::: code-group
 ```yaml [YAML]
 # config/packages/kreyu_data_table.yaml
 kreyu_data_table:
-  column_template_paths:
-    '@KreyuDataTable/themes/base.html.twig':
-      - 'data_table/column'
+  template_directory: admin/data_table
 ```
 
 ```php [PHP]
@@ -246,63 +260,12 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 
 return static function (ContainerConfigurator $container): void {
     $container->extension('kreyu_data_table', [
-        'column_template_paths' => [
-            '@KreyuDataTable/themes/base.html.twig' => [
-                'data_table/column',
-            ],
-        ],
+        'template_directory' => 'admin/data_table',
     ]);
 };
 ```
 :::
 
-Columns can then name their template by its short name: `'template' => 'weight'` renders `templates/data_table/column/weight.html.twig`.
-Every shipped theme extends `base.html.twig`, so this one entry covers Bootstrap 5, Tabler, daisyUI and Tailwind. Your own themes need to extend a shipped theme, or be used next to one.
-
-> Files in that directory named like a bundle template, such as `number.html.twig`, replace it in every table. Themes' own copies still win over them.
-
-**List the directories that hold your theme's column templates under its template name:**
-
-::: code-group
-```yaml [YAML]
-# config/packages/kreyu_data_table.yaml
-kreyu_data_table:
-  column_template_paths:
-    'themes/data_table.html.twig':
-      - 'themes/data_table/column'
-```
-
-```php [PHP]
-<?php // config/packages/kreyu_data_table.php
-
-use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-
-return static function (ContainerConfigurator $container): void {
-    $container->extension('kreyu_data_table', [
-        'column_template_paths' => [
-            'themes/data_table.html.twig' => [
-                'themes/data_table/column',
-            ],
-        ],
-    ]);
-};
-```
-:::
-
-Write the theme name exactly as it appears in `themes`.
-Files in these directories replace a column's template. The [Twig reference](twig.md#themed-column-templates) shows the path each file needs.
-
-Themes also use the directories of every theme they extend with `{% extends %}`, after their own.
-If `themes/data_table.html.twig` extends `@KreyuDataTable/themes/tabler.html.twig`, it looks in `themes/data_table/column`, then in Tabler's directory, then in Bootstrap 5's.
-
-Shipped themes come with their own directories:
-
-| Theme                                          | Directory                                  |
-|------------------------------------------------|--------------------------------------------|
-| `@KreyuDataTable/themes/bootstrap_5.html.twig` | `@KreyuDataTable/themes/bootstrap_5/column` |
-| `@KreyuDataTable/themes/tabler.html.twig`      | `@KreyuDataTable/themes/tabler/column`      |
-| `@KreyuDataTable/themes/daisyui.html.twig`     | `@KreyuDataTable/themes/daisyui/column`     |
-| `@KreyuDataTable/themes/tailwind.html.twig`    | `@KreyuDataTable/themes/tailwind/column`    |
-
-Entries for a shipped theme add your directories after the shipped one, so your copies win.
-Within one theme, later directories win over earlier ones.
+The path is relative to Twig's default path (`twig.default_path`, usually `templates/`).
+Column templates then go in `templates/admin/data_table/column/`, and `theme: acme` reads `templates/admin/data_table/theme/acme.html.twig`.
+See [Column templates](../docs/features/theming.md#column-templates) for how a table picks a column's template.

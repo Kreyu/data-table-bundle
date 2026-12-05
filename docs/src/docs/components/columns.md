@@ -163,7 +163,7 @@ Give it a template that formats the `PhoneNumber` object and then renders the te
 {% endblock %}
 ```
 
-Point the type at it with the `template` option. The short name `phone_number` works once `data_table/column` is listed in [`column_template_paths`](../../reference/configuration.md#column-template-paths); otherwise pass the full name, `data_table/column/phone_number.html.twig`:
+Point the type at it with the `template` option. Column templates live in `templates/data_table/column/`, so pass the path from `templates/`:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
@@ -174,7 +174,7 @@ class PhoneNumberColumnType extends AbstractColumnType
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefault('template', 'phone_number');
+        $resolver->setDefault('template', 'data_table/column/phone_number.html.twig');
     }
 
     public function getParent(): ?string
@@ -210,7 +210,7 @@ class PhoneNumberColumnType extends AbstractColumnType
         $resolver
             // define available options and their default values
             ->setDefaults([
-                'template' => 'phone_number',
+                'template' => 'data_table/column/phone_number.html.twig',
                 'show_country_code' => true,
             ])
             // optionally you can restrict type of the options
@@ -438,7 +438,7 @@ class ProductDataTableType extends AbstractDataTableType
         $builder
             ->addColumn('name', TextColumnType::class)
             ->addColumn('stock', ColumnType::class, [
-                'template' => 'stock_field',
+                'template' => 'data_table/column/stock_field.html.twig',
                 'value_attr' => ['form' => 'products-form'],
             ])
         ;
@@ -460,8 +460,7 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
-Render the row's field in the column template.
-The short name `stock_field` works once `data_table/column` is listed in [`column_template_paths`](../../reference/configuration.md#column-template-paths); otherwise pass the full name, `data_table/column/stock_field.html.twig`:
+Render the row's field in the column template:
 
 ```twig
 {# templates/data_table/column/stock_field.html.twig #}

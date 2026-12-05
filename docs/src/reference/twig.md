@@ -172,35 +172,24 @@ If the column template defines a `label` block, `column_header_label` renders it
 
 ### Themed column templates
 
-**List your theme's column template directories in the [`column_template_paths`](configuration.md#column-template-paths) bundle config**, under the theme's template name:
+A theme's copy of a column template sits next to the theme, in `theme/<theme>/column/`, named like the template it replaces:
 
-```yaml
-# config/packages/kreyu_data_table.yaml
-kreyu_data_table:
-  column_template_paths:
-    'themes/data_table.html.twig':
-      - 'themes/data_table/column'
-```
+| Column `template`                            | Copy for tables on `bootstrap_5`, first match wins                                                                           |
+|----------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `@KreyuDataTable/column/number.html.twig`    | `templates/data_table/theme/bootstrap_5/column/number.html.twig`, then `@KreyuDataTable/theme/bootstrap_5/column/number.html.twig` |
+| `data_table/column/weight.html.twig`         | `templates/data_table/theme/bootstrap_5/column/weight.html.twig`                                                             |
+| `data_table/column/admin/weight.html.twig`   | `templates/data_table/theme/bootstrap_5/column/admin/weight.html.twig`                                                       |
 
-Files there replace a column's template. Their path inside the directory comes from the template's name: short names and bundle templates keep only their file name, other templates their full name without a leading `@`:
-
-| Column `template`                         | Replaced by                                      |
-|-------------------------------------------|--------------------------------------------------|
-| `weight`                                  | `<directory>/weight.html.twig`                   |
-| `@KreyuDataTable/column/number.html.twig` | `<directory>/number.html.twig`                   |
-| `data_table/column/weight.html.twig`      | `<directory>/data_table/column/weight.html.twig` |
-| `@Acme/column/price.html.twig`            | `<directory>/Acme/column/price.html.twig`        |
-
-Themes also use the directories of the themes they extend, after their own. Themes that extend `@KreyuDataTable/themes/bootstrap_5.html.twig` find Bootstrap's copies without listing them.
-
-Within a theme, the last directory wins, and the data table's last theme wins over the ones before it.
-Without a match, the column renders its `template` as is. Short names fall back to `@KreyuDataTable/column/<name>.html.twig`.
+Themes are tried from the table's last theme to its first, and each theme before the themes it extends. Tables on `tabler` find Bootstrap's copies because `tabler.html.twig` extends `bootstrap_5.html.twig`.
+Without a copy, the column renders its `template` as is.
 If that doesn't exist either, rendering fails with a `Twig\Error\LoaderError` that lists every path it tried.
-To use short names for your own templates, list your directory under `@KreyuDataTable/themes/base.html.twig`, see [Column template paths](configuration.md#column-template-paths).
+See [Column templates](../docs/features/theming.md#column-templates) for the whole lookup.
+
+In your templates, `{% extends '@KreyuDataTable/column/number.html.twig' %}` renders the copy of the table's theme, so one template works on every theme.
 
 ::: warning
-Columns no longer render the `column_value`, `column_<type>_value`, `column_<type>_header`, `kreyu_data_table_column_value`, `kreyu_data_table_column_header` and `column_template_paths` theme blocks. If your theme still defines one, it's ignored.
-Move column markup to a column template's `value` or `header` block, and directories to the `column_template_paths` config.
+Columns no longer render the `column_value`, `column_<type>_value`, `column_<type>_header`, `kreyu_data_table_column_value` and `kreyu_data_table_column_header` theme blocks. If your theme still defines one, it's ignored.
+Move column markup to a column template's `value` or `header` block.
 :::
 
 ### `icon`

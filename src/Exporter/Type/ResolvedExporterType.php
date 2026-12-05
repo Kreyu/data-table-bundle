@@ -62,7 +62,8 @@ class ResolvedExporterType implements ResolvedExporterTypeInterface
         } catch (ExceptionInterface $exception) {
             throw new $exception(
                 sprintf(
-                    'Resolving options of exporter "%s" failed: %s',
+                    'Resolving options of exporter "%s" of type "%s" failed: %s',
+                    $name,
                     get_debug_type($this->getInnerType()),
                     $exception->getMessage(),
                 ),

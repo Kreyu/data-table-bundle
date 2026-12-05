@@ -1,5 +1,5 @@
 @import "tailwindcss";
 
-@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind.html.twig";
-@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
-@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind";
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind.html.twig";
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/_svg_icons.html.twig";
+@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind";

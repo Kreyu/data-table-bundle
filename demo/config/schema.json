@@ -3859,22 +3859,9 @@
                         "$ref": "#/$defs/types/object_null",
                         "properties": {
                             "theme": {
-                                "anyOf": [
-                                    {
-                                        "enum": [
-                                            null,
-                                            "base",
-                                            "bootstrap_5",
-                                            "tabler",
-                                            "daisyui",
-                                            "tailwind"
-                                        ]
-                                    },
-                                    {
-                                        "$ref": "#/$defs/types/param"
-                                    }
-                                ],
-                                "default": null
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "base",
+                                "description": "Built-in theme (\"base\", \"bootstrap_5\", \"tabler\", \"daisyui\", \"tailwind\"), or the name of your theme in \"<template_directory>/theme/<name>.html.twig\"."
                             },
                             "icons": {
                                 "anyOf": [
@@ -4154,7 +4141,7 @@
                         },
                         "additionalProperties": false,
                         "default": {
-                            "theme": null,
+                            "theme": "base",
                             "icons": "none",
                             "themes": [],
                             "form_themes": [],
@@ -4208,14 +4195,10 @@
                             }
                         }
                     },
-                    "column_template_paths": {
-                        "$ref": "#/$defs/types/object_null",
-                        "additionalProperties": {
-                            "$ref": "#/$defs/types/array_null",
-                            "items": {
-                                "$ref": "#/$defs/types/scalar"
-                            }
-                        }
+                    "template_directory": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "data_table",
+                        "description": "Directory of your data table themes and column templates, relative to \"twig.default_path\"."
                     },
                     "profiler": {
                         "$ref": "#/$defs/types/object_null",

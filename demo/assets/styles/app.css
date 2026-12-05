@@ -81,6 +81,16 @@
     width: 6rem;
 }
 
+.demo-number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.demo-sort-arrow {
+    margin-inline-start: 0.25em;
+    font-size: 0.75em;
+}
+
 .demo-nowrap {
     white-space: nowrap;
 }

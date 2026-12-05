@@ -1,7 +1,7 @@
 {% extends '@KreyuDataTable/column/column.html.twig' %}
 
 {% block header -%}
-    {% import '@KreyuDataTable/themes/base.html.twig' as base %}
+    {% import '@KreyuDataTable/theme/base.html.twig' as base %}
 
     <th{{ base.attributes(attr) }}>
         {% set input_attr = {
@@ -17,7 +17,7 @@
 {%- endblock %}
 
 {% block value -%}
-    {% import '@KreyuDataTable/themes/base.html.twig' as base %}
+    {% import '@KreyuDataTable/theme/base.html.twig' as base %}
 
     {% set input_attr = {
         'type': 'checkbox',

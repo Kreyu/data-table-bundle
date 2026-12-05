@@ -48,7 +48,7 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
     public function setDataTableThemes(DataTableView $view, array $themes, bool $only = false): void
     {
         if ($only) {
-            $view->vars['themes'] = $themes;
+            $view->vars['themes'] = BaseTheme::prependTo($themes);
 
             return;
         }
@@ -476,7 +476,10 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
             throw new RuntimeError('Option "themes" passed in the template must be an array.');
         }
 
-        $view->vars['themes'] = $variables['themes'];
+        /** @var array<string> $themes */
+        $themes = $variables['themes'];
+
+        $view->vars['themes'] = BaseTheme::prependTo($themes);
 
         return $view;
     }

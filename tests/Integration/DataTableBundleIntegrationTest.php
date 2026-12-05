@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
@@ -22,6 +23,7 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
@@ -37,6 +39,7 @@ use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -47,6 +50,8 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
 
 class DataTableBundleIntegrationTest extends KernelTestCase
 {
@@ -287,6 +292,44 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $this->assertSame(['form/date_range_theme.html.twig'], $defaults['form_themes']);
     }
 
+    public function testUnknownDefaultThemeFailsTheContainerBuild(): void
+    {
+        $this->expectExceptionObject(new InvalidConfigurationException(
+            'Data table theme "acme" was not found. Create "tests/Fixtures/templates/data_table/theme/acme.html.twig", or use one of the built-in themes: "base", "bootstrap_5", "tabler", "daisyui", "tailwind".',
+        ));
+
+        $this->compileContainerWithoutRemovingServices(['defaults' => ['theme' => 'acme']]);
+    }
+
+    public function testZeroConfigRendersIconsWithIconsNone(): void
+    {
+        $builder = $this->createProductsBuilder([]);
+        $builder->addRowAction('details', ButtonActionType::class, ['href' => '/products/details', 'icon' => 'eye']);
+
+        $view = $builder->getDataTable()->createView();
+
+        $this->assertSame(
+            ['@KreyuDataTable/theme/base.html.twig', '@KreyuDataTable/theme/icons_none.html.twig'],
+            $view->vars['themes'],
+        );
+        $this->assertMatchesRegularExpression(
+            '~<a [^>]*href="/products/details"[^>]*>Details</a>~',
+            $this->renderDataTable($view),
+        );
+    }
+
+    public function testThemeListWithoutBaseRendersBaseBlocksAndFormBlocks(): void
+    {
+        $builder = $this->createProductsBuilder([
+            'themes' => ['data_table/theme/minimal.html.twig', '@KreyuDataTable/theme/icons_none.html.twig'],
+        ]);
+        $builder->addFilter('city', CallbackFilterType::class, ['callback' => static function (): void {}]);
+
+        $html = $this->renderDataTable($builder->getDataTable()->createView());
+
+        $this->assertStringContainsString('aria-label="City"', $html);
+    }
+
     public function testRowActionDisabledOptionsResolvePerRow(): void
     {
         $actionViews = $this->createRowActionViews('delete', FormActionType::class, [
@@ -345,9 +388,47 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         return $actionViews;
     }
 
-    private function compileContainerWithoutRemovingServices(): ContainerBuilder
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return DataTableBuilderInterface<mixed>
+     */
+    private function createProductsBuilder(array $options): DataTableBuilderInterface
     {
-        $kernel = new DataTableTestKernel('test', false);
+        self::bootKernel(['debug' => false]);
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $builder = $factory->createNamedBuilder(
+            'products',
+            DataTableType::class,
+            new ArrayProxyQuery([['name' => 'Lamp']]),
+            $options,
+        );
+        $builder->addColumn('name', TextColumnType::class, ['property_path' => '[name]']);
+
+        return $builder;
+    }
+
+    private function renderDataTable(DataTableView $view): string
+    {
+        $requestStack = self::getContainer()->get('request_stack');
+        $this->assertInstanceOf(RequestStack::class, $requestStack);
+        $requestStack->push(new Request());
+
+        $twig = self::getContainer()->get('twig');
+        $this->assertInstanceOf(Environment::class, $twig);
+
+        return $twig->createTemplate('{{ data_table(view) }}')->render(['view' => $view]);
+    }
+
+    /**
+     * @param array<string, mixed> $dataTableConfig
+     */
+    private function compileContainerWithoutRemovingServices(array $dataTableConfig = []): ContainerBuilder
+    {
+        $kernel = new DataTableTestKernel('test', false, $dataTableConfig);
 
         $buildContainer = \Closure::bind(
             function (): ContainerBuilder {

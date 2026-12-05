@@ -35,9 +35,9 @@ class ColumnRenderingTest extends KernelTestCase
 {
     private const THEMES = ['base', 'bootstrap_5', 'tabler', 'daisyui', 'tailwind'];
 
-    private const THEME_TEMPLATE = '@KreyuDataTable/themes/%s.html.twig';
+    private const THEME_TEMPLATE = '@KreyuDataTable/theme/%s.html.twig';
 
-    private const ICON_THEME = '@KreyuDataTable/themes/icons_webfont.html.twig';
+    private const ICON_THEME = '@KreyuDataTable/theme/icons_webfont.html.twig';
 
     private const COLUMN_NAME = 'value';
 

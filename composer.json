@@ -23,7 +23,7 @@
         "twig/intl-extra": "^3.6",
         "symfony/validator": "^6.4|^7.4|^8.0",
         "symfony/options-resolver": "^6.4|^7.4|^8.0",
-        "twig/twig": "^3.29",
+        "twig/twig": "^3.30",
         "symfony/yaml": "^6.4|^7.4|^8.0",
         "symfony/polyfill-php86": "^1.37",
         "symfony/deprecation-contracts": "^2.5|^3"

@@ -7,13 +7,16 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Twig;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\DataCollector\DataTableDataCollector;
+use Kreyu\Bundle\DataTableBundle\DataCollector\DataTableDataExtractor;
+use Kreyu\Bundle\DataTableBundle\DataCollector\Proxy\ColumnTemplateResolverDataCollectorProxy;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
-use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
+use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableRenderer;
 use Kreyu\Bundle\DataTableBundle\Twig\TemplateExtendsChain;
@@ -21,7 +24,6 @@ use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
-use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Environment;
 use Twig\Error\LoaderError;
@@ -33,6 +35,13 @@ use Twig\Loader\FilesystemLoader;
 
 class DataTableRendererTest extends TestCase
 {
+    private const BASE_THEME = '@KreyuDataTable/theme/base.html.twig';
+    private const BOOTSTRAP_5_THEME = '@KreyuDataTable/theme/bootstrap_5.html.twig';
+    private const TABLER_THEME = '@KreyuDataTable/theme/tabler.html.twig';
+    private const DAISYUI_THEME = '@KreyuDataTable/theme/daisyui.html.twig';
+    private const NUMBER_TEMPLATE = '@KreyuDataTable/column/number.html.twig';
+    private const WEIGHT_TEMPLATE = 'data_table/column/weight.html.twig';
+
     public function testSetDataTableThemes(): void
     {
         $view = new DataTableView();
@@ -43,14 +52,14 @@ class DataTableRendererTest extends TestCase
         $this->assertEquals(['foo', 'bar'], $view->vars['themes']);
     }
 
-    public function testSetDataTableThemesWithOnly(): void
+    public function testSetDataTableThemesWithOnlyKeepsBaseTheme(): void
     {
         $view = new DataTableView();
         $view->vars['themes'] = ['foo'];
 
         $this->createRenderer()->setDataTableThemes($view, ['bar'], true);
 
-        $this->assertEquals(['bar'], $view->vars['themes']);
+        $this->assertEquals([self::BASE_THEME, 'bar'], $view->vars['themes']);
     }
 
     public function testRenderThemeBlockRendersLastOccurrence(): void
@@ -156,19 +165,17 @@ class DataTableRendererTest extends TestCase
 
     public function testRenderThemeBlockRendersIconThemeListedBeforeThemeExtendingShippedTheme(): void
     {
-        $renderer = $this->createRenderer();
-
-        $environment = $this->createColumnEnvironment($renderer, [
-            'app_theme.html.twig' => "{% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}",
+        $environment = $this->createColumnEnvironment([
+            'app_theme.html.twig' => "{% extends '@KreyuDataTable/theme/bootstrap_5.html.twig' %}",
         ]);
 
         $dataTable = $this->createDataTableView([
-            '@KreyuDataTable/themes/bootstrap_5.html.twig',
-            '@KreyuDataTable/themes/bootstrap_icons_webfont.html.twig',
+            self::BOOTSTRAP_5_THEME,
+            '@KreyuDataTable/theme/bootstrap_icons_webfont.html.twig',
             'app_theme.html.twig',
         ]);
 
-        $html = $renderer->renderThemeBlock(
+        $html = $this->getRenderer($environment)->renderThemeBlock(
             environment: $environment,
             context: ['icon' => 'check'],
             dataTable: $dataTable,
@@ -180,18 +187,13 @@ class DataTableRendererTest extends TestCase
 
     public function testRenderThemeBlockLetsLaterThemeWithoutExtendsOverrideBlockRenderedByBase(): void
     {
-        $renderer = $this->createRenderer();
-
-        $environment = $this->createColumnEnvironment($renderer, [
+        $environment = $this->createColumnEnvironment([
             'partial_theme.html.twig' => '{% block table_body_row_no_results %}<tr><td>Nothing here</td></tr>{% endblock %}',
         ]);
 
-        $dataTable = $this->createDataTableView([
-            '@KreyuDataTable/themes/base.html.twig',
-            'partial_theme.html.twig',
-        ]);
+        $dataTable = $this->createDataTableView([self::BASE_THEME, 'partial_theme.html.twig']);
 
-        $html = $renderer->renderThemeBlock(
+        $html = $this->getRenderer($environment)->renderThemeBlock(
             environment: $environment,
             context: ['value_rows' => []],
             dataTable: $dataTable,
@@ -201,34 +203,11 @@ class DataTableRendererTest extends TestCase
         $this->assertSame('<tbody><tr><td>Nothing here</td></tr></tbody>', $this->normalizeHtml($html));
     }
 
-    public function testRenderColumnValueWithTemplateExtendingNumberTemplate(): void
-    {
-        $renderer = $this->createRenderer();
-
-        $environment = $this->createColumnEnvironment($renderer, [
-            'theme.html.twig' => '',
-            'column/weight.html.twig' => <<<'TWIG'
-                {% extends '@KreyuDataTable/column/number.html.twig' %}
-
-                {% block value %}<b>{{ parent() }} kg</b>{% endblock %}
-                TWIG,
-        ]);
-
-        $view = new ColumnValueView(new ValueRowView($this->createDataTableView(['theme.html.twig']), 0, null));
-        $view->vars = $this->createColumnValueVars($view, 'column/weight.html.twig', 12.5);
-
-        $html = $renderer->renderColumnValue($environment, $view);
-
-        $this->assertSame('<b><span>12.50</span> kg</b>', $this->normalizeHtml($html));
-    }
-
     public function testRenderColumnHeaderWithTemplateOverridingHeader(): void
     {
-        $renderer = $this->createRenderer();
-
-        $environment = $this->createColumnEnvironment($renderer, [
+        $environment = $this->createColumnEnvironment([
             'theme.html.twig' => '{% block column_header %}<th>{{ label }}</th>{% endblock %}',
-            'column/upper.html.twig' => <<<'TWIG'
+            'data_table/column/upper.html.twig' => <<<'TWIG'
                 {% extends '@KreyuDataTable/column/column.html.twig' %}
 
                 {% block header %}{% with { label: label|upper } %}{{ parent() }}{% endwith %}{% endblock %}
@@ -237,228 +216,307 @@ class DataTableRendererTest extends TestCase
 
         $view = new ColumnHeaderView(new HeaderRowView($this->createDataTableView(['theme.html.twig'])));
         $view->vars = [
+            'name' => 'name',
             'label' => 'Name',
-            'template' => 'column/upper.html.twig',
+            'template' => 'data_table/column/upper.html.twig',
             'data_table' => $view->getDataTable(),
         ];
 
-        $html = $renderer->renderColumnHeader($environment, $view);
+        $html = $this->getRenderer($environment)->renderColumnHeader($environment, $view);
 
         $this->assertSame('<th>NAME</th>', $this->normalizeHtml($html));
     }
 
-    public function testRenderColumnValueWithThemedTemplateFromDataTableThemes(): void
+    public function testBuiltInTemplateLooksInAppThemeCopyThenBundleThemeCopyThenBundleFile(): void
     {
-        $renderer = $this->createRenderer([
-            'parent_theme.html.twig' => ['parent_theme/column'],
-            'child_theme.html.twig' => ['child_theme/column'],
-        ]);
-
-        $environment = $this->createColumnEnvironment($renderer, [
-            'parent_theme.html.twig' => '',
-            'child_theme.html.twig' => "{% extends 'parent_theme.html.twig' %}",
-            'parent_theme/column/number.html.twig' => <<<'TWIG'
+        $appCopyEnvironment = $this->createColumnEnvironment([
+            'data_table/theme/bootstrap_5/column/number.html.twig' => <<<'TWIG'
                 {% extends '@KreyuDataTable/column/number.html.twig' %}
 
                 {% block value %}<i>{{ parent() }}</i>{% endblock %}
                 TWIG,
-            'parent_theme/column/text.html.twig' => <<<'TWIG'
-                {% extends '@KreyuDataTable/column/text.html.twig' %}
+        ]);
+
+        $bundleEnvironment = $this->createColumnEnvironment([]);
+
+        $this->assertSame(
+            '<i><div class="text-end"><span>12.50</span></div></i>',
+            $this->renderColumnValue($appCopyEnvironment, [self::BOOTSTRAP_5_THEME], self::NUMBER_TEMPLATE),
+        );
+        $this->assertSame(
+            '<div class="text-end"><span>12.50</span></div>',
+            $this->renderColumnValue($bundleEnvironment, [self::TABLER_THEME], self::NUMBER_TEMPLATE),
+        );
+        $this->assertSame(
+            '<span>12.50</span>',
+            $this->renderColumnValue($bundleEnvironment, [self::BASE_THEME], self::NUMBER_TEMPLATE),
+        );
+    }
+
+    public function testNativeBundleTemplateSkipsThemeCopies(): void
+    {
+        $environment = $this->createColumnEnvironment([]);
+
+        $this->assertSame(
+            '<span>12.50</span>',
+            $this->renderColumnValue(
+                $environment,
+                [self::BOOTSTRAP_5_THEME],
+                '@!KreyuDataTable/column/number.html.twig',
+            ),
+        );
+    }
+
+    public function testAppTemplateLooksInAppThemeCopyAndNeverInBundleCopies(): void
+    {
+        $environment = $this->createColumnEnvironment([
+            'data_table/column/number.html.twig' => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/column.html.twig' %}
+
+                {% block value %}<b>{{ value }}</b>{% endblock %}
+                TWIG,
+            self::WEIGHT_TEMPLATE => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/column.html.twig' %}
+
+                {% block value %}<b>{{ value }} kg</b>{% endblock %}
+                TWIG,
+            'data_table/theme/daisyui/column/weight.html.twig' => <<<'TWIG'
+                {% extends 'data_table/column/weight.html.twig' %}
 
                 {% block value %}<u>{{ parent() }}</u>{% endblock %}
                 TWIG,
-            'child_theme/column/text.html.twig' => <<<'TWIG'
-                {% extends '@KreyuDataTable/column/text.html.twig' %}
-
-                {% block value %}<s>{{ parent() }}</s>{% endblock %}
-                TWIG,
-        ]);
-
-        $dataTable = $this->createDataTableView(['child_theme.html.twig']);
-
-        $numberView = new ColumnValueView(new ValueRowView($dataTable, 0, null));
-        $numberView->vars = $this->createColumnValueVars($numberView, '@KreyuDataTable/column/number.html.twig', 12.5);
-
-        $textView = new ColumnValueView(new ValueRowView($dataTable, 0, null));
-        $textView->vars = $this->createColumnValueVars($textView, '@KreyuDataTable/column/text.html.twig', 'Foo');
-
-        $numberHtml = $renderer->renderColumnValue($environment, $numberView);
-        $textHtml = $renderer->renderColumnValue($environment, $textView);
-
-        $this->assertSame('<i><span>12.50</span></i>', $this->normalizeHtml($numberHtml));
-        $this->assertSame('<s><span>Foo</span></s>', $this->normalizeHtml($textHtml));
-    }
-
-    public function testGetTemplatePathsFollowsThemeExtendsChain(): void
-    {
-        $processedConfig = (new Processor())->processConfiguration(new Configuration(), [[
-            'column_template_paths' => [
-                'app_theme.html.twig' => ['app/column'],
-                '@KreyuDataTable/themes/bootstrap_5.html.twig' => ['app/bootstrap_5_column'],
-            ],
-        ]]);
-
-        /** @var array<string, list<string>> $columnTemplatePaths */
-        $columnTemplatePaths = $processedConfig['column_template_paths'];
-
-        $resolver = new ColumnTemplateResolver(new TemplateExtendsChain(), $columnTemplatePaths);
-
-        $environment = $this->createColumnEnvironment($this->createRenderer(), [
-            'app_theme.html.twig' => "{% extends '@KreyuDataTable/themes/tabler.html.twig' %}",
         ]);
 
         $this->assertSame(
-            [
-                'app/column',
-                '@KreyuDataTable/themes/tabler/column',
-                'app/bootstrap_5_column',
-                '@KreyuDataTable/themes/bootstrap_5/column',
-            ],
-            $resolver->getTemplatePaths($environment, ['app_theme.html.twig']),
+            '<b>12.5</b>',
+            $this->renderColumnValue($environment, [self::BOOTSTRAP_5_THEME], 'data_table/column/number.html.twig'),
+        );
+        $this->assertSame(
+            '<u><b>12.5 kg</b></u>',
+            $this->renderColumnValue($environment, [self::DAISYUI_THEME], self::WEIGHT_TEMPLATE),
         );
     }
 
-    public function testRenderColumnValueKeepsTemplateNamedLikeThemedBundleTemplate(): void
+    public function testColumnTemplateInSubdirectoryResolvesThemeCopy(): void
     {
-        $renderer = $this->createRenderer([
-            'theme.html.twig' => ['theme/column'],
+        $environment = $this->createColumnEnvironment([
+            'data_table/column/admin/weight.html.twig' => '{% block value %}<b>{{ value }}</b>{% endblock %}',
+            'data_table/theme/bootstrap_5/column/admin/weight.html.twig' => '{% block value %}<i>{{ value }}</i>{% endblock %}',
         ]);
 
-        $environment = $this->createColumnEnvironment($renderer, [
-            'theme.html.twig' => '',
-            'theme/column/number.html.twig' => <<<'TWIG'
+        $this->assertSame(
+            '<i>12.5</i>',
+            $this->renderColumnValue(
+                $environment,
+                [self::BOOTSTRAP_5_THEME],
+                'data_table/column/admin/weight.html.twig',
+            ),
+        );
+    }
+
+    public function testMissingColumnTemplateThrowsWithLookedInPaths(): void
+    {
+        $environment = $this->createColumnEnvironment([]);
+
+        $this->expectExceptionObject(new LoaderError(
+            'Template "data_table/column/weight.html.twig" of column "weight" was not found. Looked in: "data_table/theme/bootstrap_5/column/weight.html.twig", "data_table/theme/base/column/weight.html.twig", "data_table/column/weight.html.twig".',
+        ));
+
+        $this->renderColumnValue($environment, [self::BOOTSTRAP_5_THEME], self::WEIGHT_TEMPLATE);
+    }
+
+    public function testAppTemplateExtendingBuiltInTemplateRendersCopyOfTheTablesTheme(): void
+    {
+        $environment = $this->createColumnEnvironment([
+            self::WEIGHT_TEMPLATE => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/number.html.twig' %}
+
+                {% block value %}<b>{{ parent() }} kg</b>{% endblock %}
+                TWIG,
+        ]);
+
+        $this->assertSame(
+            "<b><div class=\"text-end\"><span>12.50</span></div>\n kg</b>",
+            $this->renderColumnValue($environment, [self::BOOTSTRAP_5_THEME], self::WEIGHT_TEMPLATE),
+        );
+        $this->assertSame(
+            '<b><span>12.50</span> kg</b>',
+            $this->renderColumnValue($environment, [self::BASE_THEME], self::WEIGHT_TEMPLATE),
+        );
+    }
+
+    public function testAppThemeCopiesExtendingBuiltInTemplateChain(): void
+    {
+        $environment = $this->createColumnEnvironment([
+            'data_table/theme/acme.html.twig' => "{% extends '@KreyuDataTable/theme/bootstrap_5.html.twig' %}",
+            'data_table/theme/acme/column/number.html.twig' => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/number.html.twig' %}
+
+                {% block value %}<u>{{ parent() }}</u>{% endblock %}
+                TWIG,
+            'data_table/theme/bootstrap_5/column/number.html.twig' => <<<'TWIG'
                 {% extends '@KreyuDataTable/column/number.html.twig' %}
 
                 {% block value %}<i>{{ parent() }}</i>{% endblock %}
                 TWIG,
-            'app/number.html.twig' => <<<'TWIG'
-                {% extends '@KreyuDataTable/column/number.html.twig' %}
-
-                {% block value %}<b>{{ parent() }}</b>{% endblock %}
-                TWIG,
         ]);
-
-        $dataTable = $this->createDataTableView(['theme.html.twig']);
-
-        $appView = new ColumnValueView(new ValueRowView($dataTable, 0, null));
-        $appView->vars = $this->createColumnValueVars($appView, 'app/number.html.twig', 12.5);
-
-        $bundleView = new ColumnValueView(new ValueRowView($dataTable, 0, null));
-        $bundleView->vars = $this->createColumnValueVars($bundleView, '@KreyuDataTable/column/number.html.twig', 12.5);
-
-        $appHtml = $renderer->renderColumnValue($environment, $appView);
-        $bundleHtml = $renderer->renderColumnValue($environment, $bundleView);
-
-        $this->assertSame('<b><span>12.50</span></b>', $this->normalizeHtml($appHtml));
-        $this->assertSame('<i><span>12.50</span></i>', $this->normalizeHtml($bundleHtml));
-    }
-
-    public function testResolveShortNameFromAppPathConfiguredForBaseTheme(): void
-    {
-        $resolver = $this->createConfiguredResolver([
-            '@KreyuDataTable/themes/base.html.twig' => ['app/column'],
-        ]);
-
-        $environment = $this->createColumnEnvironment($this->createRenderer(), [
-            'app/column/weight.html.twig' => "{% extends '@KreyuDataTable/column/number.html.twig' %}",
-        ]);
-
-        $view = $this->createShortNameColumnView(['@KreyuDataTable/themes/tabler.html.twig'], 'weight');
-
-        $this->assertSame('app/column/weight.html.twig', $resolver->resolve($environment, $view));
-    }
-
-    public function testResolveShortNamePrefersThemedCopy(): void
-    {
-        $resolver = $this->createConfiguredResolver([
-            '@KreyuDataTable/themes/base.html.twig' => ['app/column'],
-        ]);
-
-        $environment = $this->createColumnEnvironment($this->createRenderer(), [
-            'app/column/number.html.twig' => "{% extends '@KreyuDataTable/column/number.html.twig' %}",
-        ]);
-
-        $view = $this->createShortNameColumnView(['@KreyuDataTable/themes/bootstrap_5.html.twig'], 'number');
 
         $this->assertSame(
-            '@KreyuDataTable/themes/bootstrap_5/column/number.html.twig',
-            $resolver->resolve($environment, $view),
+            '<u><i><div class="text-end"><span>12.50</span></div></i></u>',
+            $this->renderColumnValue($environment, ['data_table/theme/acme.html.twig'], self::NUMBER_TEMPLATE),
         );
     }
 
-    public function testResolveShortNameWithoutConfiguredAppPathThrowsWithTriedPaths(): void
+    public function testEmbeddedBuiltInTemplateRendersCopyOfTheTablesTheme(): void
     {
-        $resolver = $this->createConfiguredResolver([]);
+        $environment = $this->createColumnEnvironment([
+            self::WEIGHT_TEMPLATE => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/column.html.twig' %}
 
-        $environment = $this->createColumnEnvironment($this->createRenderer(), [
-            'app/column/weight.html.twig' => "{% extends '@KreyuDataTable/column/number.html.twig' %}",
+                {% block value %}{% embed '@KreyuDataTable/column/number.html.twig' %}{% block header '' %}{% endembed %}{% endblock %}
+                TWIG,
         ]);
 
-        $view = $this->createShortNameColumnView(['@KreyuDataTable/themes/bootstrap_5.html.twig'], 'weight');
+        $this->assertSame(
+            '<div class="text-end"><span>12.50</span></div>',
+            $this->renderColumnValue($environment, [self::BOOTSTRAP_5_THEME], self::WEIGHT_TEMPLATE),
+        );
+    }
 
-        $this->expectExceptionObject(new LoaderError(
-            'Template "weight" of column "shipping_weight" was not found. Tried "@KreyuDataTable/themes/bootstrap_5/column/weight.html.twig", "@KreyuDataTable/column/weight.html.twig". Add your template directory to "kreyu_data_table.column_template_paths", or pass the template\'s full path.',
-        ));
+    public function testAppTemplateOutsideDataTableExtendsTheNamedTemplate(): void
+    {
+        $environment = $this->createColumnEnvironment([
+            self::WEIGHT_TEMPLATE => <<<'TWIG'
+                {% extends '@KreyuDataTable/column/number.html.twig' %}
+
+                {% block value %}<b>{{ parent() }} kg</b>{% endblock %}
+                TWIG,
+        ]);
+
+        $view = new ColumnValueView(new ValueRowView($this->createDataTableView([self::BOOTSTRAP_5_THEME]), 0, null));
+        $context = $this->createColumnValueVars($view, self::WEIGHT_TEMPLATE);
+        unset($context['data_table']);
+
+        $html = $environment->load(self::WEIGHT_TEMPLATE)->renderBlock('value', $context);
+
+        $this->assertSame('<b><span>12.50</span> kg</b>', $this->normalizeHtml($html));
+    }
+
+    public function testCustomTemplateDirectory(): void
+    {
+        $environment = $this->createColumnEnvironment(
+            templates: [
+                'admin/tables/column/weight.html.twig' => '{% block value %}<b>{{ value }}</b>{% endblock %}',
+                'admin/tables/theme/acme.html.twig' => '',
+                'admin/tables/theme/acme/column/weight.html.twig' => '{% block value %}<i>{{ value }}</i>{% endblock %}',
+            ],
+            templateDirectory: 'admin/tables',
+        );
+
+        $this->assertSame(
+            '<i>12.5</i>',
+            $this->renderColumnValue(
+                $environment,
+                [self::BASE_THEME, 'admin/tables/theme/acme.html.twig'],
+                'admin/tables/column/weight.html.twig',
+            ),
+        );
+    }
+
+    public function testProfilerWarnsWhenColumnTemplateExtendsCopyOfAnotherTheme(): void
+    {
+        $dataCollector = new DataTableDataCollector(new DataTableDataExtractor());
+        $templateExtendsChain = new TemplateExtendsChain();
+        $resolver = new ColumnTemplateResolverDataCollectorProxy(
+            new ColumnTemplateResolver($templateExtendsChain),
+            $dataCollector,
+            $templateExtendsChain,
+        );
+
+        $environment = $this->createColumnEnvironment(
+            templates: [
+                self::WEIGHT_TEMPLATE => "{% extends '@KreyuDataTable/theme/bootstrap_5/column/number.html.twig' %}",
+            ],
+            resolver: $resolver,
+        );
+
+        $dataTable = $this->createDataTableView([self::DAISYUI_THEME]);
+        $dataTable->vars['name'] = 'products';
+
+        $view = new ColumnValueView(new ValueRowView($dataTable, 0, null));
+        $view->vars = $this->createColumnValueVars($view, self::WEIGHT_TEMPLATE);
 
         $resolver->resolve($environment, $view);
+
+        $this->assertSame(
+            [
+                [
+                    'column' => 'weight',
+                    'message' => 'Column "weight" renders "data_table/column/weight.html.twig", which extends "@KreyuDataTable/theme/bootstrap_5/column/number.html.twig", so "@KreyuDataTable/theme/daisyui/column/number.html.twig" is skipped.',
+                    'fixes' => [
+                        'In "data_table/column/weight.html.twig", extend "@KreyuDataTable/column/number.html.twig" instead. It renders the copy of the table\'s theme.',
+                    ],
+                ],
+            ],
+            $dataCollector->getData()['products']['column_template_warnings'] ?? null,
+        );
     }
 
-    /**
-     * @param array<string, list<string>> $appColumnTemplatePaths
-     */
-    private function createConfiguredResolver(array $appColumnTemplatePaths): ColumnTemplateResolver
-    {
-        $processedConfig = (new Processor())->processConfiguration(new Configuration(), [[
-            'column_template_paths' => $appColumnTemplatePaths,
-        ]]);
-
-        /** @var array<string, list<string>> $columnTemplatePaths */
-        $columnTemplatePaths = $processedConfig['column_template_paths'];
-
-        return new ColumnTemplateResolver(new TemplateExtendsChain(), $columnTemplatePaths);
-    }
-
-    /**
-     * @param list<string> $themes
-     */
-    private function createShortNameColumnView(array $themes, string $template): ColumnValueView
-    {
-        $view = new ColumnValueView(new ValueRowView($this->createDataTableView($themes), 0, null));
-        $view->vars = ['name' => 'shipping_weight', 'template' => $template];
-
-        return $view;
-    }
-
-    /**
-     * @param array<string, list<string>> $columnTemplatePaths
-     */
-    private function createRenderer(array $columnTemplatePaths = []): DataTableRenderer
-    {
+    private function createRenderer(
+        ColumnTemplateResolverInterface $resolver = new ColumnTemplateResolver(new TemplateExtendsChain()),
+    ): DataTableRenderer {
         return new DataTableRenderer(
             $this->createStub(ColumnSortUrlGeneratorInterface::class),
             $this->createStub(FilterClearUrlGeneratorInterface::class),
             $this->createStub(PaginationUrlGeneratorInterface::class),
-            new ColumnTemplateResolver(new TemplateExtendsChain(), $columnTemplatePaths),
+            $resolver,
         );
     }
 
     /**
      * @param array<string, string> $templates
      */
-    private function createColumnEnvironment(DataTableRenderer $renderer, array $templates): Environment
-    {
+    private function createColumnEnvironment(
+        array $templates,
+        string $templateDirectory = 'data_table',
+        ?ColumnTemplateResolverInterface $resolver = null,
+    ): Environment {
+        $resolver ??= new ColumnTemplateResolver(new TemplateExtendsChain(), $templateDirectory);
+
         $bundleLoader = new FilesystemLoader();
         $bundleLoader->addPath(dirname(__DIR__, levels: 3).'/src/Resources/views', 'KreyuDataTable');
+        $bundleLoader->addPath(dirname(__DIR__, levels: 3).'/src/Resources/views', '!KreyuDataTable');
 
         $environment = new Environment(new ChainLoader([new ArrayLoader($templates), $bundleLoader]));
         $environment->addExtension(new TranslationExtension());
         $environment->addExtension(new FormExtension());
         $environment->addExtension(new IntlExtension());
-        $environment->addExtension(
-            new DataTableExtension($renderer, new UrlQueryParametersResolver(new RequestStack())),
-        );
+        $environment->addExtension(new DataTableExtension(
+            $this->createRenderer($resolver),
+            new UrlQueryParametersResolver(new RequestStack()),
+            $resolver,
+        ));
 
         return $environment;
+    }
+
+    private function getRenderer(Environment $environment): DataTableRenderer
+    {
+        $renderer = $environment->getExtension(DataTableExtension::class)->getRenderer();
+        $this->assertInstanceOf(DataTableRenderer::class, $renderer);
+
+        return $renderer;
+    }
+
+    /**
+     * @param list<string> $themes
+     */
+    private function renderColumnValue(Environment $environment, array $themes, string $template): string
+    {
+        $view = new ColumnValueView(new ValueRowView($this->createDataTableView($themes), 0, null));
+        $view->vars = $this->createColumnValueVars($view, $template);
+
+        return $this->normalizeHtml($this->getRenderer($environment)->renderColumnValue($environment, $view));
     }
 
     /**
@@ -475,10 +533,11 @@ class DataTableRendererTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function createColumnValueVars(ColumnValueView $view, string $template, mixed $value): array
+    private function createColumnValueVars(ColumnValueView $view, string $template): array
     {
         return [
-            'value' => $value,
+            'name' => 'weight',
+            'value' => 12.5,
             'attr' => [],
             'translatable' => false,
             'use_intl_formatter' => true,

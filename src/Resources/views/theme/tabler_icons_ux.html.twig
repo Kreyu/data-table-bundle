@@ -5,7 +5,7 @@
     Need to change the default height in Twig?
     Just override the "height" attribute in the "icon_attr" variable:
 
-    {% extends '@KreyuDataTable/themes/tabler_icons_ux.html.twig' %}
+    {% extends '@KreyuDataTable/theme/tabler_icons_ux.html.twig' %}
 
     {% block icon -%}
         {% with { icon_attr: { height: '1.75em' }|merge(icon_attr) %}
@@ -15,7 +15,7 @@
 
     You can also remove the "height" attribute completely by setting it to `false`:
 
-    {% extends '@KreyuDataTable/themes/tabler_icons_ux.html.twig' %}
+    {% extends '@KreyuDataTable/theme/tabler_icons_ux.html.twig' %}
 
     {% block icon -%}
         {% with { icon_attr: { height: false }|merge(icon_attr) %}

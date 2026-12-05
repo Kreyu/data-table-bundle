@@ -25,6 +25,17 @@ final class DataTableTestKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    /**
+     * @param array<string, mixed> $dataTableConfig
+     */
+    public function __construct(
+        string $environment,
+        bool $debug,
+        private readonly array $dataTableConfig = [],
+    ) {
+        parent::__construct($environment, $debug);
+    }
+
     public function registerBundles(): iterable
     {
         return [
@@ -79,6 +90,8 @@ final class DataTableTestKernel extends Kernel
             'dbal' => ['url' => 'sqlite:///:memory:'],
             'orm' => [],
         ]);
+
+        $container->loadFromExtension('kreyu_data_table', $this->dataTableConfig);
     }
 
     protected function build(ContainerBuilder $container): void

@@ -12,7 +12,7 @@ Types resolve through a registry. Each table goes builder → config → `DataTa
 | `src/Bridge/` | Doctrine ORM, OpenSpout, PhpSpreadsheet integrations |
 | `src/Resources/config/*.php` | Service definitions |
 | `src/Resources/views/column/` | One template per column type (`value`, `header` blocks), extending the parent type's |
-| `src/Resources/views/themes/` | Twig themes: `base` → `bootstrap_5` → `tabler`, `base` → `daisyui`; `*icons*` themes define only the `icon` block; themed column templates in `themes/<theme>/column/`, listed in `column_template_paths` |
+| `src/Resources/views/theme/` | Twig themes: `base` → `bootstrap_5` → `tabler`, `base` → `daisyui`/`tailwind`; `*icons*` themes define only the `icon` block; themed column templates in `theme/<theme>/column/`, found by convention (apps mirror it in `templates/data_table/`) |
 | `src/Resources/translations/` | `KreyuDataTable.<locale>.yaml` |
 | `tests/Unit/`, `tests/Integration/` | PHPUnit; shared fixtures in `tests/Fixtures/` |
 | `docs/src/` | User docs (VitePress) |

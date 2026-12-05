@@ -10,12 +10,31 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Util\StringUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @template TData = mixed
+ *
+ * @implements DataTableTypeInterface<TData>
+ */
 abstract class AbstractDataTableType implements DataTableTypeInterface
 {
+    /**
+     * @param DataTableBuilderInterface<TData> $builder
+     * @param array<string, mixed>             $options
+     */
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void {}
 
+    /**
+     * @param DataTableView<TData>      $view
+     * @param DataTableInterface<TData> $dataTable
+     * @param array<string, mixed>      $options
+     */
     public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void {}
 
+    /**
+     * @param DataTableView<TData>      $view
+     * @param DataTableInterface<TData> $dataTable
+     * @param array<string, mixed>      $options
+     */
     public function buildExportView(DataTableView $view, DataTableInterface $dataTable, array $options): void {}
 
     public function configureOptions(OptionsResolver $resolver): void {}

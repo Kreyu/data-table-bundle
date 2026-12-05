@@ -9,9 +9,13 @@ Data tables are defined using a _type classes_. Those classes implement [DataTab
 ```php
 namespace App\DataTable\Type;
 
+use App\Entity\Product;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 
+/**
+ * @extends AbstractDataTableType<Product>
+ */
 class ProductDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
@@ -59,6 +63,40 @@ This method accepts _three_ arguments:
 In above example, we're passing an instance of Doctrine ORM query builder as data, not results.
 This allows the bundle to paginate the results, apply filtration, and more.
 
+## Typing rows
+
+**Name the row class once, in the `@extends` line of your type.** PhpStorm, PHPStan, Psalm and Mago then know that every row is a `Product`:
+
+```php
+/**
+ * @extends AbstractDataTableType<Product>
+ */
+class ProductDataTableType extends AbstractDataTableType
+```
+
+The row type reaches:
+
+- `$builder->getQuery()` → `ProxyQueryInterface<Product>|null`
+- [event listeners](features/extensibility.md#registering-event-listeners): `$event->getItems()` of a `DataTableBatchEvent` yields `Product`
+- `$this->createDataTable(ProductDataTableType::class, $queryBuilder)` → `DataTableInterface<Product>`, and its `getItems()` yields `Product`
+- `createView()->valueRows`: each row's `data` is `Product|null`; group header and footer rows hold `null`
+
+Closures in options and in `setGroupBy()`, such as `formatter`, `route_params` or `group_by`, don't get the row type.
+Type their parameter yourself: `fn (Product $product) => $product->getName()`.
+
+Types without the `@extends` line keep `mixed` rows, as before.
+
+::: tip PhpStorm
+PhpStorm follows the row type through the builder, query results and `createView()` rows.
+It loses it in `getItems()` and in a listener's event. Name the type on the loop variable there:
+
+```php
+foreach ($event->getItems() as $product) {
+    /** @var Product $product */
+}
+```
+:::
+
 ## Generating data tables
 
 **Let [MakerBundle](https://symfony.com/bundles/SymfonyMakerBundle/current/index.html) write the type class.** Name an entity to start from its fields:
@@ -70,6 +108,7 @@ bin/console make:data-table ProductDataTableType Product
 - Each field with a getter or public property gets a sortable column: text, number, boolean, date, date-time or enum.
 - Text, number, boolean and date fields also get a Doctrine ORM filter.
 - The table shows 25 rows per page.
+- The class gets `@extends AbstractDataTableType<Product>`, so its [rows are typed](#typing-rows).
 - Leave out the entity for an empty type. Leave out both arguments and the command asks for them.
 
 The command lists the fields it skipped, such as associations, JSON fields and fields without a getter, and prints the controller code that renders the table.

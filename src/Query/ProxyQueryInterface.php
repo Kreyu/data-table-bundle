@@ -7,11 +7,17 @@ namespace Kreyu\Bundle\DataTableBundle\Query;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 
+/**
+ * @template TData = mixed
+ */
 interface ProxyQueryInterface
 {
     public function sort(SortingData $sortingData): void;
 
     public function paginate(PaginationData $paginationData): void;
 
+    /**
+     * @return ResultSetInterface<TData>
+     */
     public function getResult(): ResultSetInterface;
 }

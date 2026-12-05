@@ -162,6 +162,8 @@ final class MakeDataTable extends AbstractMaker
         $filterTypes = [];
         $skippedFields = [];
         $metadata = null;
+        $entityClassNames = [];
+        $entityShortName = null;
 
         if ($entityClass !== null) {
             $entityClassNameDetails = $generator->createClassNameDetails(
@@ -169,6 +171,8 @@ final class MakeDataTable extends AbstractMaker
                 'Entity\\',
             );
 
+            $entityClassNames[] = $entityClassNameDetails->getFullName();
+            $entityShortName = $entityClassNameDetails->getShortName();
             $metadata = $this->getEntityMetadata($entityClassNameDetails->getFullName());
 
             foreach ($metadata->fieldMappings as $field => $mapping) {
@@ -197,6 +201,7 @@ final class MakeDataTable extends AbstractMaker
             AbstractDataTableType::class,
             DataTableBuilderInterface::class,
             PaginationData::class,
+            ...$entityClassNames,
             ...array_values($columnTypes),
             ...array_values($filterTypes),
         ])));
@@ -206,6 +211,7 @@ final class MakeDataTable extends AbstractMaker
             __DIR__.'/../Resources/skeleton/DataTableType.tpl.php',
             [
                 'use_statements' => $useStatements,
+                'entity' => $entityShortName,
                 'columns' => array_map(Str::getShortClassName(...), $columnTypes),
                 'filters' => array_map(Str::getShortClassName(...), $filterTypes),
             ],

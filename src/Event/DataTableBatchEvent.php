@@ -6,10 +6,16 @@ namespace Kreyu\Bundle\DataTableBundle\Event;
 
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 
+/**
+ * @template TData = mixed
+ *
+ * @extends DataTableEvent<TData>
+ */
 final class DataTableBatchEvent extends DataTableEvent
 {
     /**
-     * @param iterable<mixed, mixed> $items
+     * @param DataTableInterface<TData> $dataTable
+     * @param iterable<mixed, TData>    $items
      */
     public function __construct(
         DataTableInterface $dataTable,
@@ -19,7 +25,7 @@ final class DataTableBatchEvent extends DataTableEvent
     }
 
     /**
-     * @return iterable<mixed, mixed>
+     * @return iterable<mixed, TData>
      */
     public function getItems(): iterable
     {

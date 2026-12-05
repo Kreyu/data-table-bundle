@@ -20,8 +20,12 @@ trait DataTableFactoryAwareTrait
     }
 
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableInterface<TData>
      */
     protected function createDataTable(string $type, mixed $query = null, array $options = []): DataTableInterface
     {
@@ -36,8 +40,12 @@ trait DataTableFactoryAwareTrait
     }
 
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableInterface<TData>
      */
     protected function createNamedDataTable(
         string $name,

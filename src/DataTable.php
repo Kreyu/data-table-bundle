@@ -51,6 +51,11 @@ use Kreyu\Bundle\DataTableBundle\Util\RewindableGeneratorIterator;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 
+/**
+ * @template TData = mixed
+ *
+ * @implements DataTableInterface<TData>
+ */
 class DataTable implements DataTableInterface
 {
     private const GROUP_BY_SORTING_COLUMN_NAME = '__group_by';
@@ -121,14 +126,22 @@ class DataTable implements DataTableInterface
 
     /**
      * The copy of a query used to retrieve the data, without any filters applied.
+     *
+     * @var ProxyQueryInterface<TData>
      */
     private ProxyQueryInterface $originalQuery;
 
+    /**
+     * @var ResultSetInterface<TData>|null
+     */
     private ?ResultSetInterface $resultSet = null;
 
     private bool $initialized = false;
     private ?string $turboFrameId = null;
 
+    /**
+     * @param ProxyQueryInterface<TData> $query
+     */
     public function __construct(
         private ProxyQueryInterface $query,
         /* readonly */ private DataTableConfigInterface $config,
@@ -664,11 +677,19 @@ class DataTable implements DataTableInterface
         return $this->pagination ??= $this->createPagination();
     }
 
+    /**
+     * @return ResultSetInterface<TData>
+     */
     private function getResultSet(): ResultSetInterface
     {
         return $this->resultSet ??= $this->query->getResult();
     }
 
+    /**
+     * @param ResultSetInterface<TData> $resultSet
+     *
+     * @return \Generator<mixed, TData>
+     */
     private function getBatchedItems(ResultSetInterface $resultSet): \Generator
     {
         foreach ($resultSet->getBatches() as $items) {

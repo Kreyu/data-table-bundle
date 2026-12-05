@@ -10,6 +10,10 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryI
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
 /**
+ * @template TData = mixed
+ *
+ * @extends ProxyQueryInterface<TData>
+ *
  * @mixin QueryBuilder
  */
 interface DoctrineOrmProxyQueryInterface extends ProxyQueryInterface

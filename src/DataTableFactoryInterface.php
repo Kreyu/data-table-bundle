@@ -9,14 +9,22 @@ use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
 interface DataTableFactoryInterface
 {
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableInterface<TData>
      */
     public function create(string $type, mixed $data = null, array $options = []): DataTableInterface;
 
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableInterface<TData>
      */
     public function createNamed(
         string $name,
@@ -26,14 +34,22 @@ interface DataTableFactoryInterface
     ): DataTableInterface;
 
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableBuilderInterface<TData>
      */
     public function createBuilder(string $type, mixed $data = null, array $options = []): DataTableBuilderInterface;
 
     /**
-     * @param class-string<DataTableTypeInterface> $type
-     * @param array<string, mixed>                 $options
+     * @template TData
+     *
+     * @param class-string<DataTableTypeInterface<TData>> $type
+     * @param array<string, mixed>                        $options
+     *
+     * @return DataTableBuilderInterface<TData>
      */
     public function createNamedBuilder(
         string $name,

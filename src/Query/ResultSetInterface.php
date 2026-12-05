@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Query;
 
 /**
- * @extends \IteratorAggregate<mixed, mixed>
+ * @template TData = mixed
+ *
+ * @extends \IteratorAggregate<mixed, TData>
  */
 interface ResultSetInterface extends \IteratorAggregate, \Countable
 {
@@ -20,7 +22,12 @@ interface ResultSetInterface extends \IteratorAggregate, \Countable
     public function hasNextPage(): ?bool;
 
     /**
-     * @return iterable<iterable<mixed, mixed>>
+     * @return \Traversable<mixed, TData>
+     */
+    public function getIterator(): \Traversable;
+
+    /**
+     * @return iterable<iterable<mixed, TData>>
      */
     public function getBatches(): iterable;
 }

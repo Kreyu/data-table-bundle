@@ -29,6 +29,11 @@ use Symfony\Component\Form\FormConfigBuilder;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
+/**
+ * @template TData = mixed
+ *
+ * @implements DataTableConfigBuilderInterface<TData>
+ */
 class DataTableConfigBuilder implements DataTableConfigBuilderInterface
 {
     use LockableBuilderTrait;

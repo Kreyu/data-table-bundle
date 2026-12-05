@@ -29,12 +29,18 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 
+/**
+ * @template TData = mixed
+ */
 interface DataTableInterface
 {
     public function initialize(): void;
 
     public function getName(): string;
 
+    /**
+     * @return ProxyQueryInterface<TData>
+     */
     public function getQuery(): ProxyQueryInterface;
 
     public function getConfig(): DataTableConfigInterface;
@@ -202,6 +208,9 @@ interface DataTableInterface
 
     public function export(?ExportData $data = null): ExportFile;
 
+    /**
+     * @return iterable<mixed, TData>
+     */
     public function getItems(): iterable;
 
     public function getPagination(): PaginationInterface;
@@ -249,8 +258,14 @@ interface DataTableInterface
 
     public function handleRequest(mixed $request): void;
 
+    /**
+     * @return DataTableView<TData>
+     */
     public function createView(): DataTableView;
 
+    /**
+     * @return DataTableView<TData>
+     */
     public function createExportView(): DataTableView;
 
     public function setTurboFrameId(string $turboFrameId): static;

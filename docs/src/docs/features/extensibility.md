@@ -248,6 +248,28 @@ With the [default services.yaml configuration](https://symfony.com/doc/current/s
 
 One class for several events → implement `EventSubscriberInterface` and call `$builder->addEventSubscriber(new DataTableSubscriber())`.
 
+In a type with [typed rows](../usage.md#typing-rows), a listener's event carries the row type. Type the parameter with the event class as usual:
+
+```php
+/**
+ * @extends AbstractDataTableType<Product>
+ */
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
+    {
+        $builder->addEventListener(DataTableEvents::POST_BATCH, function (DataTableBatchEvent $event): void {
+            foreach ($event->getItems() as $product) {
+                // $product is a Product
+            }
+        });
+    }
+}
+```
+
+Listeners added in a type extension or through `addEventSubscriber()` see `mixed` rows, since they serve many types.
+PhpStorm doesn't carry the row type into a listener; add `/** @var Product $product */` in the loop, as shown in [Typing rows](../usage.md#typing-rows).
+
 ### Listeners with dependencies
 
 Listeners that need services are services themselves. Inject it into the data table type and pass it to `addEventListener()`:

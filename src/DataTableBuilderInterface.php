@@ -16,6 +16,11 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 
+/**
+ * @template TData = mixed
+ *
+ * @extends DataTableConfigBuilderInterface<TData>
+ */
 interface DataTableBuilderInterface extends DataTableConfigBuilderInterface
 {
     public const BATCH_CHECKBOX_COLUMN_NAME = '__batch';
@@ -203,9 +208,18 @@ interface DataTableBuilderInterface extends DataTableConfigBuilderInterface
 
     public function removeExporter(string $name): static;
 
+    /**
+     * @return ProxyQueryInterface<TData>|null
+     */
     public function getQuery(): ?ProxyQueryInterface;
 
+    /**
+     * @param ProxyQueryInterface<TData>|null $query
+     */
     public function setQuery(?ProxyQueryInterface $query): static;
 
+    /**
+     * @return DataTableInterface<TData>
+     */
     public function getDataTable(): DataTableInterface;
 }

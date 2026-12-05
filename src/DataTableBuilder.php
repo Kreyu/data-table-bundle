@@ -31,6 +31,13 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Symfony\Component\PropertyAccess\PropertyPathInterface;
 
+/**
+ * @template TData = mixed
+ *
+ * @extends DataTableConfigBuilder<TData>
+ *
+ * @implements DataTableBuilderInterface<TData>
+ */
 class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilderInterface
 {
     /**
@@ -141,7 +148,8 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
     private array $unresolvedExporters = [];
 
     /**
-     * @param array<string, mixed> $options
+     * @param ProxyQueryInterface<TData>|null $query
+     * @param array<string, mixed>            $options
      */
     public function __construct(
         string $name,

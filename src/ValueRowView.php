@@ -7,8 +7,10 @@ namespace Kreyu\Bundle\DataTableBundle;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 
 /**
- * @implements \ArrayAccess<string, ColumnValueView>
- * @implements \IteratorAggregate<string, ColumnValueView>
+ * @template TData = mixed
+ *
+ * @implements \ArrayAccess<string, ColumnValueView<TData>>
+ * @implements \IteratorAggregate<string, ColumnValueView<TData>>
  */
 class ValueRowView implements \ArrayAccess, \IteratorAggregate, \Countable
 {
@@ -18,20 +20,27 @@ class ValueRowView implements \ArrayAccess, \IteratorAggregate, \Countable
     ];
 
     /**
-     * @var array<string, ColumnValueView>
+     * @var array<string, ColumnValueView<TData>>
      */
     public array $children = [];
 
+    /**
+     * @var ValueRowView<TData>|null
+     */
     public ?ValueRowView $origin = null;
 
+    /**
+     * @param DataTableView<TData> $parent
+     * @param TData|null           $data
+     */
     public function __construct(
         public DataTableView $parent,
         public int $index,
-        public mixed $data,
+        public $data,
     ) {}
 
     /**
-     * @return \ArrayIterator<string, ColumnValueView>
+     * @return \ArrayIterator<string, ColumnValueView<TData>>
      */
     public function getIterator(): \Traversable
     {
@@ -43,6 +52,9 @@ class ValueRowView implements \ArrayAccess, \IteratorAggregate, \Countable
         return array_key_exists($offset, $this->children);
     }
 
+    /**
+     * @return ColumnValueView<TData>
+     */
     public function offsetGet(mixed $offset): ColumnValueView
     {
         return $this->children[$offset];

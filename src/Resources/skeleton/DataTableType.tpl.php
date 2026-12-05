@@ -6,6 +6,11 @@ namespace <?php echo $namespace; ?>;
 
 <?php echo $use_statements; ?>
 
+<?php if ($entity !== null) { ?>
+/**
+ * @extends AbstractDataTableType<<?php echo $entity; ?>>
+ */
+<?php } ?>
 class <?php echo $class_name; ?> extends AbstractDataTableType
 {
     private const DEFAULT_PER_PAGE = 25;

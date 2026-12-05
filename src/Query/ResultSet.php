@@ -6,10 +6,16 @@ namespace Kreyu\Bundle\DataTableBundle\Query;
 
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 
+/**
+ * @template TData = mixed
+ *
+ * @implements ResultSetInterface<TData>
+ */
 class ResultSet implements ResultSetInterface
 {
     /**
-     * @param \Iterator<mixed, iterable<mixed, mixed>>|null $batches
+     * @param \Iterator<mixed, TData>                       $iterator
+     * @param \Iterator<mixed, iterable<mixed, TData>>|null $batches
      */
     public function __construct(
         protected readonly \Iterator $iterator,

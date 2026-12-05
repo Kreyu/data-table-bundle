@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 
+/**
+ * @template TData = mixed
+ */
 class DataTableView
 {
     public array $vars = [];
@@ -17,7 +20,7 @@ class DataTableView
     public ?HeaderRowView $nonPersonalizedHeaderRow = null;
 
     /**
-     * @var iterable<ValueRowView>
+     * @var iterable<ValueRowView<TData>>
      */
     public iterable $valueRows = [];
 

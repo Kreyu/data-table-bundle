@@ -28,6 +28,7 @@ kan-defect = { enabled = false }
 no-boolean-flag-parameter = { enabled = false }
 excessive-parameter-list = { threshold = 8 }
 cyclomatic-complexity = { threshold = 1000, method-threshold = 15 }
+no-debug-symbols = { exclude = ["tests/Types"] }
 
 [analyzer]
 ignore = [

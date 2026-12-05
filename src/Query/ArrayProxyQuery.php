@@ -8,6 +8,11 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 
+/**
+ * @template TData = mixed
+ *
+ * @implements ProxyQueryInterface<TData>
+ */
 class ArrayProxyQuery implements ProxyQueryInterface
 {
     private array $originalData;
@@ -15,6 +20,9 @@ class ArrayProxyQuery implements ProxyQueryInterface
     private ?PaginationData $paginationData = null;
     private readonly bool $isPrePaginated;
 
+    /**
+     * @param array<array-key, TData> $data
+     */
     public function __construct(
         private array $data,
         private ?int $totalItemCount = null,

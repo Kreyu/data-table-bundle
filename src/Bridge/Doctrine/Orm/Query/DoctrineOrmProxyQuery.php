@@ -29,6 +29,10 @@ use Symfony\Component\Uid\UuidV6;
 use Symfony\Component\Uid\UuidV7;
 
 /**
+ * @template TData = mixed
+ *
+ * @implements DoctrineOrmProxyQueryInterface<TData>
+ *
  * @mixin QueryBuilder
  */
 class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface

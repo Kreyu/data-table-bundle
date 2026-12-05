@@ -6,6 +6,14 @@ namespace Kreyu\Bundle\DataTableBundle;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableFiltrationEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTablePaginationEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTablePersonalizationEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTablePostExportEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableSortingEvent;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
@@ -23,8 +31,14 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
+/**
+ * @template TData = mixed
+ */
 interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 {
+    /**
+     * @param (callable(DataTableEvent<TData>): mixed)|(callable(DataTableBatchEvent<TData>): mixed)|(callable(DataTablePaginationEvent<TData>): mixed)|(callable(DataTableSortingEvent<TData>): mixed)|(callable(DataTableFiltrationEvent<TData>): mixed)|(callable(DataTablePersonalizationEvent<TData>): mixed)|(callable(DataTableExportEvent<TData>): mixed)|(callable(DataTablePostExportEvent<TData>): mixed) $listener
+     */
     public function addEventListener(string $eventName, callable $listener, int $priority = 0): static;
 
     public function addEventSubscriber(EventSubscriberInterface $subscriber): static;

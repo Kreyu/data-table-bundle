@@ -60,7 +60,6 @@ class FormFieldsDataTableType extends AbstractDataTableType
             ->addRowAction('delete', FormActionType::class, [
                 'label' => 'product.action.delete',
                 'icon' => $theme->getIconName('trash', 'trash'),
-                'method' => 'POST',
                 'route' => 'product_delete',
                 'route_params' => static fn (Product $product): array => [
                     'theme' => $theme->value,

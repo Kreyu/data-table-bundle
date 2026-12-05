@@ -9,6 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
+use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -57,7 +58,7 @@ final class FormActionType extends AbstractActionType
 
         if ($hasCsrfTokenId && $method === 'GET') {
             throw new LogicException(
-                'Option "csrf_token_id" cannot be used with method "GET", because the token would be sent in the URL. Set option "method" to "POST".',
+                'Option "csrf_token_id" cannot be used with method "GET", because the token would be sent in the URL. Remove the "method" option, or set it to "POST".',
             );
         }
 
@@ -75,7 +76,7 @@ final class FormActionType extends AbstractActionType
     {
         $resolver
             ->setDefaults([
-                'method' => 'GET',
+                'method' => static fn (Options $options): string => $options['csrf_token_id'] === null ? 'GET' : 'POST',
                 'action' => null,
                 'button_attr' => [],
                 'csrf_token_id' => null,

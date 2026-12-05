@@ -77,9 +77,10 @@ $builder
 ### `method`
 
 - **type**: `string` or `\Closure`
-- **default**: `'GET'`
+- **default**: `'GET'`, or `'POST'` when [`csrf_token_id`](#csrf-token-id) is set
 
 Sets the form's HTTP method. The value is uppercased.
+Setting `GET` together with `csrf_token_id` throws, because the token would end up in the URL.
 `GET` and `POST` go into the form's `method` attribute.
 Any other method sends `POST` with a hidden `_method` field, which Symfony reads when `framework.http_method_override` is enabled.
 
@@ -117,10 +118,10 @@ $builder
 - **type**: `null`, `string` or `\Closure` (if using as a row action)
 - **default**: `null`
 
-Adds a hidden `_token` field with a CSRF token for this id.
+Adds a hidden `_token` field with a CSRF token for this id, and makes `method` default to `POST`.
 
 ::: warning
-Set `method` to anything but `GET`. With `GET`, the form would send the token in the URL, so the action throws a `LogicException`.
+Don't set `method` to `GET` with a token. The form would send the token in the URL, so the action throws a `LogicException`.
 :::
 
 Requires `symfony/security-csrf` and `framework.csrf_protection` enabled:
@@ -134,7 +135,6 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 
 $builder
     ->addRowAction('delete', FormActionType::class, [
-        'method' => 'POST',
         'route' => 'post_delete',
         'route_params' => fn (Post $post) => ['id' => $post->getId()],
         'csrf_token_id' => 'delete',

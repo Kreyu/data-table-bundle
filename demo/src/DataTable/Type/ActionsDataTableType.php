@@ -98,7 +98,6 @@ class ActionsDataTableType extends AbstractDataTableType
             ->addBatchAction('archive', FormActionType::class, [
                 'label' => 'product.action.archive_selected',
                 'icon' => $theme->getIconName('archive', 'archive'),
-                'method' => 'POST',
                 'route' => 'products_archive',
                 'route_params' => $pageRouteParams,
                 'csrf_token_id' => 'archive-products',
@@ -144,7 +143,6 @@ class ActionsDataTableType extends AbstractDataTableType
             ->addRowAction('archive', FormActionType::class, [
                 'label' => 'product.action.archive',
                 'icon' => $theme->getIconName('archive', 'archive'),
-                'method' => 'POST',
                 'route' => 'product_archive',
                 'route_params' => static fn (Product $product): array => [
                     ...$pageRouteParams,

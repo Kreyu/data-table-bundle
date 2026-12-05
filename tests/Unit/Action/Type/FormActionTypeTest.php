@@ -36,6 +36,36 @@ class FormActionTypeTest extends TestCase
         $this->assertSame('token-delete-7', $view->vars['csrf_token']);
     }
 
+    public function testCsrfTokenIdSwitchesDefaultMethodToPost(): void
+    {
+        $csrfTokenManager = $this->createStub(CsrfTokenManagerInterface::class);
+        $csrfTokenManager
+            ->method('getToken')
+            ->willReturnCallback(static fn (string $id) => new CsrfToken($id, 'token-'.$id))
+        ;
+
+        $view = $this->createRowActionView(rowValue: 7);
+
+        $this->buildView(new FormActionType($csrfTokenManager), $view, [
+            'csrf_token_id' => 'delete',
+        ]);
+
+        $this->assertSame('POST', $view->vars['method']);
+    }
+
+    public function testCsrfTokenIdWithExplicitGetMethodThrows(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageMatches('/^Option "csrf_token_id" cannot be used with method "GET"/');
+
+        $csrfTokenManager = $this->createStub(CsrfTokenManagerInterface::class);
+
+        $this->buildView(new FormActionType($csrfTokenManager), $this->createRowActionView(rowValue: 7), [
+            'method' => 'GET',
+            'csrf_token_id' => 'delete',
+        ]);
+    }
+
     public function testCsrfTokenIdWithoutManagerThrows(): void
     {
         $this->expectException(LogicException::class);

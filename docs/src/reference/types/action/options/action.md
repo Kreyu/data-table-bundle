@@ -67,7 +67,6 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 
 $builder
     ->addRowAction('delete', FormActionType::class, [
-        'method' => 'POST',
         'action' => fn (Product $product) => $this->urlGenerator->generate('product_delete', ['id' => $product->getId()]),
         'csrf_token_id' => fn (Product $product) => 'delete-product-'.$product->getId(),
         'confirmation' => true,

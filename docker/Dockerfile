@@ -11,8 +11,9 @@ RUN apt-get update \
         libjpeg-dev \
         libfreetype-dev \
         libonig-dev \
+        libicu-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" gd zip mbstring \
+    && docker-php-ext-install -j"$(nproc)" gd zip mbstring intl \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

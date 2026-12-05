@@ -41,14 +41,27 @@ class ColumnRenderingTest extends KernelTestCase
 
     private const COLUMN_NAME = 'value';
 
+    private const LOCALE = 'en';
+
+    private string $previousLocale;
+
     protected static function getKernelClass(): string
     {
         return DataTableTestKernel::class;
     }
 
+    protected function setUp(): void
+    {
+        $this->previousLocale = \Locale::getDefault();
+
+        \Locale::setDefault(self::LOCALE);
+    }
+
     protected function tearDown(): void
     {
         parent::tearDown();
+
+        \Locale::setDefault($this->previousLocale);
 
         restore_exception_handler();
     }

@@ -91,6 +91,31 @@ enum Theme: string
     }
 
     /**
+     * Class of a form field the page renders itself, outside the table's own forms.
+     */
+    public function getInputClass(): string
+    {
+        return match ($this) {
+            self::Bootstrap5, self::Tabler => 'form-control form-control-sm demo-number-input',
+            self::Daisyui => 'input input-sm demo-number-input',
+            self::Tailwind => 'demo-number-input h-8 rounded-md border border-neutral-300 bg-white px-2 text-sm text-neutral-900 shadow-xs dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100',
+            self::Base => 'demo-number-input',
+        };
+    }
+
+    /**
+     * Class of a submit button the page renders itself, outside the table.
+     */
+    public function getButtonClass(): string
+    {
+        return match ($this) {
+            self::Bootstrap5, self::Tabler, self::Daisyui => 'btn btn-primary',
+            self::Tailwind => 'inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent bg-blue-600 px-2.5 text-sm font-medium text-white shadow-xs hover:bg-blue-700',
+            self::Base => '',
+        };
+    }
+
+    /**
      * Name of an icon in the page's icon set: Tabler Icons on the Tabler page, Bootstrap Icons elsewhere.
      */
     public function getIconName(string $bootstrapIcon, string $tablerIcon): string

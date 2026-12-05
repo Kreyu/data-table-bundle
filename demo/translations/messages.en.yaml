@@ -16,7 +16,7 @@ page:
 feature:
     column_types:
         title: Column types
-        description: Each column uses another built-in column type and is headed by the type's name.
+        description: Each column uses another built-in column type and is headed by the type's name. The last column renders a number through the demo's own "weight" template, which adds the unit.
     sorting:
         title: Sorting
         description: Click a column header to sort by it. The table starts sorted by name.
@@ -44,6 +44,9 @@ feature:
     actions:
         title: Actions
         description: Select rows for the batch actions, use the buttons on each row, or open the documentation from the toolbar. "More" filters this table by the row's category or status.
+    form_fields:
+        title: Form fields
+        description: Change the stock of any product on the page, then save. You can page, sort, filter or delete a row first. Changes you haven't saved are lost when you change pages.
     personalization:
         title: Personalization
         description: Open the personalization dialog to reorder, show or hide columns. Weight and Created on start hidden.
@@ -72,6 +75,7 @@ column_type:
     html: Html
     icon: Icon
     column: Column
+    custom_template: Custom template
 
 grouping:
     total: '{1} Total: %count% product, %total%|]1,Inf[ Total: %count% products, %total%'
@@ -83,6 +87,7 @@ product:
     column_group:
         overview: Overview
         details: Details
+    weight_in_kilograms: "%weight% kg"
     field:
         code: Code
         sku: SKU
@@ -107,6 +112,8 @@ product:
         preview: Preview
         website: Website
         archive: Archive
+        delete: Delete
+        save: Save
         more: More
         same_category: Same category
         same_status: Same status
@@ -123,6 +130,10 @@ product:
             title: Archive this product?
             description: It stays in the table with the status "Archived".
             confirm: Archive
+        delete:
+            title: Delete this product?
+            description: It's removed from your copy of the demo data.
+            confirm: Delete
     compare:
         title: Compare %count% products
     preview:

@@ -1,0 +1,10 @@
+{% extends 'feature.html.twig' %}
+
+{% block body %}
+    {{ parent() }}
+
+    {{ form_start(form, { attr: { id: 'products-form', 'data-testid': 'kreyu-products-form' } }) }}
+        {{ form_widget(form._token) }}
+        <button class="{{ theme.buttonClass }}" data-testid="kreyu-products-form-save">{{ 'product.action.save'|trans }}</button>
+    {{ form_end(form, { render_rest: false }) }}
+{% endblock %}

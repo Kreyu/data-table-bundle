@@ -100,6 +100,11 @@ class Product
         return $this->stock;
     }
 
+    public function setStock(int $stock): void
+    {
+        $this->stock = $stock;
+    }
+
     public function getWeight(): float
     {
         return $this->weight;

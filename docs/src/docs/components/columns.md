@@ -163,7 +163,7 @@ Give it a template that formats the `PhoneNumber` object and then renders the te
 {% endblock %}
 ```
 
-Point the type at it with the `template` option:
+Point the type at it with the `template` option. The short name `phone_number` works once `data_table/column` is listed in [`column_template_paths`](../../reference/configuration.md#column-template-paths); otherwise pass the full name, `data_table/column/phone_number.html.twig`:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Column\Type\AbstractColumnType;
@@ -174,7 +174,7 @@ class PhoneNumberColumnType extends AbstractColumnType
 {
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefault('template', 'data_table/column/phone_number.html.twig');
+        $resolver->setDefault('template', 'phone_number');
     }
 
     public function getParent(): ?string
@@ -210,7 +210,7 @@ class PhoneNumberColumnType extends AbstractColumnType
         $resolver
             // define available options and their default values
             ->setDefaults([
-                'template' => 'data_table/column/phone_number.html.twig',
+                'template' => 'phone_number',
                 'show_country_code' => true,
             ])
             // optionally you can restrict type of the options
@@ -380,3 +380,186 @@ $builder->addColumn('months', TextColumnType::class, [
     ], 'product'),
 ]);
 ```
+
+## Form fields in cells
+
+Render a Symfony form field in each row, for example to edit the stock of every product on the page and save them with one button.
+
+Keep the table out of your `<form>`. Row actions with `method: POST` render their own `<form>`, and browsers drop a form nested in another one.
+Render your form's tag next to the table instead, and link the fields to it with the HTML `form` attribute.
+
+Add a form type for one row:
+
+```php
+// src/Form/ProductStockType.php
+use App\Entity\Product;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class ProductStockType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add('stock', IntegerType::class, [
+            'empty_data' => '0',
+            'attr' => ['min' => 0],
+        ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefault('data_class', Product::class);
+    }
+}
+```
+
+`empty_data` saves an emptied field as `0`. Without it, the form calls `setStock(null)` and fails.
+
+Give the data table type a `stock_form` option, create its view in `buildView()`, and add a column for the field.
+`value_attr` links each field to the form with the id `products-form`:
+
+```php
+// src/DataTable/Type/ProductDataTableType.php
+use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableView;
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->addColumn('name', TextColumnType::class)
+            ->addColumn('stock', ColumnType::class, [
+                'template' => 'stock_field',
+                'value_attr' => ['form' => 'products-form'],
+            ])
+        ;
+    }
+
+    public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void
+    {
+        $view->vars['stock_form'] = $options['stock_form']->createView();
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver
+            ->define('stock_form')
+            ->required()
+            ->allowedTypes(FormInterface::class)
+        ;
+    }
+}
+```
+
+Render the row's field in the column template.
+The short name `stock_field` works once `data_table/column` is listed in [`column_template_paths`](../../reference/configuration.md#column-template-paths); otherwise pass the full name, `data_table/column/stock_field.html.twig`:
+
+```twig
+{# templates/data_table/column/stock_field.html.twig #}
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value %}
+    {{ form_widget(data_table.vars.stock_form[row.data.id].stock, { attr: attr }) }}
+{% endblock %}
+```
+
+In the controller, fill the form with the rows of the page the table shows, keyed by id:
+
+```php
+// src/Controller/ProductController.php
+use App\DataTable\Type\ProductDataTableType;
+use App\Entity\Product;
+use App\Form\ProductStockType;
+use App\Repository\ProductRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
+use Kreyu\Bundle\DataTableBundle\DataTableTurboResponseTrait;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class ProductController extends AbstractController
+{
+    use DataTableFactoryAwareTrait;
+    use DataTableTurboResponseTrait;
+
+    public function index(
+        Request $request,
+        ProductRepository $productRepository,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $form = $this->createForm(CollectionType::class, options: [
+            'entry_type' => ProductStockType::class,
+            'allow_delete' => true,
+        ]);
+
+        $queryBuilder = $productRepository->createQueryBuilder('product');
+
+        $dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder, [
+            'stock_form' => $form,
+        ]);
+        $dataTable->handleRequest($request);
+        $dataTable->initialize();
+
+        $products = [];
+
+        /** @var Product $product */
+        foreach ($dataTable->getItems() as $product) {
+            $products[$product->getId()] = $product;
+        }
+
+        $form->setData($products);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+
+            return $this->redirect($request->getUri(), Response::HTTP_SEE_OTHER);
+        }
+
+        if ($dataTable->isRequestFromTurboFrame()) {
+            return $this->createDataTableTurboResponse($dataTable);
+        }
+
+        return $this->render('product/index.html.twig', [
+            'products' => $dataTable->createView(),
+            'form' => $form,
+        ]);
+    }
+}
+```
+
+- `initialize()` applies the saved page, sorting and filters, so `getItems()` returns the rows the table shows.
+- Product ids key the fields, so a field can't save into another product once the table shows other rows.
+- `allow_delete` leaves a product alone when its field is missing from the request, instead of saving it as empty.
+- Paging, sorting and filtering send a [Turbo Frame request](../features/asynchronicity.md#server-side-responses-for-turbo-frames), answered with the table only. That's why the table renders the fields from its `stock_form` option.
+- Pass the form itself to `render()`. After an invalid submit, Symfony then answers with status 422, which Turbo needs to show the page again.
+
+Render the form's tag after the table, with the CSRF token and the Save button inside:
+
+```twig
+{# templates/product/index.html.twig #}
+{{ data_table(products) }}
+
+{{ form_start(form, { attr: { id: 'products-form' } }) }}
+    {{ form_widget(form._token) }}
+    <button>Save</button>
+{{ form_end(form, { render_rest: false }) }}
+```
+
+The form has no `action`, so Save posts to the URL in the address bar. Paging, sorting and filtering update that URL, so the controller rebuilds the rows you see.
+`render_rest: false` keeps `form_end()` from rendering every field again, so render `_token` yourself.
+
+::: warning
+Changes you haven't saved are lost when you page, sort or filter.
+:::

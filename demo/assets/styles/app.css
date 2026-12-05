@@ -77,6 +77,10 @@
     line-height: 2rem;
 }
 
+.demo-number-input {
+    width: 6rem;
+}
+
 .demo-nowrap {
     white-space: nowrap;
 }

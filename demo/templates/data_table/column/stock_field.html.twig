@@ -1,0 +1,5 @@
+{% extends '@KreyuDataTable/column/column.html.twig' %}
+
+{% block value %}
+    {{ form_widget(data_table.vars.stock_form[row.data.id].stock, { attr: attr }) }}
+{% endblock %}

@@ -10,6 +10,7 @@ use App\DataTable\Type\ColumnTypesDataTableType;
 use App\DataTable\Type\ColumnVisibilityGroupsDataTableType;
 use App\DataTable\Type\ExportingDataTableType;
 use App\DataTable\Type\FilteringDataTableType;
+use App\DataTable\Type\FormFieldsDataTableType;
 use App\DataTable\Type\GroupingDataTableType;
 use App\DataTable\Type\KeysetPaginationDataTableType;
 use App\DataTable\Type\KeysetWithoutCountDataTableType;
@@ -36,6 +37,7 @@ enum Feature: string
     case Grouping = 'grouping';
     case RowDetails = 'row-details';
     case Actions = 'actions';
+    case FormFields = 'form-fields';
     case Personalization = 'personalization';
     case ColumnVisibilityGroups = 'column-visibility-groups';
     case AsyncLoading = 'async-loading';
@@ -69,6 +71,7 @@ enum Feature: string
             self::Grouping => GroupingDataTableType::class,
             self::RowDetails => RowDetailsDataTableType::class,
             self::Actions => ActionsDataTableType::class,
+            self::FormFields => FormFieldsDataTableType::class,
             self::Personalization => PersonalizationDataTableType::class,
             self::ColumnVisibilityGroups => ColumnVisibilityGroupsDataTableType::class,
             self::AsyncLoading => AsyncLoadingDataTableType::class,
@@ -89,6 +92,7 @@ enum Feature: string
             self::Grouping => '/docs/features/grouping',
             self::RowDetails => '/docs/features/row-details',
             self::Actions => '/docs/components/actions',
+            self::FormFields => '/docs/components/columns#form-fields-in-cells',
             self::Personalization => '/docs/features/personalization',
             self::ColumnVisibilityGroups => '/docs/features/column-visibility-groups',
             self::AsyncLoading => '/docs/features/asynchronicity#deferred-lazy-loading',

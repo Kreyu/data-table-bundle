@@ -18,7 +18,7 @@ class ExportData
     public bool $includePersonalization = true;
 
     /**
-     * @param array<string, mixed> $data
+     * @param array{filename?: string|null, exporter?: string|ExporterInterface|null, strategy?: ExportStrategy|string, include_personalization?: bool} $data
      */
     public static function fromArray(array $data): self
     {

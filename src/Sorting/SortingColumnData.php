@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Sorting;
 
 use Doctrine\Common\Collections\Order;
+use JetBrains\PhpStorm\ExpectedValues;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
@@ -23,6 +24,19 @@ class SortingColumnData
      */
     public function __construct(
         private readonly string $name,
+        #[ExpectedValues([
+            'asc',
+            'desc',
+            'none',
+            'ASC',
+            'DESC',
+            'NONE',
+            \SortDirection::Ascending,
+            \SortDirection::Descending,
+            Order::Ascending,
+            Order::Descending,
+            null,
+        ])]
         mixed $direction = 'asc',
         string|PropertyPathInterface|null $propertyPath = null,
     ) {
@@ -69,6 +83,7 @@ class SortingColumnData
     /**
      * @return 'asc'|'desc'|'none'
      */
+    #[ExpectedValues(['asc', 'desc', 'none'])]
     public function getDirectionValue(): string
     {
         return match ($this->direction) {
@@ -81,8 +96,22 @@ class SortingColumnData
     /**
      * @param 'asc'|'desc'|'none'|'ASC'|'DESC'|'NONE'|\SortDirection|Order|null $direction
      */
-    public function setDirection(mixed $direction): void
-    {
+    public function setDirection(
+        #[ExpectedValues([
+            'asc',
+            'desc',
+            'none',
+            'ASC',
+            'DESC',
+            'NONE',
+            \SortDirection::Ascending,
+            \SortDirection::Descending,
+            Order::Ascending,
+            Order::Descending,
+            null,
+        ])]
+        mixed $direction,
+    ): void {
         $this->direction = self::resolveDirection($direction);
     }
 

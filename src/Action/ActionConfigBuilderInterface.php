@@ -9,19 +9,19 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeInterface;
 interface ActionConfigBuilderInterface extends ActionConfigInterface
 {
     /**
-     * @deprecated since 0.14.0, provide the name using the factory {@see ActionFactoryInterface} "named" methods instead
+     * @deprecated since kreyu/data-table-bundle 0.14, use {@see ActionFactoryInterface::createNamedBuilder()} instead.
      */
     public function setName(string $name): static;
 
     public function setType(ResolvedActionTypeInterface $type): static;
 
     /**
-     * @deprecated since 0.14.0, modifying the options dynamically will be removed as it creates unexpected behaviors
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
      */
     public function setOptions(array $options): static;
 
     /**
-     * @deprecated since 0.14.0, modifying the options dynamically will be removed as it creates unexpected behaviors
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
      */
     public function setOption(string $name, mixed $value): static;
 

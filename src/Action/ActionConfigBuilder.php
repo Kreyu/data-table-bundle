@@ -26,8 +26,21 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
         return $this->name;
     }
 
+    /**
+     * @deprecated since kreyu/data-table-bundle 0.14, use {@see ActionFactoryInterface::createNamedBuilder()} instead.
+     */
     public function setName(string $name): static
     {
+        trigger_deprecation(
+            package: 'kreyu/data-table-bundle',
+            version: '0.14',
+            message: sprintf(
+                'Method "%s()" is deprecated, use "%s::createNamedBuilder()" instead.',
+                __METHOD__,
+                ActionFactoryInterface::class,
+            ),
+        );
+
         $this->ensureNotLocked();
 
         $this->name = $name;
@@ -64,8 +77,20 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
         return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
     }
 
+    /**
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
+     */
     public function setOptions(array $options): static
     {
+        trigger_deprecation(
+            package: 'kreyu/data-table-bundle',
+            version: '0.14',
+            message: sprintf(
+                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
+                __METHOD__,
+            ),
+        );
+
         $this->ensureNotLocked();
 
         $this->options = $options;
@@ -73,8 +98,20 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
         return $this;
     }
 
+    /**
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
+     */
     public function setOption(string $name, mixed $value): static
     {
+        trigger_deprecation(
+            package: 'kreyu/data-table-bundle',
+            version: '0.14',
+            message: sprintf(
+                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
+                __METHOD__,
+            ),
+        );
+
         $this->ensureNotLocked();
 
         $this->options[$name] = $value;

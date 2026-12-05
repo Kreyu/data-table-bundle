@@ -9,7 +9,7 @@ use Kreyu\Bundle\DataTableBundle\Exporter\Type\ResolvedExporterTypeInterface;
 interface ExporterConfigBuilderInterface extends ExporterConfigInterface
 {
     /**
-     * @deprecated since 0.14.0, provide the name using the factory {@see ExporterFactoryInterface} "named" methods instead
+     * @deprecated since kreyu/data-table-bundle 0.14, use {@see ExporterFactoryInterface::createNamedBuilder()} instead.
      */
     public function setName(string $name): static;
 
@@ -18,12 +18,12 @@ interface ExporterConfigBuilderInterface extends ExporterConfigInterface
     /**
      * @param array<string, mixed> $options
      *
-     * @deprecated since 0.14.0, modifying the options dynamically will be removed as it creates unexpected behaviors
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
      */
     public function setOptions(array $options): static;
 
     /**
-     * @deprecated since 0.14.0, modifying the options dynamically will be removed as it creates unexpected behaviors
+     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
      */
     public function setOption(string $name, mixed $value): static;
 

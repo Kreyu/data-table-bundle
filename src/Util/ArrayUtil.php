@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Util;
 
+use JetBrains\PhpStorm\Pure;
+
 /**
  * @internal
  */
@@ -49,6 +51,7 @@ class ArrayUtil
     /**
      * Performs a `ksort` on a copy of given array instead of modifying it by reference.
      */
+    #[Pure]
     public static function ksort(array $array, int $flags = SORT_REGULAR): array
     {
         $copy = $array;

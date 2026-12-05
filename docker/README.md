@@ -26,21 +26,21 @@ make shell          # interactive shell in the container
 
 Run `make` (or `make help`) to list all targets.
 
-> Mago baselines match the PHP 8.5 dependency set CI uses. Run
-> `make install quality PHP_VERSION=8.5`; other versions' dependencies report different findings.
+> Mago checks the PHP 8.6 dependency set CI uses. Run
+> `make install quality PHP_VERSION=8.6`; other versions' dependencies report different findings.
 
 ## Choosing a PHP version
 
-The CI test matrix is PHP 8.1–8.5. Override `PHP_VERSION` on any target:
+The CI test matrix is PHP 8.1–8.6. Override `PHP_VERSION` on any target:
 
 ```bash
-make test PHP_VERSION=8.5
+make test PHP_VERSION=8.6
 ```
 
 ## Reproducing the full CI matrix
 
 ```bash
-make matrix         # PHPUnit across PHP 8.1-8.5 x {lowest, highest} dependencies
+make matrix         # PHPUnit across PHP 8.1-8.6 x {lowest, highest} dependencies
 ```
 
 `matrix` copies the project into a throwaway path inside the container and runs
@@ -48,7 +48,7 @@ make matrix         # PHPUnit across PHP 8.1-8.5 x {lowest, highest} dependencie
 
 ## How it works
 
-- `docker/Dockerfile` — `php:${PHP_VERSION}-cli-bookworm` + `gd`/`zip` extensions + Composer.
+- `docker/Dockerfile` — `php:${PHP_VERSION}-cli-bookworm` + `gd`/`zip`/`mbstring` extensions + Composer. PHP 8.6 images no longer ship `mbstring`, which PHPUnit needs.
 - `compose.yaml` — bind-mounts the repo at `/app`, runs as your host UID/GID
   (set automatically by the Makefile), and keeps `vendor/` in a container-private
   named volume so it never clobbers (or is clobbered by) the host's `vendor/`.

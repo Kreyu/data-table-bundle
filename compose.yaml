@@ -14,15 +14,15 @@ services:
       # isolated from the host's (which may be resolved on a different PHP version).
       - vendor:/app/vendor
 
-  # Demo app in demo/, on PHP 8.5. Started by `make demo`.
+  # Demo app in demo/, on PHP 8.6. Started by `make demo`.
   demo:
     profiles: [demo]
     build:
       context: .
       dockerfile: docker/Dockerfile
       args:
-        PHP_VERSION: "8.5"
-    image: kreyu-data-table-bundle:php8.5
+        PHP_VERSION: "8.6"
+    image: kreyu-data-table-bundle:php8.6
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /app/demo
     volumes:

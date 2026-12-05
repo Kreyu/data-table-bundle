@@ -21,17 +21,17 @@ Types resolve through a registry. Each table goes builder → config → `DataTa
 
 ## Checks
 
-Default PHP is 8.1, the supported minimum; set `PHP_VERSION=8.5` to test the newest.
+Default PHP is 8.1, the supported minimum; set `PHP_VERSION=8.6` to test the newest.
 
 ```bash
 make install    # build image + composer update (rerun after editing composer.json)
 make test       # PHPUnit
 make quality    # Mago: fmt --check + lint + analyze
 make fmt        # apply Mago formatting
-make matrix     # PHPUnit on PHP 8.1–8.5 × lowest/highest deps
+make matrix     # PHPUnit on PHP 8.1–8.6 × lowest/highest deps
 ```
 
-Mago runs without baselines and must report zero issues. It checks against PHP 8.5 dependencies, so run `make quality` after `make install PHP_VERSION=8.5`.
+Mago runs without baselines and must report zero issues. It checks against PHP 8.6 dependencies, so run `make quality` after `make install PHP_VERSION=8.6`.
 
 You're done when `make test` and `make quality` pass.
 
@@ -41,6 +41,7 @@ You're done when `make test` and `make quality` pass.
 - **Other classes: interface or `final`.** Anything replaceable (factories, generators, adapters) gets an interface and stays open; classes without one (value objects, events) are `final`.
 - **New types and extensions register themselves.** Implement the interface; DI autoconfiguration adds the tag.
 - **Expose features through interfaces.** New config and behavior get methods on the matching interface (e.g. `DataTableConfigInterface::getPaginationFactory()`). That breaks third-party implementers, so list the added methods under "Breaking changes" in `CHANGELOG.md`.
+- **Rows are typed with `TData`.** The user's `@extends AbstractDataTableType<Row>` is the source. Everything that carries rows declares `@template TData = mixed` and passes it on in plain, unprefixed tags, which PhpStorm, PHPStan, Psalm and Mago all read. Every new link gets a `Mago\confirm()` case in `tests/Types/`.
 - **Commit titles follow upstream style.** One imperative sentence, no prefix, no period, issue or PR at the end: `Add column visibility groups #241`, `Fix BooleanColumnType not rendering after 0.30.0`, `Improve documentation about action variants`.
 - **Static methods only for pure functions.** Anything that reads services or state (request stack, config) is an instance method, shared through a base class or trait.
 - **Shared markup goes in `base.html.twig`, column markup in `column/*.html.twig`.** `bootstrap_5` and `tabler` override single blocks only; themes add only themed column templates that wrap `parent()`.

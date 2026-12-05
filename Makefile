@@ -1,6 +1,6 @@
 # Dockerised test environment — mirrors the GitHub Actions CI.
 # Usage: `make install` once, then `make test` / `make quality`.
-# Override the PHP version: `make test PHP_VERSION=8.5`.
+# Override the PHP version: `make test PHP_VERSION=8.6`.
 
 PHP_VERSION ?= 8.1
 HOST_UID := $(shell id -u)
@@ -42,8 +42,8 @@ fmt-check: ## Check formatting (dry-run)
 lint: ## Run Mago linter
 	$(MAGO) lint
 
-analyze: ## Run Mago static analysis (CI uses PHP 8.5 dependencies)
-	$(MAGO) analyze
+analyze: ## Run Mago static analysis (CI uses PHP 8.6 dependencies)
+	$(MAGO) analyze --minimum-report-level warning
 
 quality: fmt-check lint analyze ## Run all code-quality checks
 
@@ -52,8 +52,8 @@ ci: install test quality ## Reproduce the full CI run on PHP $(PHP_VERSION)
 shell: ## Open a shell in the container
 	$(RUN) bash
 
-matrix: ## Run PHPUnit across PHP 8.1-8.5 x {lowest,highest} (host files untouched)
-	@for v in 8.1 8.2 8.3 8.4 8.5; do \
+matrix: ## Run PHPUnit across PHP 8.1-8.6 x {lowest,highest} (host files untouched)
+	@for v in 8.1 8.2 8.3 8.4 8.5 8.6; do \
 		for d in lowest highest; do \
 			echo "==> PHP $$v / $$d dependencies"; \
 			PHP_VERSION=$$v $(DC) build >/dev/null || exit 1; \

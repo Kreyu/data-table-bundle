@@ -23,7 +23,7 @@ class CachePersistenceClearerTest extends TestCase
 
     public function testClearWithNonTagAwareCache()
     {
-        $cache = $this->createMock(CacheInterface::class);
+        $cache = $this->createStub(CacheInterface::class);
 
         $this->expectExceptionObject(new \LogicException(sprintf(
             'Cache must be an instance of "%s".',

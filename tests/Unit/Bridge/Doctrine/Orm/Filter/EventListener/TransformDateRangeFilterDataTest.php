@@ -73,9 +73,9 @@ class TransformDateRangeFilterDataTest extends TestCase
     public function testPreHandle(FilterData $given, FilterData $expected): void
     {
         $event = new PreHandleEvent(
-            $this->createMock(DoctrineOrmProxyQueryInterface::class),
+            $this->createStub(DoctrineOrmProxyQueryInterface::class),
             $given,
-            $this->createMock(FilterInterface::class),
+            $this->createStub(FilterInterface::class),
         );
 
         $this->listener->preHandle($event);

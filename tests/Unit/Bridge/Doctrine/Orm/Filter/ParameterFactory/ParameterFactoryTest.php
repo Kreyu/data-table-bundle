@@ -12,18 +12,18 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class ParameterFactoryTest extends TestCase
 {
-    private MockObject&FilterInterface $filter;
-    private MockObject&DoctrineOrmProxyQueryInterface $query;
+    private Stub&FilterInterface $filter;
+    private Stub&DoctrineOrmProxyQueryInterface $query;
 
     protected function setUp(): void
     {
-        $this->filter = $this->createMock(FilterInterface::class);
-        $this->query = $this->createMock(DoctrineOrmProxyQueryInterface::class);
+        $this->filter = $this->createStub(FilterInterface::class);
+        $this->query = $this->createStub(DoctrineOrmProxyQueryInterface::class);
     }
 
     public static function expectedParametersProvider(): iterable

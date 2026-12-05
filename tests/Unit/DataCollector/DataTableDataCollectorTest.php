@@ -30,6 +30,7 @@ use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,12 +38,12 @@ use Symfony\Component\VarDumper\Cloner\Data;
 
 class DataTableDataCollectorTest extends TestCase
 {
-    private MockObject&DataTableDataExtractorInterface $dataExtractor;
+    private Stub&DataTableDataExtractorInterface $dataExtractor;
     private DataTableDataCollector $collector;
 
     protected function setUp(): void
     {
-        $this->dataExtractor = $this->createMock(DataTableDataExtractorInterface::class);
+        $this->dataExtractor = $this->createStub(DataTableDataExtractorInterface::class);
         $this->collector = new DataTableDataCollector($this->dataExtractor);
     }
 
@@ -63,14 +64,14 @@ class DataTableDataCollectorTest extends TestCase
 
     public function testCollectDataTable(): void
     {
-        $column = $this->createColumnMock('id');
-        $filter = $this->createFilterMock('name');
-        $action = $this->createActionMock('edit');
-        $rowAction = $this->createActionMock('view');
-        $batchAction = $this->createActionMock('delete');
-        $exporter = $this->createExporterMock('csv');
+        $column = $this->createColumnStub('id');
+        $filter = $this->createFilterStub('name');
+        $action = $this->createActionStub('edit');
+        $rowAction = $this->createActionStub('view');
+        $batchAction = $this->createActionStub('delete');
+        $exporter = $this->createExporterStub('csv');
 
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable->method('getColumns')->willReturn(['id' => $column]);
         $dataTable->method('getFilters')->willReturn(['name' => $filter]);
         $dataTable->method('getActions')->willReturn(['edit' => $action]);
@@ -150,8 +151,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', columns: ['email']);
 
-        $column = $this->createColumnMock('email');
-        $columnDataTable = $this->createDataTableMock('users');
+        $column = $this->createColumnStub('email');
+        $columnDataTable = $this->createDataTableStub('users');
         $column->method('getDataTable')->willReturn($columnDataTable);
 
         $headerView = new ColumnHeaderView(new HeaderRowView(new DataTableView()));
@@ -169,8 +170,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', columns: ['tags']);
 
-        $column = $this->createColumnMock('tags');
-        $columnDataTable = $this->createDataTableMock('users');
+        $column = $this->createColumnStub('tags');
+        $columnDataTable = $this->createDataTableStub('users');
         $column->method('getDataTable')->willReturn($columnDataTable);
 
         $dataTableView = new DataTableView();
@@ -189,8 +190,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', columns: ['name']);
 
-        $column = $this->createColumnMock('name');
-        $columnDataTable = $this->createDataTableMock('users');
+        $column = $this->createColumnStub('name');
+        $columnDataTable = $this->createDataTableStub('users');
         $column->method('getDataTable')->willReturn($columnDataTable);
 
         $dataTableView = new DataTableView();
@@ -211,18 +212,18 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', columns: ['name', 'email']);
 
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable
             ->method('hasColumn')
             ->willReturnCallback(static fn (string $name) => in_array($name, ['name', 'email'], strict: true))
         ;
 
-        $nameColumn = $this->createColumnMock('name');
-        $nameDataTable = $this->createDataTableMock('users');
+        $nameColumn = $this->createColumnStub('name');
+        $nameDataTable = $this->createDataTableStub('users');
         $nameColumn->method('getDataTable')->willReturn($nameDataTable);
 
-        $emailColumn = $this->createColumnMock('email');
-        $emailDataTable = $this->createDataTableMock('users');
+        $emailColumn = $this->createColumnStub('email');
+        $emailDataTable = $this->createDataTableStub('users');
         $emailColumn->method('getDataTable')->willReturn($emailDataTable);
 
         $dataTable
@@ -248,7 +249,7 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users');
 
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable->method('hasColumn')->willReturn(false);
 
         $sortingData = new SortingData([
@@ -280,8 +281,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', filters: ['status']);
 
-        $filter = $this->createFilterMock('status');
-        $filterDataTable = $this->createDataTableMock('users');
+        $filter = $this->createFilterStub('status');
+        $filterDataTable = $this->createDataTableStub('users');
         $filter->method('getDataTable')->willReturn($filterDataTable);
 
         $filterView = new FilterView(new DataTableView());
@@ -299,18 +300,18 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', filters: ['status', 'role']);
 
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable
             ->method('hasFilter')
             ->willReturnCallback(static fn (string $name) => in_array($name, ['status', 'role'], strict: true))
         ;
 
-        $statusFilter = $this->createFilterMock('status');
-        $statusDataTable = $this->createDataTableMock('users');
+        $statusFilter = $this->createFilterStub('status');
+        $statusDataTable = $this->createDataTableStub('users');
         $statusFilter->method('getDataTable')->willReturn($statusDataTable);
 
-        $roleFilter = $this->createFilterMock('role');
-        $roleDataTable = $this->createDataTableMock('users');
+        $roleFilter = $this->createFilterStub('role');
+        $roleDataTable = $this->createDataTableStub('users');
         $roleFilter->method('getDataTable')->willReturn($roleDataTable);
 
         $dataTable
@@ -344,7 +345,7 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users');
 
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable->method('hasFilter')->willReturn(false);
 
         $filtrationData = new FiltrationData([
@@ -379,7 +380,7 @@ class DataTableDataCollectorTest extends TestCase
 
     public function testCollectDataTableMergesWithExistingData(): void
     {
-        $dataTable = $this->createDataTableMock('users');
+        $dataTable = $this->createDataTableStub('users');
         $dataTable->method('getColumns')->willReturn([]);
         $dataTable->method('getFilters')->willReturn([]);
         $dataTable->method('getActions')->willReturn([]);
@@ -411,8 +412,8 @@ class DataTableDataCollectorTest extends TestCase
     {
         $this->initializeCollectorWithDataTable('users', columns: ['name']);
 
-        $column = $this->createColumnMock('name');
-        $columnDataTable = $this->createDataTableMock('users');
+        $column = $this->createColumnStub('name');
+        $columnDataTable = $this->createDataTableStub('users');
         $column->method('getDataTable')->willReturn($columnDataTable);
 
         $headerView = new ColumnHeaderView(new HeaderRowView(new DataTableView()));
@@ -428,11 +429,11 @@ class DataTableDataCollectorTest extends TestCase
 
     private function assertActionViewCollected(ActionContext $context, string $dataKey): void
     {
-        $actionConfig = $this->createMock(ActionConfigInterface::class);
+        $actionConfig = $this->createStub(ActionConfigInterface::class);
         $actionConfig->method('getContext')->willReturn($context);
 
-        $action = $this->createActionMock('test_action');
-        $actionDataTable = $this->createDataTableMock('users');
+        $action = $this->createActionStub('test_action');
+        $actionDataTable = $this->createDataTableStub('users');
         $action->method('getDataTable')->willReturn($actionDataTable);
         $action->method('getConfig')->willReturn($actionConfig);
 
@@ -476,12 +477,12 @@ class DataTableDataCollectorTest extends TestCase
     ): void {
         $columnMocks = [];
         foreach ($columns as $colName) {
-            $columnMocks[$colName] = $this->createColumnMock($colName);
+            $columnMocks[$colName] = $this->createColumnStub($colName);
         }
 
         $filterMocks = [];
         foreach ($filters as $filterName) {
-            $filterMocks[$filterName] = $this->createFilterMock($filterName);
+            $filterMocks[$filterName] = $this->createFilterStub($filterName);
         }
 
         $dataTable = $this->createDataTableMock($name, $paginationEnabled);
@@ -504,43 +505,56 @@ class DataTableDataCollectorTest extends TestCase
 
     private function createDataTableMock(string $name, bool $paginationEnabled = true): MockObject&DataTableInterface
     {
-        $config = $this->createMock(DataTableConfigInterface::class);
-        $config->method('isPaginationEnabled')->willReturn($paginationEnabled);
-
         $dataTable = $this->createMock(DataTableInterface::class);
-        $dataTable->method('getName')->willReturn($name);
-        $dataTable->method('getConfig')->willReturn($config);
+        $this->configureDataTable($dataTable, $name, $paginationEnabled);
 
         return $dataTable;
     }
 
-    private function createColumnMock(string $name): MockObject&ColumnInterface
+    private function createDataTableStub(string $name, bool $paginationEnabled = true): Stub&DataTableInterface
     {
-        $column = $this->createMock(ColumnInterface::class);
+        $dataTable = $this->createStub(DataTableInterface::class);
+        $this->configureDataTable($dataTable, $name, $paginationEnabled);
+
+        return $dataTable;
+    }
+
+    private function configureDataTable(Stub&DataTableInterface $dataTable, string $name, bool $paginationEnabled): void
+    {
+        $config = $this->createStub(DataTableConfigInterface::class);
+        $config->method('isPaginationEnabled')->willReturn($paginationEnabled);
+
+        $dataTable->method('getName')->willReturn($name);
+        $dataTable->method('getConfig')->willReturn($config);
+    }
+
+    private function createColumnStub(string $name): Stub&ColumnInterface
+    {
+        $column = $this->createStub(ColumnInterface::class);
         $column->method('getName')->willReturn($name);
 
         return $column;
     }
 
-    private function createFilterMock(string $name): MockObject&FilterInterface
+    private function createFilterStub(string $name): Stub&FilterInterface
     {
-        $filter = $this->createMock(FilterInterface::class);
+        $filter = $this->createStub(FilterInterface::class);
         $filter->method('getName')->willReturn($name);
 
         return $filter;
     }
 
-    private function createActionMock(string $name): MockObject&ActionInterface
+    private function createActionStub(string $name): Stub&ActionInterface
     {
-        $action = $this->createMock(ActionInterface::class);
+        $action = $this->createStub(ActionInterface::class);
         $action->method('getName')->willReturn($name);
 
         return $action;
     }
 
-    private function createExporterMock(string $name): MockObject&ExporterInterface
+    private function createExporterStub(string $name): Stub&ExporterInterface
     {
-        $exporter = $this->createMock(ExporterInterface::class);
+        $exporter = $this->createStub(ExporterInterface::class);
         $exporter->method('getName')->willReturn($name);
 
         return $exporter;

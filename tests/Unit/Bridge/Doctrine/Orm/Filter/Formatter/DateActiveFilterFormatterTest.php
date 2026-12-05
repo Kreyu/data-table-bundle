@@ -64,8 +64,8 @@ class DateActiveFilterFormatterTest extends TestCase
         $formatter = new DateActiveFilterFormatter();
         $data = new FilterData($value);
 
-        $filter = $this->createMock(FilterInterface::class);
-        $filterConfig = $this->createMock(FilterConfigInterface::class);
+        $filter = $this->createStub(FilterInterface::class);
+        $filterConfig = $this->createStub(FilterConfigInterface::class);
 
         $filterConfig
             ->method('getOption')

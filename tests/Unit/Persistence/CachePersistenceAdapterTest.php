@@ -14,7 +14,7 @@ class CachePersistenceAdapterTest extends TestCase
 {
     public function testGetTagName()
     {
-        $persistenceSubject = $this->createMock(PersistenceSubjectInterface::class);
+        $persistenceSubject = $this->createStub(PersistenceSubjectInterface::class);
         $persistenceSubject->method('getDataTablePersistenceIdentifier')->willReturn('foo');
 
         $this->assertSame(
@@ -36,10 +36,10 @@ class CachePersistenceAdapterTest extends TestCase
             ->with('products_%7B%7D%28%29%2F%5C%40%25_foo_%7B%7D%28%29%2F%5C%40%25_id_%7B%7D%28%29%2F%5C%40%25')
         ;
 
-        $dataTable = $this->createMock(DataTableInterface::class);
+        $dataTable = $this->createStub(DataTableInterface::class);
         $dataTable->method('getName')->willReturn("products_{$reservedCharacters}");
 
-        $persistenceSubject = $this->createMock(PersistenceSubjectInterface::class);
+        $persistenceSubject = $this->createStub(PersistenceSubjectInterface::class);
         $persistenceSubject->method('getDataTablePersistenceIdentifier')->willReturn("id_{$reservedCharacters}");
 
         $adapter = new CachePersistenceAdapter($cache, "foo_{$reservedCharacters}");

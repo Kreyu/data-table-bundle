@@ -26,22 +26,17 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Test\TypeRegistryArguments;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class FilterTest extends TestCase
 {
-    private MockObject&FilterConfigInterface $filterConfig;
-    private MockObject&EventDispatcherInterface $eventDispatcher;
+    private Stub&FilterConfigInterface $filterConfig;
 
     public function setUp(): void
     {
-        $this->eventDispatcher = $this->createMock(EventDispatcherInterface::class);
-        $this->eventDispatcher->method('hasListeners')->willReturn(true);
-
-        $this->filterConfig = $this->createMock(FilterConfigInterface::class);
-        $this->filterConfig->method('getEventDispatcher')->willReturn($this->eventDispatcher);
+        $this->filterConfig = $this->createStub(FilterConfigInterface::class);
     }
 
     public function testFormNameStripsDotsFromFilterName(): void
@@ -60,12 +55,17 @@ class FilterTest extends TestCase
 
     public function testHandleDispatchesEvents(): void
     {
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->method('hasListeners')->willReturn(true);
+
+        $this->filterConfig->method('getEventDispatcher')->willReturn($eventDispatcher);
+
         $filter = $this->createFilter();
 
-        $query = $this->createMock(ProxyQueryInterface::class);
-        $data = $this->createMock(FilterData::class);
+        $query = $this->createStub(ProxyQueryInterface::class);
+        $data = $this->createStub(FilterData::class);
 
-        $this->eventDispatcher
+        $eventDispatcher
             ->expects($matcher = $this->exactly(2))
             ->method('dispatch')
             ->willReturnCallback(function (FilterEvent $event, string $eventName) use (
@@ -144,9 +144,9 @@ class FilterTest extends TestCase
     {
         $filter = $this->createFilter();
 
-        $data = $this->createMock(FilterData::class);
-        $parent = $this->createMock(DataTableView::class);
-        $view = $this->createMock(FilterView::class);
+        $data = $this->createStub(FilterData::class);
+        $parent = $this->createStub(DataTableView::class);
+        $view = $this->createStub(FilterView::class);
         $resolvedFilterType = $this->createMock(ResolvedFilterTypeInterface::class);
 
         $this->filterConfig->method('getType')->willReturn($resolvedFilterType);

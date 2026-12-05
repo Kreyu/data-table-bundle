@@ -42,7 +42,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testCloning()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -120,7 +120,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetQueryBuilder()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -129,7 +129,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetUniqueParameterId()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -140,7 +140,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetHints()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder, ['foo' => 'bar']);
 
@@ -149,7 +149,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetHint()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->setHint('foo', 'bar');
@@ -198,7 +198,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetDefaultBatchSize()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -207,7 +207,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetBatchSizeZero()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -218,7 +218,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetBatchSizeNegative()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -229,7 +229,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetBatchSize()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->setBatchSize(25);
@@ -239,7 +239,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetDefaultPaginatorFactory()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -248,8 +248,8 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetPaginatorFactory()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
-        $aliasResolver = $this->createMock(PaginatorFactoryInterface::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
+        $aliasResolver = $this->createStub(PaginatorFactoryInterface::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->setPaginatorFactory($aliasResolver);
@@ -259,7 +259,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetDefaultAliasResolver()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -268,8 +268,8 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetAliasResolver()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
-        $aliasResolver = $this->createMock(AliasResolverInterface::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
+        $aliasResolver = $this->createStub(AliasResolverInterface::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->setAliasResolver($aliasResolver);
@@ -279,7 +279,7 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testGetDefaultResultSetFactory()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
 
@@ -288,8 +288,8 @@ class DoctrineOrmProxyQueryTest extends TestCase
 
     public function testSetResultSetFactory()
     {
-        $queryBuilder = $this->createMock(QueryBuilder::class);
-        $resultSetFactory = $this->createMock(DoctrineOrmResultSetFactoryInterface::class);
+        $queryBuilder = $this->createStub(QueryBuilder::class);
+        $resultSetFactory = $this->createStub(DoctrineOrmResultSetFactoryInterface::class);
 
         $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
         $proxyQuery->setResultSetFactory($resultSetFactory);

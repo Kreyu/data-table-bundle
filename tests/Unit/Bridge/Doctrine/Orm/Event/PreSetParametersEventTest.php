@@ -16,9 +16,9 @@ class PreSetParametersEventTest extends TestCase
     public function testSetParameters()
     {
         $event = new PreSetParametersEvent(
-            $this->createMock(ProxyQueryInterface::class),
-            $this->createMock(FilterData::class),
-            $this->createMock(FilterInterface::class),
+            $this->createStub(ProxyQueryInterface::class),
+            $this->createStub(FilterData::class),
+            $this->createStub(FilterInterface::class),
             [],
         );
 

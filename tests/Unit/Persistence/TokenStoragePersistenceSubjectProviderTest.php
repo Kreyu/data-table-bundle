@@ -43,10 +43,10 @@ class TokenStoragePersistenceSubjectProviderTest extends TestCase
 
     private function createProvider(?UserInterface $user = null): TokenStoragePersistenceSubjectProvider
     {
-        $tokenStorage = $this->createMock(TokenStorageInterface::class);
+        $tokenStorage = $this->createStub(TokenStorageInterface::class);
 
         if (null !== $user) {
-            $token = $this->createMock(TokenInterface::class);
+            $token = $this->createStub(TokenInterface::class);
             $token->method('getUser')->willReturn($user);
 
             $tokenStorage->method('getToken')->willReturn($token);

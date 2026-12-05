@@ -41,6 +41,7 @@ use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Query\NotSupportedProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Uid\Ulid;
@@ -51,24 +52,15 @@ class DoctrineOrmFilterHandlerTest extends TestCase
 
     private const LEGACY_PROXY_DEPRECATION = 'https://github.com/doctrine/orm/pull/12005';
 
-    private MockObject&FilterInterface $filter;
-    private MockObject&DoctrineOrmProxyQueryInterface $query;
-    private MockObject&FilterData $data;
-    private MockObject&EventDispatcherInterface $eventDispatcher;
+    private Stub&FilterInterface $filter;
+    private Stub&DoctrineOrmProxyQueryInterface $query;
+    private Stub&FilterData $data;
 
     protected function setUp(): void
     {
-        $filter = $this->createFilterMock();
-        $filterConfig = $this->createFilterConfigMock();
-        $eventDispatcher = $this->createEventDispatcherMock();
-
-        $filter->method('getConfig')->willReturn($filterConfig);
-        $filterConfig->method('getEventDispatcher')->willReturn($eventDispatcher);
-
-        $this->filter = $filter;
-        $this->eventDispatcher = $eventDispatcher;
-        $this->query = $this->createDoctrineOrmProxyQueryMock();
-        $this->data = $this->createFilterDataMock();
+        $this->filter = $this->createFilterStub($this->createStub(EventDispatcherInterface::class));
+        $this->query = $this->createStub(DoctrineOrmProxyQueryInterface::class);
+        $this->data = $this->createFilterDataStub();
     }
 
     public function testItThrowsExceptionWithNotSupportedProxyQueryClass(): void
@@ -145,7 +137,12 @@ class DoctrineOrmFilterHandlerTest extends TestCase
 
     public function testItDispatchesEvents(): void
     {
-        $this->eventDispatcher
+        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $eventDispatcher->method('hasListeners')->willReturn(true);
+
+        $this->filter = $this->createFilterStub($eventDispatcher);
+
+        $eventDispatcher
             ->expects($matcher = $this->exactly(2))
             ->method('dispatch')
             ->willReturnCallback(function (DoctrineOrmFilterEvent $event, string $eventName) use ($matcher) {
@@ -324,51 +321,37 @@ class DoctrineOrmFilterHandlerTest extends TestCase
 
     private function createHandler(mixed $expression = null, array $parameters = []): DoctrineOrmFilterHandler
     {
-        $expressionFactory = $this->createMock(ExpressionFactoryInterface::class);
+        $expressionFactory = $this->createStub(ExpressionFactoryInterface::class);
         $expressionFactory->method('create')->willReturn($expression);
 
-        $parameterFactory = $this->createMock(ParameterFactoryInterface::class);
+        $parameterFactory = $this->createStub(ParameterFactoryInterface::class);
         $parameterFactory->method('create')->willReturn($parameters);
 
         return new DoctrineOrmFilterHandler($expressionFactory, $parameterFactory);
     }
 
-    private function createFilterMock(): MockObject&FilterInterface
+    private function createFilterStub(EventDispatcherInterface $eventDispatcher): Stub&FilterInterface
     {
-        return $this->createMock(FilterInterface::class);
-    }
-
-    private function createFilterConfigMock(): FilterConfigInterface&MockObject
-    {
-        $filterConfig = $this->createMock(FilterConfigInterface::class);
+        $filterConfig = $this->createStub(FilterConfigInterface::class);
         $filterConfig->method('getSupportedOperators')->willReturn([Operator::Equals]);
+        $filterConfig->method('getEventDispatcher')->willReturn($eventDispatcher);
 
-        return $filterConfig;
+        $filter = $this->createStub(FilterInterface::class);
+        $filter->method('getConfig')->willReturn($filterConfig);
+
+        return $filter;
     }
 
-    private function createFilterDataMock(): FilterData&MockObject
+    private function createFilterDataStub(): Stub&FilterData
     {
-        $filterData = $this->createMock(FilterData::class);
+        $filterData = $this->createStub(FilterData::class);
         $filterData->method('getOperator')->willReturn(Operator::Equals);
 
         return $filterData;
     }
 
-    private function createDoctrineOrmProxyQueryMock(): MockObject&DoctrineOrmProxyQueryInterface
-    {
-        return $this->createMock(DoctrineOrmProxyQueryInterface::class);
-    }
-
     private function createQueryBuilderMock(): MockObject&QueryBuilder
     {
         return $this->createMock(QueryBuilder::class);
-    }
-
-    private function createEventDispatcherMock(): MockObject&EventDispatcherInterface
-    {
-        $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
-        $eventDispatcher->method('hasListeners')->willReturn(true);
-
-        return $eventDispatcher;
     }
 }

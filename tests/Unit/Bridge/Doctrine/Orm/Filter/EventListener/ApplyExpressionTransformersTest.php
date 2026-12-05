@@ -13,7 +13,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Filter\ExpressionTransformer\CustomExpressionTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class ApplyExpressionTransformersTest extends TestCase
@@ -31,9 +31,9 @@ class ApplyExpressionTransformersTest extends TestCase
         $expression = new Expr\Comparison('foo', '=', 'bar');
 
         $event = new PreApplyExpressionEvent(
-            $this->createMock(DoctrineOrmProxyQueryInterface::class),
-            $this->createMock(FilterData::class),
-            $this->createFilterMock($options),
+            $this->createStub(DoctrineOrmProxyQueryInterface::class),
+            $this->createStub(FilterData::class),
+            $this->createFilterStub($options),
             $expression,
         );
 
@@ -75,7 +75,7 @@ class ApplyExpressionTransformersTest extends TestCase
         ];
     }
 
-    private function createFilterMock(array $options = []): FilterInterface&MockObject
+    private function createFilterStub(array $options = []): FilterInterface&Stub
     {
         $options += [
             'trim' => false,
@@ -84,13 +84,13 @@ class ApplyExpressionTransformersTest extends TestCase
             'expression_transformers' => [],
         ];
 
-        $filterConfig = $this->createMock(FilterConfigInterface::class);
+        $filterConfig = $this->createStub(FilterConfigInterface::class);
         $filterConfig
             ->method('getOption')
             ->willReturnCallback(static fn (string $option) => $options[$option] ?? null)
         ;
 
-        $filter = $this->createMock(FilterInterface::class);
+        $filter = $this->createStub(FilterInterface::class);
         $filter->method('getConfig')->willReturn($filterConfig);
 
         return $filter;

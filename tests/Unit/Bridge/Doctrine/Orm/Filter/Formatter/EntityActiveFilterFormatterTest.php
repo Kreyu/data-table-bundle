@@ -44,8 +44,8 @@ class EntityActiveFilterFormatterTest extends TestCase
         $formatter = new EntityActiveFilterFormatter();
         $data = new FilterData($value, $operator);
 
-        $filter = $this->createMock(FilterInterface::class);
-        $filterConfig = $this->createMock(FilterConfigInterface::class);
+        $filter = $this->createStub(FilterInterface::class);
+        $filterConfig = $this->createStub(FilterConfigInterface::class);
 
         $filterConfig
             ->method('getOption')

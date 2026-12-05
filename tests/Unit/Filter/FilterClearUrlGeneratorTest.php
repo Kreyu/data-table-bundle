@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -167,7 +168,7 @@ class FilterClearUrlGeneratorTest extends TestCase
 
     private function generate(?DataTableView $dataTableView = null, FilterView ...$filterViews): void
     {
-        $dataTableView ??= $this->createMock(DataTableView::class);
+        $dataTableView ??= $this->createStub(DataTableView::class);
 
         $filterClearUrlGenerator = new FilterClearUrlGenerator($this->requestStack, $this->urlGenerator);
         $filterClearUrlGenerator->generate($dataTableView, ...$filterViews);
@@ -175,7 +176,7 @@ class FilterClearUrlGeneratorTest extends TestCase
 
     private function createDataTableViewMock(array $urlQueryParameters = []): DataTableView
     {
-        $dataTableView = $this->createMock(DataTableView::class);
+        $dataTableView = $this->createStub(DataTableView::class);
         $dataTableView->vars['filtration_parameter_name'] = self::FILTRATION_PARAMETER_NAME;
         $dataTableView->vars['page_parameter_name'] = self::PAGE_PARAMETER_NAME;
         $dataTableView->vars['url_query_parameters'] = $urlQueryParameters;
@@ -187,8 +188,8 @@ class FilterClearUrlGeneratorTest extends TestCase
         string $name,
         bool $operatorSelectable,
         ?string $formName = null,
-    ): MockObject&FilterView {
-        $filterView = $this->createMock(FilterView::class);
+    ): Stub&FilterView {
+        $filterView = $this->createStub(FilterView::class);
         $filterView->vars['name'] = $name;
         $filterView->vars['form_name'] = $formName ?? $name;
         $filterView->vars['operator_selectable'] = $operatorSelectable;

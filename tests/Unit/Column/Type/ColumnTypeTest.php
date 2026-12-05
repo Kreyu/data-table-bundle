@@ -1113,7 +1113,7 @@ class ColumnTypeTest extends ColumnTypeTestCase
         $translatable = $this->createMock(TranslatableInterface::class);
 
         if ($expectTranslated) {
-            $this->translator = $this->createTranslator();
+            $this->translator = $this->createStub(TranslatorInterface::class);
 
             $locale = null;
 

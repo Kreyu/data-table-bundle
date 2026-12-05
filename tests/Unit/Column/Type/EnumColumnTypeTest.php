@@ -57,7 +57,7 @@ class EnumColumnTypeTest extends ColumnTypeTestCase
 
     protected function createColumnWithTranslator(array $options = []): ColumnInterface
     {
-        $this->translator = $this->createMock(TranslatorInterface::class);
+        $this->translator = $this->createStub(TranslatorInterface::class);
 
         return parent::createColumn($options);
     }

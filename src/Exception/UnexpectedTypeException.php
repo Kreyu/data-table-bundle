@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Exception;
 
-class UnexpectedTypeException extends \InvalidArgumentException
+class UnexpectedTypeException extends InvalidArgumentException
 {
     public function __construct(mixed $value, string $expectedType)
     {

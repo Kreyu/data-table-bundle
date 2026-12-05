@@ -1,8 +1,5 @@
 {% extends '@KreyuDataTable/theme/base.html.twig' %}
 
-{# Bootstrap 5 Theme #}
-{# @see https://getbootstrap.com/docs/5.0/ #}
-
 {% block table %}
     <div class="table-responsive">
         {% with { table_attr: { class: 'table table-hover align-middle mb-0' }|merge(table_attr|default({})) } %}
@@ -31,8 +28,8 @@
     {% endif %}
 
     {% with {
-        active_attr: { class: 'border-bottom border-primary text-primary' },
-        label_attr: { class: 'text-decoration-none text-reset d-inline-flex align-items-center gap-1' },
+        active_attr: active_attr|default({})|merge({ class: ('border-bottom border-primary text-primary ' ~ active_attr.class|default(''))|trim }),
+        label_attr: label_attr|default({})|merge({ class: ('text-decoration-none text-reset d-inline-flex align-items-center gap-1 ' ~ label_attr.class|default(''))|trim }),
     } %}
         {{ parent() }}
     {% endwith %}
@@ -320,8 +317,6 @@
     {% endwith %}
 {% endblock %}
 
-{# Filtration #}
-
 {% block filters_form %}
     {% with { form_themes: form.vars.data_table_view.vars.themes|merge(['bootstrap_5_layout.html.twig']) } %}
         {{ parent() }}
@@ -355,8 +350,6 @@
         {{ parent() }}
     {% endwith %}
 {% endblock %}
-
-{# Personalization #}
 
 {% block personalization_form %}
     {% form_theme form with form.vars.data_table_view.vars.themes|merge(['bootstrap_5_layout.html.twig'])|merge(form.vars.data_table_view.vars.form_themes|default([])) %}
@@ -770,7 +763,6 @@
     {% with { confirmation: false } %}{{ parent() }}{% endwith %}
 {%- endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType #}
 {% block action_button_control -%}
     {%- set variants = {
         destructive: 'btn-danger',
@@ -802,7 +794,6 @@
     {% endwith %}
 {%- endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType #}
 {% block action_form_control -%}
     {%- set variants = {
         destructive: 'btn-danger',
@@ -853,7 +844,6 @@
     {% endif %}
 {%- endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType #}
 {% block action_modal_control %}
     {%- set variants = {
         destructive: 'btn-danger',
@@ -919,7 +909,6 @@
     {% endif %}
 {% endblock %}
 
-{# @see Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType #}
 {% block action_dropdown_control %}
     {%- set variants = {
         destructive: 'btn-danger',
@@ -961,7 +950,7 @@
             {% with { attr: {} } %}{{- block('action_control') -}}{% endwith %}
         </button>
 
-        {# We must define the confirmation modals outside the ul/li, because the ul is in "position: relative" and that does not work properly with modals. #}
+        {# Confirmation modals stay outside the ul/li: the ul is "position: relative", which breaks modals inside it. #}
         {% for action in actions %}
             {% if action.vars.confirmation and not action.vars.disabled %}
                 {% set item_confirm_button_attr = {

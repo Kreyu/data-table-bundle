@@ -14,6 +14,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/form
+ */
 final class FormActionType extends AbstractActionType
 {
     use ResolvesActionUrlTrait;
@@ -28,21 +31,7 @@ final class FormActionType extends AbstractActionType
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $actionUrl = $this->resolveActionUrl($view, $options, 'action');
-        $columnValueView = $view->parent;
-
-        if ($columnValueView instanceof ColumnValueView) {
-            $options = $this->resolveRowActionClosures(
-                $options,
-                ['method', 'button_attr', 'csrf_token_id'],
-                $columnValueView,
-            );
-        }
-
-        if ($options['csrf_token_id'] instanceof \Closure) {
-            throw new LogicException(
-                'Closure used for option "csrf_token_id", but it\'s only available for row actions.',
-            );
-        }
+        $options = $this->resolveRowActionClosures($options, ['method', 'button_attr', 'csrf_token_id'], $view);
 
         /** @var string $methodOption */
         $methodOption = $options['method'];

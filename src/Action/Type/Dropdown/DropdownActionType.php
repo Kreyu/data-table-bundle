@@ -9,22 +9,20 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvesRowActionClosuresTrait;
-use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-class DropdownActionType extends AbstractActionType
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/dropdown
+ */
+final class DropdownActionType extends AbstractActionType
 {
     use ResolvesRowActionClosuresTrait;
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $itemActions = [];
-        $columnValueView = $view->parent;
-
-        if ($columnValueView instanceof ColumnValueView) {
-            $options = $this->resolveRowActionClosures($options, ['actions'], $columnValueView);
-        }
+        $options = $this->resolveRowActionClosures($options, ['actions'], $view);
 
         /** @var iterable<object> $itemActionBuilders */
         $itemActionBuilders = $options['actions'];

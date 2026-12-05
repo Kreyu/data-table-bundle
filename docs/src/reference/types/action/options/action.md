@@ -24,6 +24,7 @@ Parameters used to translate the action label.
 - **default**: `null`, which uses the data table's translation domain
 
 Translation domain used in translation of action's translatable values.
+Setting the option to `false` disables the translation. `true` isn't allowed and throws an `InvalidOptionsException`.
 
 ### `block_prefix`
 
@@ -36,7 +37,7 @@ the rendering of some of them, without the need to create a new action type.
 
 ### `visible`
 
-- **type**: `bool` or `\Closure`
+- **type**: `bool` or `\Closure` (row actions)
 - **default**: `true`
 
 Determines whether the action should be visible to the user.
@@ -116,7 +117,7 @@ $builder
 
 ### `icon`
 
-- **type**: `null`, `string` or `\Closure`
+- **type**: `null`, `string` or `\Closure` (row actions)
 - **default**: `null`
 
 Defines the icon to render.
@@ -150,7 +151,7 @@ $builder
 
 ### `icon_attr`
 
-- **type**: `array` or `\Closure`
+- **type**: `array` or `\Closure` (row actions)
 - **default**: `[]`
 
 Defines the HTML attributes for the icon to render.
@@ -208,7 +209,7 @@ Without an `icon`, the action shows its label as usual.
 
 ### `variant`
 
-- **type**: `null`, `string` or `\Closure`
+- **type**: `null`, `string` or `\Closure` (row actions)
 - **default**: `null`
 
 Defines the variant of the action. The action will be rendered differently in each variant.
@@ -242,7 +243,7 @@ For more details, see [documentation about action variants](../../../../docs/com
 
 ### `confirmation`
 
-- **type**: `bool`, `array` or `\Closure`
+- **type**: `bool`, `array` or `\Closure` (row actions)
 - **default**: `false`
 
 Determines whether the action is confirmable, which displays a modal where user have to acknowledge the process.

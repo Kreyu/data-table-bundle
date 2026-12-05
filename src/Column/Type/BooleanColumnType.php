@@ -11,16 +11,17 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Represents a column with value displayed as "yes" or "no".
- *
  * @see https://data-table-bundle.swroblewski.pl/reference/types/column/boolean
  */
 final class BooleanColumnType extends AbstractColumnType
 {
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
-        /** @var string|TranslatableInterface $label */
-        $label = $view->value ? $options['label_true'] : $options['label_false'];
+        /** @var string|TranslatableInterface|null $label */
+        $label = match ($view->value) {
+            null => null,
+            default => $view->value ? $options['label_true'] : $options['label_false'],
+        };
 
         $view->vars = array_replace($view->vars, [
             'label_true' => $options['label_true'],

@@ -8,6 +8,9 @@ use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/configuration
+ */
 class Configuration implements ConfigurationInterface
 {
     public const BUILT_IN_THEMES = ['base', 'bootstrap_5', 'tabler', 'daisyui', 'tailwind'];
@@ -249,7 +252,7 @@ class Configuration implements ConfigurationInterface
             ->arrayNode('profiler')
             ->addDefaultsIfNotSet()
             ->children()
-            ->scalarNode('max_depth')
+            ->integerNode('max_depth')
             ->defaultValue(3)
             ->end()
             ->end()

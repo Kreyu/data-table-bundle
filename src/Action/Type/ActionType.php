@@ -13,6 +13,9 @@ use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/action
+ */
 final class ActionType implements ActionTypeInterface
 {
     use ResolvesRowActionClosuresTrait;
@@ -26,27 +29,23 @@ final class ActionType implements ActionTypeInterface
     {
         $dataTable = $view->getDataTable();
 
-        $columnValueView = $view->parent;
+        $callableOptions = [
+            'label',
+            'translation_domain',
+            'translation_parameters',
+            'block_prefix',
+            'attr',
+            'icon',
+            'icon_attr',
+            'icon_only',
+            'confirmation',
+            'visible',
+            'variant',
+            'disabled',
+            'disabled_reason',
+        ];
 
-        if ($columnValueView instanceof ColumnValueView) {
-            $callableOptions = [
-                'label',
-                'translation_domain',
-                'translation_parameters',
-                'block_prefix',
-                'attr',
-                'icon',
-                'icon_attr',
-                'icon_only',
-                'confirmation',
-                'visible',
-                'variant',
-                'disabled',
-                'disabled_reason',
-            ];
-
-            $options = $this->resolveRowActionClosures($options, $callableOptions, $columnValueView);
-        }
+        $options = $this->resolveRowActionClosures($options, $callableOptions, $view);
 
         $identifier = $this->getIdentifier($view, $action);
 
@@ -112,6 +111,7 @@ final class ActionType implements ActionTypeInterface
             ])
             ->setAllowedTypes('label', ['null', 'bool', 'string', \Closure::class, TranslatableInterface::class])
             ->setAllowedTypes('translation_domain', ['null', 'bool', 'string', \Closure::class])
+            ->setAllowedValues('translation_domain', static fn (mixed $value): bool => $value !== true)
             ->setAllowedTypes('translation_parameters', ['array', \Closure::class])
             ->setAllowedTypes('block_prefix', ['null', 'string', \Closure::class])
             ->setAllowedTypes('attr', ['array', \Closure::class])

@@ -41,6 +41,9 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/data-table
+ */
 final class DataTableType implements DataTableTypeInterface
 {
     private const MIDNIGHT = '00:00:00.000000';
@@ -291,6 +294,7 @@ final class DataTableType implements DataTableTypeInterface
                 'null',
                 PersistenceSubjectProviderInterface::class,
             ])
+            ->setAllowedTypes('per_page_choices', 'int[]')
             ->setAllowedTypes('pagination_factory', ['null', PaginationFactoryInterface::class])
             ->setAllowedTypes('page_visible_range', 'int')
             ->setAllowedValues('page_visible_range', static fn (int $value): bool => $value >= 0)

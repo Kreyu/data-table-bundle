@@ -10,6 +10,9 @@ use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/exporter/exporter
+ */
 final class ExporterType implements ExporterTypeInterface
 {
     public function export(
@@ -33,7 +36,13 @@ final class ExporterType implements ExporterTypeInterface
             'pre_calculate_formulas' => false,
         ]);
 
-        $resolver->setAllowedTypes('pre_calculate_formulas', 'bool');
+        $resolver
+            ->setAllowedTypes('use_headers', 'bool')
+            ->setAllowedTypes('label', ['null', 'string'])
+            ->setAllowedTypes('tempnam_dir', 'string')
+            ->setAllowedTypes('tempnam_prefix', 'string')
+            ->setAllowedTypes('pre_calculate_formulas', 'bool')
+        ;
     }
 
     public function getName(): string

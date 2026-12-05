@@ -90,43 +90,23 @@ class DataTable implements DataTableInterface
      */
     private array $exporters = [];
 
-    /**
-     * The sorting data currently applied to the data table.
-     */
     private ?SortingData $sortingData = null;
 
-    /**
-     * The pagination data currently applied to the data table.
-     */
     private ?PaginationData $paginationData = null;
 
-    /**
-     * The filtration data currently applied to the data table.
-     */
     private ?FiltrationData $filtrationData = null;
 
     private ?FormInterface $filtrationForm = null;
 
-    /**
-     * The personalization data currently applied to the data table.
-     */
     private ?PersonalizationData $personalizationData = null;
 
-    /**
-     * The export data currently applied to the data table.
-     */
     private ?ExportData $exportData = null;
 
     private ?string $columnVisibilityGroup = null;
 
-    /**
-     * The pagination used to retrieve the current page results.
-     */
     private ?PaginationInterface $pagination = null;
 
     /**
-     * The copy of a query used to retrieve the data, without any filters applied.
-     *
      * @var ProxyQueryInterface<TData>
      */
     private ProxyQueryInterface $originalQuery;
@@ -144,7 +124,7 @@ class DataTable implements DataTableInterface
      */
     public function __construct(
         private ProxyQueryInterface $query,
-        /* readonly */ private DataTableConfigInterface $config,
+        private DataTableConfigInterface $config,
     ) {
         $this->originalQuery = clone $this->query;
     }
@@ -632,7 +612,9 @@ class DataTable implements DataTableInterface
 
         $dataTable = clone $this;
 
-        $data ??= $this->exportData ?? $this->config->getDefaultExportData() ?? ExportData::fromDataTable($this);
+        $data = clone (
+            $data ?? $this->exportData ?? $this->config->getDefaultExportData() ?? ExportData::fromDataTable($this)
+        );
 
         $data->strategy = $data->strategy->getNonDeprecatedCase();
 
@@ -648,7 +630,8 @@ class DataTable implements DataTableInterface
             $dataTable->personalizationData = PersonalizationData::fromDataTable($dataTable);
         }
 
-        $exporter = $this->getExportExporter($data->exporter);
+        $exporter = clone $this->getExportExporter($data->exporter);
+        $exporter->setDataTable($dataTable);
         $filename = $data->filename ?? $this->getName();
 
         $exportFile = $exporter->export($dataTable->createExportView(), $filename);

@@ -23,6 +23,9 @@ use Twig\Environment;
 use Twig\Error\Error as TwigException;
 use Twig\Error\RuntimeError;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/twig
+ */
 class DataTableRenderer implements DataTableRendererInterface, ResetInterface
 {
     /**
@@ -66,12 +69,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderDataTable(Environment $environment, DataTableView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view, $variables),
+            dataTable: $view,
             blockName: 'data_table',
-        );
+        ));
     }
 
     /**
@@ -81,12 +84,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderDataTableTable(Environment $environment, DataTableView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view, $variables),
+            dataTable: $view,
             blockName: 'table',
-        );
+        ));
     }
 
     /**
@@ -99,12 +102,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
         DataTableView $view,
         array $variables = [],
     ): string {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view, $variables),
+            dataTable: $view,
             blockName: 'action_bar',
-        );
+        ));
     }
 
     /**
@@ -114,12 +117,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderHeaderRow(Environment $environment, HeaderRowView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view->parent, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view->parent, $variables),
+            dataTable: $view->parent,
             blockName: 'header_row',
-        );
+        ));
     }
 
     /**
@@ -129,12 +132,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderValueRow(Environment $environment, ValueRowView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view->parent, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view->parent, $variables),
+            dataTable: $view->parent,
             blockName: 'value_row',
-        );
+        ));
     }
 
     /**
@@ -144,12 +147,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderColumnLabel(Environment $environment, ColumnHeaderView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view->getDataTable(), $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view->getDataTable(), $variables),
+            dataTable: $view->getDataTable(),
             blockName: 'column_header_label',
-        );
+        ));
     }
 
     /**
@@ -179,12 +182,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderAction(Environment $environment, ActionView $view, array $variables = []): string
     {
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view->getDataTable(), $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: $this->getDecoratedViewContext($environment, $view, $variables, 'action', 'control'),
-            dataTable: $this->getDecoratedDataTable($view->getDataTable(), $variables),
+            dataTable: $view->getDataTable(),
             blockName: 'kreyu_data_table_action',
-        );
+        ));
     }
 
     /**
@@ -204,12 +207,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
             $view = $paginationView ?? throw new RuntimeError('The data table has no pagination to render.');
         }
 
-        return $this->renderThemeBlock(
+        return $this->renderWithThemes($view->parent, $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: array_merge($view->vars, $variables),
-            dataTable: $this->getDecoratedDataTable($view->parent, $variables),
+            dataTable: $view->parent,
             blockName: 'pagination',
-        );
+        ));
     }
 
     /**
@@ -226,12 +229,7 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
             $form = $form->createView();
         }
 
-        return $this->renderThemeBlock(
-            environment: $environment,
-            context: ['form' => $form],
-            dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'filters_form',
-        );
+        return $this->renderFormBlock($environment, $form, $variables, 'filters_form');
     }
 
     /**
@@ -248,12 +246,7 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
             $form = $form->createView();
         }
 
-        return $this->renderThemeBlock(
-            environment: $environment,
-            context: ['form' => $form],
-            dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'personalization_form',
-        );
+        return $this->renderFormBlock($environment, $form, $variables, 'personalization_form');
     }
 
     /**
@@ -270,12 +263,7 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
             $form = $form->createView();
         }
 
-        return $this->renderThemeBlock(
-            environment: $environment,
-            context: ['form' => $form],
-            dataTable: $this->getDecoratedFormDataTable($form, $variables),
-            blockName: 'export_form',
-        );
+        return $this->renderFormBlock($environment, $form, $variables, 'export_form');
     }
 
     /**
@@ -361,13 +349,40 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
         array $variables,
         string $blockName,
     ): string {
-        $this->getDecoratedDataTable($view->getDataTable(), $variables);
+        return $this->renderWithThemes($view->getDataTable(), $variables, function () use (
+            $environment,
+            $view,
+            $variables,
+            $blockName,
+        ): string {
+            $template = $this->columnTemplateResolver->resolve($environment, $view);
 
-        $template = $this->columnTemplateResolver->resolve($environment, $view);
+            $context = array_merge($view->vars, $variables, ['column_template' => $template]);
 
-        $context = array_merge($view->vars, $variables, ['column_template' => $template]);
+            return $environment->load($template)->renderBlock($blockName, $context);
+        });
+    }
 
-        return $environment->load($template)->renderBlock($blockName, $context);
+    /**
+     * @param array<string, mixed> $variables
+     *
+     * @throws TwigException|\Throwable
+     */
+    private function renderFormBlock(
+        Environment $environment,
+        FormView $form,
+        array $variables,
+        string $blockName,
+    ): string {
+        /** @var DataTableView $dataTable */
+        $dataTable = $form->vars['data_table_view'];
+
+        return $this->renderWithThemes($dataTable, $variables, fn (): string => $this->renderThemeBlock(
+            environment: $environment,
+            context: array_merge($variables, ['form' => $form]),
+            dataTable: $dataTable,
+            blockName: $blockName,
+        ));
     }
 
     /**
@@ -461,13 +476,16 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
 
     /**
      * @param array<string, mixed> $variables
+     * @param \Closure(): string $render
+     *
+     * @throws TwigException|\Throwable
      */
-    private function getDecoratedDataTable(DataTableView $view, array $variables = []): DataTableView
+    private function renderWithThemes(DataTableView $view, array $variables, \Closure $render): string
     {
         $hasNoThemes = in_array($variables['themes'] ?? null, [null, false, '', '0', 0, []], strict: true);
 
         if ($hasNoThemes) {
-            return $view;
+            return $render();
         }
 
         $hasThemeList = is_array($variables['themes']);
@@ -479,19 +497,14 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
         /** @var array<string> $themes */
         $themes = $variables['themes'];
 
+        /** @var list<string> $tableThemes */
+        $tableThemes = $view->vars['themes'];
         $view->vars['themes'] = BaseTheme::prependTo($themes);
 
-        return $view;
-    }
-
-    /**
-     * @param array<string, mixed> $variables
-     */
-    private function getDecoratedFormDataTable(FormView $form, array $variables): DataTableView
-    {
-        /** @var DataTableView $dataTableView */
-        $dataTableView = $form->vars['data_table_view'];
-
-        return $this->getDecoratedDataTable($dataTableView, $variables);
+        try {
+            return $render();
+        } finally {
+            $view->vars['themes'] = $tableThemes;
+        }
     }
 }

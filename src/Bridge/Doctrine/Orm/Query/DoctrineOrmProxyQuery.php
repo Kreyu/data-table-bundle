@@ -34,6 +34,8 @@ use Symfony\Component\Uid\UuidV7;
  * @implements DoctrineOrmProxyQueryInterface<TData>
  *
  * @mixin QueryBuilder
+ *
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
 class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 {
@@ -240,6 +242,10 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 
         $paginator = $this->getPaginatorFactory()->createCursorPaginator($queryBuilder, $query, $perPage, $this->hints);
         $page = $this->paginateFromCursor($paginator, $query);
+
+        if ($page === null) {
+            return $this->getOffsetResult($queryBuilder, $query);
+        }
 
         return $this->getResultSetFactory()->createFromCursorPage($page, !$this->withoutCount);
     }
@@ -572,14 +578,14 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
     /**
      * @param CursorPaginator<mixed> $paginator
      *
-     * @return CursorPage<mixed>
+     * @return CursorPage<mixed>|null
      */
-    private function paginateFromCursor(CursorPaginator $paginator, Query $query): CursorPage
+    private function paginateFromCursor(CursorPaginator $paginator, Query $query): ?CursorPage
     {
         try {
             return $paginator->paginate($query, $this->cursor);
         } catch (InvalidCursor) {
-            return $paginator->paginate($query);
+            return null;
         }
     }
 }

@@ -121,10 +121,10 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
      * @param array<string, mixed> $options
      */
     public function __construct(
-        /* readonly */ private string $name,
+        private string $name,
         private ResolvedDataTableTypeInterface $type,
         private EventDispatcherInterface $dispatcher,
-        /* readonly */ private array $options = [],
+        private array $options = [],
     ) {}
 
     public function addEventListener(string $eventName, callable $listener, int $priority = 0): static
@@ -437,12 +437,8 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this;
     }
 
-    public function getPersonalizationFormFactory(): FormFactoryInterface
+    public function getPersonalizationFormFactory(): ?FormFactoryInterface
     {
-        if ($this->personalizationFormFactory === null) {
-            throw new BadMethodCallException('The personalization form factory must be set before retrieving it.');
-        }
-
         return $this->personalizationFormFactory;
     }
 

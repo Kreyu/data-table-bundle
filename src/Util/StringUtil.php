@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Util;
 
-class StringUtil
+final class StringUtil
 {
     /**
-     * Converts a fully-qualified class name to a short name, removing the given suffix.
+     * Strips the first matching suffix and snake-cases the rest: "App\Type\ProductDataTableType" → "product".
      *
-     * For example, if :
-     *  - $fqcn equals "App\\DataTable\\Type\\ProductDataTableType" or "App\\DataTable\\Type\\ProductType"
-     *  - $suffixes equals ['DataTableType', 'Type']
-     *
-     * then the returned string will equal "product".
-     *
-     * @param string        $fqcn     The fully-qualified class name
-     * @param array<string> $suffixes The suffixes removed from the fully-qualified class name
+     * @param array<string> $suffixes
      */
     public static function fqcnToShortName(string $fqcn, array $suffixes): ?string
     {
@@ -41,10 +34,6 @@ class StringUtil
         return strtolower($snakeCasedName);
     }
 
-    /**
-     * Converts a camel-cased string to sentence case.
-     * For example: "firstName" becomes "First name".
-     */
     public static function camelToSentence(string $string): string
     {
         $spacedString = preg_replace_callback(

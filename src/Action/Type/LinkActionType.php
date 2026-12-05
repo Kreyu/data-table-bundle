@@ -6,10 +6,12 @@ namespace Kreyu\Bundle\DataTableBundle\Action\Type;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
-use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/reference/types/action/link
+ */
 final class LinkActionType extends AbstractActionType
 {
     use ResolvesActionUrlTrait;
@@ -22,11 +24,7 @@ final class LinkActionType extends AbstractActionType
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $href = $this->resolveActionUrl($view, $options, 'href');
-        $columnValueView = $view->parent;
-
-        if ($columnValueView instanceof ColumnValueView) {
-            $options = $this->resolveRowActionClosures($options, ['target'], $columnValueView);
-        }
+        $options = $this->resolveRowActionClosures($options, ['target'], $view);
 
         $view->vars = array_replace($view->vars, [
             'href' => $href ?? '#',

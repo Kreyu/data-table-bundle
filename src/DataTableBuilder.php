@@ -41,108 +41,69 @@ use Symfony\Component\PropertyAccess\PropertyPathInterface;
 class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilderInterface
 {
     /**
-     * The column builders defined for the data table.
-     *
      * @var array<string, ColumnBuilderInterface|null>
      */
     private array $columns = [];
 
     /**
-     * The data of columns that haven't been converted to column builders yet.
-     *
      * @var array<string, array{0: class-string<ColumnTypeInterface>, 1: array}>
      */
     private array $unresolvedColumns = [];
 
     /**
-     * The column builders defined for the data table.
-     *
      * @var array<string, FilterBuilderInterface|null>
      */
     private array $filters = [];
 
     /**
-     * The data of filters that haven't been converted to filter builders yet.
-     *
      * @var array<string, array{0: class-string<FilterTypeInterface>, 1: array}>
      */
     private array $unresolvedFilters = [];
 
-    /**
-     * The search handler used to filter the data table using a single search query.
-     */
     private ?\Closure $searchHandler = null;
 
-    /**
-     * Determines whether the builder should automatically add {@see SearchFilterType}
-     * when a search handler is defined in {@see DataTableBuilder::$searchHandler}.
-     */
     private bool $autoAddingSearchFilter = true;
 
     /**
-     * The action builders defined for the data table.
-     *
      * @var array<string, ActionBuilderInterface|null>
      */
     private array $actions = [];
 
     /**
-     * The data of actions that haven't been converted to action builders yet.
-     *
      * @var array<string, array{0: class-string<ActionTypeInterface>, 1: array}>
      */
     private array $unresolvedActions = [];
 
     /**
-     * The batch action builders defined for the data table.
-     *
      * @var array<string, ActionBuilderInterface|null>
      */
     private array $batchActions = [];
 
     /**
-     * The data of batch actions that haven't been converted to action builders yet.
-     *
      * @var array<string, array{0: class-string<ActionTypeInterface>, 1: array}>
      */
     private array $unresolvedBatchActions = [];
 
-    /**
-     * Determines whether the builder should automatically add {@see CheckboxColumnType}
-     * when at least one batch action is defined in {@see DataTableBuilder::$batchActions}.
-     */
     private bool $autoAddingBatchCheckboxColumn = true;
 
     /**
-     * The row action builders defined for the data table.
-     *
      * @var array<string, ActionBuilderInterface|null>
      */
     private array $rowActions = [];
 
     /**
-     * The data of row actions that haven't been converted to action builders yet.
-     *
      * @var array<string, array{0: class-string<ActionTypeInterface>, 1: array}>
      */
     private array $unresolvedRowActions = [];
 
-    /**
-     * Determines whether the builder should automatically add {@see ActionsColumnType}
-     * when at least one row action is defined in {@see DataTableBuilder::$rowActions}.
-     */
     private bool $autoAddingActionsColumn = true;
 
     /**
-     * The exporter builders defined for the data table.
-     *
      * @var array<string, ExporterBuilderInterface|null>
      */
     private array $exporters = [];
 
     /**
-     * The data of exporters that haven't been converted to exporter builders yet.
-     *
      * @var array<string, array{0: class-string<ExporterTypeInterface>, 1: array}>
      */
     private array $unresolvedExporters = [];
@@ -364,7 +325,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if ($action instanceof ActionBuilderInterface) {
-            $this->actions[$action->getName()] = $action;
+            $this->actions[$action->getName()] = $action->setContext(ActionContext::Global);
 
             unset($this->unresolvedActions[$action->getName()]);
 
@@ -437,7 +398,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if ($action instanceof ActionBuilderInterface) {
-            $this->batchActions[$action->getName()] = $action;
+            $this->batchActions[$action->getName()] = $action->setContext(ActionContext::Batch);
 
             unset($this->unresolvedBatchActions[$action->getName()]);
 
@@ -519,7 +480,7 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         $this->ensureNotLocked();
 
         if ($action instanceof ActionBuilderInterface) {
-            $this->rowActions[$action->getName()] = $action;
+            $this->rowActions[$action->getName()] = $action->setContext(ActionContext::Row);
 
             unset($this->unresolvedRowActions[$action->getName()]);
 

@@ -23,6 +23,7 @@ Sets the value that will be displayed if value is truthy.
 Sets the value that will be displayed if row value is falsy.
 
 Exports write the same labels, translated with `value_translation_domain`.
+A `null` value means the value is unknown, so the cell stays empty, both in the table and in exports.
 
 ## Inherited options
 

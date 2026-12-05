@@ -7,6 +7,9 @@ namespace Kreyu\Bundle\DataTableBundle\Pagination;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
+ */
 class PaginationData
 {
     private ?string $cursor = null;
@@ -24,12 +27,12 @@ class PaginationData
     ) {}
 
     /**
-     * @param array{page: int, perPage: int} $data
+     * @param array{page?: int, perPage?: int|null} $data
      */
     public static function fromArray(array $data): self
     {
         ($resolver = new OptionsResolver())
-            ->setDefault('page', null)
+            ->setDefault('page', PaginationInterface::DEFAULT_PAGE)
             ->setDefault('perPage', null)
             ->addNormalizer('page', static fn (Options $options, mixed $value) => $value !== null ? (int) $value : null)
             ->addNormalizer('perPage', static fn (Options $options, mixed $value) => $value !== null

@@ -19,9 +19,9 @@ final class ChoiceLabelUtil
 {
     /**
      * Returns the labels that the choice field shows for the given data, or null for any other field.
-     * Values that aren't among the choices anymore stay as they are, except objects, which have no label.
+     * Values that aren't among the choices anymore stay as they are, except objects without a string form.
      *
-     * @return list<scalar|TranslatableInterface>|null
+     * @return list<scalar|\Stringable|TranslatableInterface>|null
      */
     public static function getLabels(FormInterface $field, FormView $fieldView, mixed $data): ?array
     {
@@ -60,7 +60,18 @@ final class ChoiceLabelUtil
         $labels += self::collectLabels($preferredChoices, $translationDomain);
         $selectedLabels = array_values(array_intersect_key($labels, array_flip($selectedValues)));
 
-        return $selectedLabels === [] ? array_values(array_filter($selectedChoices, is_scalar(...))) : $selectedLabels;
+        if ($selectedLabels !== []) {
+            return $selectedLabels;
+        }
+
+        /** @var mixed $choice */
+        foreach ($selectedChoices as $choice) {
+            if (is_scalar($choice) || $choice instanceof \Stringable) {
+                $selectedLabels[] = $choice;
+            }
+        }
+
+        return $selectedLabels;
     }
 
     /**

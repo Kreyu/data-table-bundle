@@ -18,8 +18,7 @@ The `form_options` defaults apply only while `form_type` stays `ChoiceType`. Key
 <FilterTypeOptions :defaults="{
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\ChoiceType',
     formOptions: `['choices' => ['Yes' => true, 'No' => false], 'choice_translation_domain' => 'KreyuDataTable']`,
-    supportedOperators: '[Operator::Equals, Operator::NotEquals]',
-    activeFilterFormatter: 'a closure that shows the translated Yes or No'
+    supportedOperators: '[Operator::Equals, Operator::NotEquals]'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

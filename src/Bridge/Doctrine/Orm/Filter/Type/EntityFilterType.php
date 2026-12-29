@@ -32,7 +32,9 @@ final class EntityFilterType extends AbstractDoctrineOrmFilterType
                     Operator::NotIn,
                 ],
                 'choice_label' => null,
-                'active_filter_formatter' => new EntityActiveFilterFormatter(),
+                'active_filter_formatter' => static function (Options $options): ?EntityActiveFilterFormatter {
+                    return $options['choice_label'] === null ? null : new EntityActiveFilterFormatter();
+                },
             ])
             ->setAllowedTypes('choice_label', ['null', 'string', 'callable'])
         ;

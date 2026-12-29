@@ -12,7 +12,7 @@ The Doctrine ORM [`EntityFilterType`](https://github.com/Kreyu/data-table-bundle
 ### `choice_label`
 
 - **type**: `null`, `string` or `callable`
-- **default**: `null`, which uses the form's `choice_label`
+- **default**: `null`, which shows the same label as the form
 
 This is the property that should be used for displaying the entities as text in the active filter HTML element.
 Set it only if the chip should show another text than the form:
@@ -32,9 +32,6 @@ $builder->addFilter('category', EntityFilterType::class, [
 ```
 
 If several entities are selected, the chip joins their labels: `Laptops, Phones`.
-
-The chip can't use the form's `choice_label` if it's a callback that requires the choice key or value too.
-Without a usable label, the entity is cast to a string, so it must have a `__toString()` method.
 
 Pass a callback for more control. It gets the selected entity:
 
@@ -84,7 +81,7 @@ Entities with a composite identifier get no default.
     formType: 'Symfony\\Bridge\\Doctrine\\Form\\Type\\EntityType',
     formOptions: `['choice_value' => entity identifier field, e.g. 'id']`,
     supportedOperators: '[Operator::Equals, Operator::NotEquals, Operator::In, Operator::NotIn]',
-    activeFilterFormatter: 'new EntityActiveFilterFormatter()'
+    activeFilterFormatter: 'null, or new EntityActiveFilterFormatter() if choice_label is set'
 }" />
 
 <DoctrineOrmFilterTypeOptions/>

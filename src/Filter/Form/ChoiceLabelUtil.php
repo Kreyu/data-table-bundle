@@ -18,17 +18,23 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 final class ChoiceLabelUtil
 {
     /**
-     * Returns the labels that the choice field shows for the given data, or no labels for any other field.
+     * Returns the labels that the choice field shows for the given data, or null for any other field.
+     * Values that aren't among the choices anymore stay as they are, except objects, which have no label.
      *
-     * @return list<string|TranslatableInterface>
+     * @return list<scalar|TranslatableInterface>|null
      */
-    public static function getLabels(FormInterface $field, FormView $fieldView, mixed $data): array
+    public static function getLabels(FormInterface $field, FormView $fieldView, mixed $data): ?array
     {
         /** @var mixed $choiceList */
         $choiceList = $field->getConfig()->getAttribute('choice_list');
 
         if (!$choiceList instanceof ChoiceListInterface) {
-            return [];
+            return null;
+        }
+
+        foreach ($field->getConfig()->getModelTransformers() as $modelTransformer) {
+            /** @var mixed $data */
+            $data = $modelTransformer->transform($data);
         }
 
         $isMultiple = $field->getConfig()->getOption('multiple') === true;
@@ -50,14 +56,11 @@ final class ChoiceLabelUtil
         /** @var iterable<ChoiceGroupView|ChoiceView> $preferredChoices */
         $preferredChoices = $fieldView->vars['preferred_choices'];
 
-        $labels =
-            self::collectLabels($choices, $translationDomain)
-            + self::collectLabels(
-                $preferredChoices,
-                $translationDomain,
-            );
+        $labels = self::collectLabels($choices, $translationDomain);
+        $labels += self::collectLabels($preferredChoices, $translationDomain);
+        $selectedLabels = array_values(array_intersect_key($labels, array_flip($selectedValues)));
 
-        return array_values(array_intersect_key($labels, array_flip($selectedValues)));
+        return $selectedLabels === [] ? array_values(array_filter($selectedChoices, is_scalar(...))) : $selectedLabels;
     }
 
     /**
@@ -90,8 +93,12 @@ final class ChoiceLabelUtil
             return $choice->value;
         }
 
-        if ($choice->label instanceof TranslatableInterface || $translationDomain === false) {
+        if ($choice->label instanceof TranslatableInterface) {
             return $choice->label;
+        }
+
+        if ($translationDomain === false) {
+            return self::trimIndentation($choice->label);
         }
 
         return new TranslatableMessage(
@@ -99,5 +106,13 @@ final class ChoiceLabelUtil
             $choice->labelTranslationParameters,
             is_string($translationDomain) ? $translationDomain : null,
         );
+    }
+
+    /**
+     * @invariant Choice trees indent their labels with non-breaking spaces, which trim() would cut mid-character.
+     */
+    private static function trimIndentation(string $label): string
+    {
+        return preg_replace('/^\s+|\s+$/u', replacement: '', subject: $label) ?? $label;
     }
 }

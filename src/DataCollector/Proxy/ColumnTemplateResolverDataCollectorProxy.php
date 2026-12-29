@@ -117,8 +117,9 @@ class ColumnTemplateResolverDataCollectorProxy implements ColumnTemplateResolver
         foreach (array_slice($extendsChain, offset: 1, preserve_keys: true) as $index => $chainTemplate) {
             $childTemplate = $extendsChain[$index - 1];
             $isBundleChild = $this->findBuiltInTemplate($childTemplate) !== null;
+            $isOriginalRequested = str_starts_with($chainTemplate, '@!');
 
-            if ($isBundleChild) {
+            if ($isBundleChild || $isOriginalRequested) {
                 return;
             }
 

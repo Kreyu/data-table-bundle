@@ -672,6 +672,8 @@ export default class extends Controller {
 
     #showMessage(name) {
         if (!this.hasMessageTarget) {
+            console.warn(`The batch action was stopped ("${name}"). To show the reason to users, render the "batch_action_bar_selection" block in your data table theme.`);
+
             return;
         }
 

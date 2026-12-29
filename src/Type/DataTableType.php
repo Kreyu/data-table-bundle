@@ -1020,7 +1020,7 @@ final class DataTableType implements DataTableTypeInterface
                 $filterView->data?->getValue(),
             );
 
-            if ($labels !== []) {
+            if ($labels !== null) {
                 $filterView->value = $labels;
                 $filterView->vars['value'] = $labels;
             }

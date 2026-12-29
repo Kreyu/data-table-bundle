@@ -362,7 +362,7 @@ Every deprecation is gone, 1.0 has none:
   Custom action types read `$view->vars['confirmation']` instead of `$options['confirmation']`, which is now `null` when the app sets nothing. Types that allow only `false` must also set it as the default
 
 - **Attributes of confirmable actions move to the confirm button**, such as `data-turbo-method`, `data-action` and `download`, so they apply once the user confirms. `class`, `id`, `style`, `title`, `data-testid` and `aria-*` stay on the button that opens the dialog
-- **Ticked rows stay selected across pages, sorting and filters.** To keep ticks per page, set `batch_remember_selection` to `false`. Themes that override `batch_action_bar_title` must render the `batch_action_bar_selection` block, or ticks stay per page
+- **Ticked rows stay selected across pages, sorting and filters.** To keep ticks per page, set `batch_remember_selection` to `false`. Themes that override `batch_action_bar_title` must render the `batch_action_bar_selection` block, and themes that override `data_table` must keep the `data-kreyu--data-table-bundle--batch-selection-key-value` attribute on the root element, or ticks stay per page
 - **Ticks are cleared once a batch action is sent**, also with `batch_remember_selection: false`
 - **Ids of dropdown items contain the dropdown's name**, and form ids follow the action's `identifier`. Same-named actions in two dropdowns, or a global and a batch action with the same name, no longer share an id:
   ```diff
@@ -417,7 +417,7 @@ Apps with their own data table theme or block overrides. Default themes need not
    ```
 3. Rename or replace each one listed under "Renamed and removed blocks" below. *Data tables ignore the old blocks without an error, so their markup disappears.* Blocks that call `parent()` keep working after the rename. `kreyu_data_table_action` and form theme blocks such as `kreyu_data_table_filter_data_row` keep their names
 4. Optionally replace `block('…', theme)` with `block('…')`, so the call picks up the block from every theme the table lists
-5. Clear Twig cache: `bin/console cache:clear` *(shouldn't be required in dev)*
+5. Clear the cache of every environment you use, also in dev and test: `bin/console cache:clear` and `bin/console cache:clear --env=test`. Composer keeps the files' original dates, so Twig can take the old compiled templates for current ones. If tables still render the old markup, clear the cache once more
 6. Check blocks you override against "Changed variables and markup" below. For CSS that targets theme markup, see the markup changes under [Breaking changes](#breaking-changes).
 
 Renamed blocks keep their markup - `templates/data_table/theme/acme.html.twig`:

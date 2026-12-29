@@ -12,9 +12,10 @@ The Doctrine ORM [`EntityFilterType`](https://github.com/Kreyu/data-table-bundle
 ### `choice_label`
 
 - **type**: `null`, `string` or `callable`
-- **default**: `null`
+- **default**: `null`, which uses the form's `choice_label`
 
 This is the property that should be used for displaying the entities as text in the active filter HTML element.
+Set it only if the chip should show another text than the form:
 
 ```php
 use App\Entity\Category;
@@ -24,15 +25,18 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterTyp
 $builder->addFilter('category', EntityFilterType::class, [
     'form_options' => [
         'class' => Category::class,
-        'choice_label' => 'displayName', // choice label for form
+        'choice_label' => 'fullPath', // label in the form, and in the chip by default
     ],
-    'choice_label' => 'displayName', // separate choice label for data table filter
+    'choice_label' => 'displayName', // label in the chip
 ]);
 ```
 
-With the `In` and `Not in` operators, the chip joins each selected entity's label: `Laptops, Phones`.
+If several entities are selected, the chip joins their labels: `Laptops, Phones`.
 
-If left blank, the entity object is cast to a string, so it must have a `__toString()` method. Pass a callback for more control. It gets the selected entity:
+The chip can't use the form's `choice_label` if it's a callback that requires the choice key or value too.
+Without a usable label, the entity is cast to a string, so it must have a `__toString()` method.
+
+Pass a callback for more control. It gets the selected entity:
 
 ```php
 use App\Entity\Category;
@@ -63,7 +67,7 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterTyp
 $builder->addFilter('category', EntityFilterType::class, [
     'form_options' => [
         'class' => Category::class,
-        'choice_label' => 'translations[en].name',
+        'choice_label' => 'displayName',
     ],
     'choice_label' => 'translations[en].name',
 ]);
@@ -72,7 +76,8 @@ $builder->addFilter('category', EntityFilterType::class, [
 
 ## Inherited options
 
-With `form_type` left as `EntityType` and a `class` form option, `choice_value` defaults to the entity's identifier field, e.g. `id`, as persistence saves the identifier to restore the selection.
+With `form_type` left as `EntityType` and a `class` form option, `choice_value` defaults to the entity's identifier field, e.g. `id`.
+This lets the form select an entity restored from [persistence](../../../../docs/features/filtering.md#saving-applied-filters), which Doctrine doesn't manage.
 Entities with a composite identifier get no default.
 
 <FilterTypeOptions :defaults="{

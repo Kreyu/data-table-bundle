@@ -13,11 +13,11 @@ class TrimExpressionTransformer extends AbstractComparisonExpressionTransformer
 {
     protected function transformLeftExpr(mixed $leftExpr): Expr\Func
     {
-        return $this->getExpressionBuilder()->trim($leftExpr);
+        return new Expr\Func('TRIM', [$leftExpr]);
     }
 
     protected function transformRightExpr(mixed $rightExpr): Expr\Func
     {
-        return $this->getExpressionBuilder()->trim($rightExpr);
+        return new Expr\Func('TRIM', [$rightExpr]);
     }
 }

@@ -69,6 +69,7 @@ This is the form type used to render the filter value field.
 - **default**: `{{ resolvedDefaults.formOptions }}`
 
 This is the array that's passed to the form type specified in the `form_type` option.
+The bundle adds `'required' => false`, unless you set `required` yourself.
 
 ### `operator_form_type`
 
@@ -83,6 +84,7 @@ This is the form type used to render the filter operator field.
 - **default**: `[]`
 
 This is the array that's passed to the form type specified in the `operator_form_type` option.
+The bundle adds the supported operators as `choices` and the default operator as `empty_data`, unless you set them yourself.
 
 ### `operator_selectable`
 
@@ -105,6 +107,7 @@ Determines a default operator for the filter.
 
 Sets the operators the user can pick when `operator_selectable` is `true`.
 The default operator is always added to the list.
+See [how operators treat lists and `NULL`](../../../../docs/components/filters.md#how-operators-compare).
 
 ### `active_filter_formatter`
 

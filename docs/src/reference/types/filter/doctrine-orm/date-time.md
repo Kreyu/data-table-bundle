@@ -12,6 +12,7 @@ Minutes and seconds follow the `with_minutes` and `with_seconds` form options, w
 
 - No `ext-intl` → `2025-03-05 14:30` (`Y-m-d H:i`)
 - `input_format` set in `form_options` → that format
+- `view_timezone` set in `form_options` → the time in that timezone, as the user entered it
 
 To change it, pass your own `active_filter_formatter`:
 

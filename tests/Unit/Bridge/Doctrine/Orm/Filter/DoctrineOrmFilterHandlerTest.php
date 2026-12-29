@@ -278,6 +278,56 @@ class DoctrineOrmFilterHandlerTest extends TestCase
         $this->assertSame(['The Hobbit'], $booksByAuthorReferences->getQuery()->getSingleColumnResult());
     }
 
+    public function testEqualsWithSeveralValuesMatchesAnyOfThem(): void
+    {
+        $entityManager = TestEntityManagerFactory::create();
+
+        (new SchemaTool($entityManager))->createSchema([
+            $entityManager->getClassMetadata(Category::class),
+            $entityManager->getClassMetadata(Product::class),
+        ]);
+
+        $stationery = new Category(1, 'Stationery');
+        $games = new Category(2, 'Games');
+        $books = new Category(3, 'Books');
+
+        $entities = [
+            $stationery,
+            $games,
+            $books,
+            new Product(1, 'Notebook', $stationery),
+            new Product(2, 'Chess', $games),
+            new Product(3, 'Dune', $books),
+        ];
+
+        foreach ($entities as $entity) {
+            $entityManager->persist($entity);
+        }
+
+        $entityManager->flush();
+
+        $categories = new ArrayCollection([$stationery, $games]);
+
+        $matchingProducts = $this->filterBy(
+            $entityManager,
+            Product::class,
+            'category',
+            new FilterData($categories, Operator::Equals),
+        );
+        $otherProducts = $this->filterBy(
+            $entityManager,
+            Product::class,
+            'category',
+            new FilterData($categories, Operator::NotEquals),
+        );
+
+        $this->assertEqualsCanonicalizing(
+            ['Notebook', 'Chess'],
+            $matchingProducts->getQuery()->getSingleColumnResult(),
+        );
+        $this->assertSame(['Dune'], $otherProducts->getQuery()->getSingleColumnResult());
+    }
+
     /**
      * @param class-string $entityClass
      */

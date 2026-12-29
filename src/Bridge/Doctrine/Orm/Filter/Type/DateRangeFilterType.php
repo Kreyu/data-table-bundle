@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEven
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreSetParametersEvent;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\EventListener\TransformDateRangeFilterData;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateRangeActiveFilterFormatter;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\FormTimezones;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Form\Type\DateRangeType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
@@ -43,6 +44,12 @@ final class DateRangeFilterType extends AbstractDoctrineOrmFilterType
 
     private function bindRangeStartAsDate(PreSetParametersEvent $event): void
     {
+        $hasTimezones = FormTimezones::fromFilter($event->getFilter()) !== null;
+
+        if ($hasTimezones) {
+            return;
+        }
+
         $parameters = $event->getParameters();
 
         $isStartOnly = $event->getData()->getOperator() === Operator::GreaterThanEquals;

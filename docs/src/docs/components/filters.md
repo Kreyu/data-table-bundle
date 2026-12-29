@@ -120,9 +120,10 @@ class ColorFilterType extends AbstractFilterType
             'form_type' => ChoiceType::class,
             'form_options' => [
                 'choices' => [
-                    '#F44336' => 'Red',
-                    '#4CAF50' => 'Green',
-                    '#2196F3' => 'Blue',
+                    // label => filter value
+                    'Red' => '#F44336',
+                    'Green' => '#4CAF50',
+                    'Blue' => '#2196F3',
                 ],
             ],
         ]);
@@ -231,85 +232,49 @@ If your extension aims to cover every filter type in the system, return the base
 When the filter is active, its value is rendered to the user as a "pill", which removes the filter upon clicking it.
 By default, the filter value requires to be stringable. However, there are some cases, where value cannot be stringable.
 
-Let's assume, that the application contains a `Product` entity, which contains a `Category`, which is **not** stringable:
+Let's assume, that the application contains a `Product` entity with a `status`, which is an enum and therefore **not** stringable:
 
 ```php
-readonly class Product
+enum ProductStatus: string
 {
-    public function __construct(
-        public Category $category,
-    ) {}
-}
-
-readonly class Category
-{
-    public function __construct(
-        public string $name,
-    ) {}
+    case Draft = 'draft';
+    case Published = 'published';
 }
 ```
 
-In the product data table, we want to filter products by their category. 
-Using [EntityFilterType](../../reference/types/filter/doctrine-orm/entity.md) lets users select a category from a list of existing categories.
-Unfortunately, when the filter is applied, PHP throws an `Object of class Category could not be converted to string` error.
+In the product data table, we want to filter products by their status, picked from a list with Symfony's `EnumType`.
+Without a formatter, rendering the applied filter fails, because PHP can't convert the enum to a string.
 
 In that case, you can use the `active_filter_formatter` option, to determine what should be rendered based on the filter data:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\StringFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
+use Kreyu\Bundle\DataTableBundle\Filter\Operator;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
         $builder
-            ->addFilter('category', EntityFilterType::class, [
+            ->addFilter('status', StringFilterType::class, [
+                'form_type' => EnumType::class,
                 'form_options' => [
-                    'class' => Category::class,
-                    'choice_label' => 'name',
+                    'class' => ProductStatus::class,
                 ],
-                'active_filter_formatter' => function (FilterData $data) {
-                    $value = $data->getValue();
-                    
-                    if ($value instanceof Category) {
-                        return $value->name;
-                    }
-                    
-                    return $value;
-                },
+                'default_operator' => Operator::Equals,
+                'active_filter_formatter' => fn (FilterData $data) => $data->getValue()->name,
             ])
         ;
     }
 }
 ```
 
-::: tip This is only a simple example of using the `active_filter_formatter` option.
-[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) has a `choice_label` option that takes the property path of the value to render, or a callable that gets the entity:
-
-```php
-use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
-use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\EntityFilterType;
-
-class ProductDataTableType extends AbstractDataTableType
-{
-    public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
-    {
-        $builder
-            ->addFilter('category', EntityFilterType::class, [
-                'form_options' => [
-                    'class' => Category::class,
-                    'choice_label' => 'name',
-                ],
-                'choice_label' => 'name', // same as the form choice_label option
-            ])
-        ;
-    }
-}
-```
+::: tip Filtering by an entity?
+[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) needs no formatter. It shows the form's `choice_label`, or the filter's own [`choice_label`](../../reference/types/filter/doctrine-orm/entity.md#choice-label) option.
 :::
 
 ## Changing default operator
@@ -384,6 +349,44 @@ class BookDataTableType extends AbstractDataTableType
     }
 }
 ```
+
+## How operators compare
+
+Doctrine ORM filters turn the operator into a DQL expression, so the database's rules apply:
+
+| Case | Result |
+|------|--------|
+| "Equals" with several values | rows that match any of them (`IN`) |
+| "Not equals" with several values | rows that match none of them (`NOT IN`) |
+| "Not equals", "Not in" or "Not contains" on a `NULL` column | the row is left out |
+
+::: tip Including rows without a value
+In SQL, a comparison with `NULL` is never true, so "not equals Red" doesn't return products without a color.
+To return them too, add the condition in a [`PRE_APPLY_EXPRESSION`](../integrations/doctrine-orm/events.md#preapplyexpressionevent) listener:
+
+```php
+use Doctrine\ORM\Query\Expr;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvents;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreApplyExpressionEvent;
+use Kreyu\Bundle\DataTableBundle\Filter\Operator;
+
+$builder
+    ->getFilter('color')
+    ->addEventListener(
+        DoctrineOrmFilterEvents::PRE_APPLY_EXPRESSION,
+        function (PreApplyExpressionEvent $event): void {
+            if ($event->getData()->getOperator() !== Operator::NotEquals) {
+                return;
+            }
+
+            $event->setExpression(
+                (new Expr())->orX($event->getExpression(), 'product.color IS NULL'),
+            );
+        },
+    )
+;
+```
+:::
 
 ## Operator form type and options
 

@@ -6,6 +6,8 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFact
 
 use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\Query\Expr\Comparison;
+use Doctrine\ORM\Query\Parameter;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ListParameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
@@ -41,6 +43,35 @@ class ExpressionFactory implements ExpressionFactoryInterface
             throw new InvalidArgumentException('Operator "between" requires "from" and "to" parameters.');
         }
 
+        $listParameters = array_filter(
+            $parameters,
+            static fn (Parameter $parameter): bool => $parameter instanceof ListParameter,
+        );
+
+        if ($listParameters !== []) {
+            $isNegated = in_array($operator, [Operator::NotEquals, Operator::NotIn], strict: true);
+
+            return new Comparison(
+                $queryPath,
+                $isNegated ? 'NOT IN' : 'IN',
+                new ValueList(array_map(
+                    static fn (Parameter $parameter): string => ':'.$parameter->getName(),
+                    array_values($listParameters),
+                )),
+            );
+        }
+
+        $parameter = $parameters[array_key_first($parameters)];
+        $isList = ListParameter::isList($parameter);
+
+        if ($isList) {
+            $operator = match ($operator) {
+                Operator::Equals => Operator::In,
+                Operator::NotEquals => Operator::NotIn,
+                default => $operator,
+            };
+        }
+
         $exprMethod = match ($operator) {
             Operator::Equals => $expr->eq(...),
             Operator::NotEquals => $expr->neq(...),
@@ -59,8 +90,6 @@ class ExpressionFactory implements ExpressionFactoryInterface
             Operator::In => $expr->in(...),
             Operator::NotIn => $expr->notIn(...),
         };
-
-        $parameter = $parameters[array_key_first($parameters)];
 
         return $exprMethod($queryPath, ':'.$parameter->getName());
     }

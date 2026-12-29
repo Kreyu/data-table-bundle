@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter;
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\FormTimezones;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\RuntimeException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
@@ -26,6 +27,12 @@ class DateActiveFilterFormatter
         $value = $data->getValue();
 
         if ($value instanceof \DateTimeInterface) {
+            $timezone = FormTimezones::fromFilter($filter)?->view;
+
+            if ($timezone !== null) {
+                $value = \DateTimeImmutable::createFromInterface($value)->setTimezone($timezone);
+            }
+
             /** @var string|null $inputFormat */
             $inputFormat = $filter->getConfig()->getOption('form_options')['input_format'] ?? null;
 
@@ -39,8 +46,12 @@ class DateActiveFilterFormatter
         return (string) $value;
     }
 
-    public function format(\DateTimeInterface $date, string $skeleton): string
+    public function format(\DateTimeInterface $date, string $skeleton, ?\DateTimeZone $timezone = null): string
     {
+        if ($timezone !== null) {
+            $date = \DateTimeImmutable::createFromInterface($date)->setTimezone($timezone);
+        }
+
         $isIntlLoaded = extension_loaded('intl');
 
         if (!$isIntlLoaded) {

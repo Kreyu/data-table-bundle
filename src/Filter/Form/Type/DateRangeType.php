@@ -8,29 +8,44 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataMapperInterface;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class DateRangeType extends AbstractType implements DataMapperInterface
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $dateOptions = [
+            'widget' => 'single_text',
+            'label' => false,
+            'error_bubbling' => true,
+            'view_timezone' => $options['view_timezone'],
+            'model_timezone' => $options['model_timezone'],
+            'attr' => [
+                'autocomplete' => 'off',
+            ],
+        ];
+
         $builder
-            ->add('from', DateType::class, [
-                'widget' => 'single_text',
-                'label' => false,
-                'error_bubbling' => true,
-                'attr' => [
-                    'autocomplete' => 'off',
-                ],
-            ])
-            ->add('to', DateType::class, [
-                'widget' => 'single_text',
-                'label' => false,
-                'error_bubbling' => true,
-                'attr' => [
-                    'autocomplete' => 'off',
-                ],
-            ])
+            ->add('from', DateType::class, $dateOptions)
+            ->add('to', DateType::class, $dateOptions)
             ->setDataMapper($this)
+        ;
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver
+            ->define('view_timezone')
+            ->default(null)
+            ->allowedTypes('null', 'string')
+            ->info('Timezone of the picked days. Defaults to the PHP default timezone.')
+        ;
+
+        $resolver
+            ->define('model_timezone')
+            ->default(null)
+            ->allowedTypes('null', 'string')
+            ->info('Timezone of the filtered data. Defaults to the PHP default timezone.')
         ;
     }
 

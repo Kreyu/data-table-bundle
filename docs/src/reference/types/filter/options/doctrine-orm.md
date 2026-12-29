@@ -1,3 +1,7 @@
+::: warning `trim`, `lower` and `upper` skip some expressions
+They change comparisons (`=`, `<>`, `<`, `LIKE`…) and lists (`IN` and `NOT IN`). Any other expression stays as it is, for example `BETWEEN` or one that your event listener sets.
+:::
+
 ### `trim`
 
 - **type**: `bool`

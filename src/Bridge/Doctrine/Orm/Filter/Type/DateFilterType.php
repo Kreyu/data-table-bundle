@@ -9,6 +9,7 @@ use Doctrine\ORM\Query\Parameter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\DoctrineOrmFilterEvents;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Event\PreSetParametersEvent;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateActiveFilterFormatter;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\FormTimezones;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -25,12 +26,17 @@ final class DateFilterType extends AbstractDoctrineOrmFilterType
         $builder->addEventListener(
             DoctrineOrmFilterEvents::PRE_SET_PARAMETERS,
             static function (PreSetParametersEvent $event): void {
-                $event->setParameters(array_map(self::bindAsDate(...), $event->getParameters()));
+                $timezone = FormTimezones::fromFilter($event->getFilter())?->view;
+
+                $event->setParameters(array_map(
+                    static fn (Parameter $parameter): Parameter => self::bindAsDate($parameter, $timezone),
+                    $event->getParameters(),
+                ));
             },
         );
     }
 
-    public static function bindAsDate(Parameter $parameter): Parameter
+    public static function bindAsDate(Parameter $parameter, ?\DateTimeZone $timezone = null): Parameter
     {
         /** @var mixed $value */
         $value = $parameter->getValue();
@@ -39,11 +45,13 @@ final class DateFilterType extends AbstractDoctrineOrmFilterType
             return $parameter;
         }
 
-        return new Parameter(
-            $parameter->getName(),
-            \DateTimeImmutable::createFromInterface($value),
-            Types::DATE_IMMUTABLE,
-        );
+        $date = \DateTimeImmutable::createFromInterface($value);
+
+        if ($timezone !== null) {
+            $date = $date->setTimezone($timezone);
+        }
+
+        return new Parameter($parameter->getName(), $date, Types::DATE_IMMUTABLE);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

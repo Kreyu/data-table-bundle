@@ -29,5 +29,11 @@ class TrimExpressionTransformerTest extends ExpressionTransformerTestCase
         yield [self::createTransformer(true, false), $expr->eq('a', 'b'), $expr->eq($expr->trim('a'), 'b')];
 
         yield [self::createTransformer(false, false), $expr->eq('a', 'b'), $expr->eq('a', 'b')];
+
+        yield 'after another transformer' => [
+            self::createTransformer(),
+            $expr->eq($expr->lower('a'), $expr->lower('b')),
+            'TRIM(LOWER(a)) = TRIM(LOWER(b))',
+        ];
     }
 }

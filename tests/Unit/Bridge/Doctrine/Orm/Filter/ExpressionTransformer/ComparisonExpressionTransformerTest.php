@@ -6,7 +6,6 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Filter\Exp
 
 use Doctrine\ORM\Query\Expr\Comparison;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionTransformer\AbstractComparisonExpressionTransformer;
-use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use PHPUnit\Framework\TestCase;
 
 class ComparisonExpressionTransformerTest extends TestCase
@@ -18,13 +17,9 @@ class ComparisonExpressionTransformerTest extends TestCase
         $this->transformer = new class extends AbstractComparisonExpressionTransformer {};
     }
 
-    public function testItThrowsExceptionWhenExpressionIsNotComparison(): void
+    public function testItReturnsOtherExpressionsUnchanged(): void
     {
-        $expression = 'foo = bar';
-
-        $this->expectExceptionObject(new UnexpectedTypeException($expression, Comparison::class));
-
-        $this->transformer->transform($expression);
+        $this->assertSame('foo BETWEEN 1 AND 2', $this->transformer->transform('foo BETWEEN 1 AND 2'));
     }
 
     public function testItDoesNotModifyExpressionByDefault(): void

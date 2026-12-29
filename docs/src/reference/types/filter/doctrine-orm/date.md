@@ -7,6 +7,11 @@
 
 The Doctrine ORM [`DateFilterType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Bridge/Doctrine/Orm/Filter/Type/DateFilterType.php) represents a filter that operates on a date (without time) values.
 
+::: warning Use it only on `DATE` columns
+The filter compares the column with midnight of the picked day. On a column that also stores a time, "equals March 5" misses `2025-03-05 10:00`, and so does "less than or equals March 5".
+For these columns, use [`DateRangeFilterType`](date-range.md) to match whole days, or [`DateTimeFilterType`](date-time.md) to match an exact time.
+:::
+
 The active filter chip shows the date in the current locale, e.g. `Mar 5, 2025` in `en`.
 
 - No `ext-intl` → `2025-03-05` (`Y-m-d`)

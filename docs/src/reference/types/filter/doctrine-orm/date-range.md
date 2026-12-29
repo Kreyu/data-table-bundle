@@ -40,13 +40,45 @@ $builder
 ;
 ```
 
+## Timezones
+
+By default, the picked days start and end at midnight in PHP's default timezone.
+If your users see dates in another timezone, set `view_timezone` to theirs and `model_timezone` to the one your database uses:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\DateTimeColumnType;
+
+$builder
+    ->addColumn('createdAt', DateTimeColumnType::class, [
+        'timezone' => 'Europe/Prague',
+    ])
+    ->addFilter('createdAt', DateRangeFilterType::class, [
+        'form_options' => [
+            // the picked days are days in Prague
+            'view_timezone' => 'Europe/Prague',
+            // the database stores UTC
+            'model_timezone' => 'UTC',
+        ],
+    ])
+;
+```
+
+Picking January 5 then matches rows from `2025-01-04 23:00:00` to `2025-01-05 22:59:59` UTC, and the chip shows January 5.
+An option you leave out uses PHP's default timezone.
+
+::: warning Use these options only on columns with a time
+A `DATE` column has no timezone, so leave both options out there.
+:::
+
 ## Options
 
 This filter type has no additional options.
 
 ## Inherited options
 
-The filter always uses `Operator::Between`. Setting `default_operator` or `operator_selectable` has no effect.
+The filter always uses `Operator::Between`, or `Operator::GreaterThanEquals` and `Operator::LessThanEquals` for a range with only one date.
+Setting `default_operator` or `operator_selectable` has no effect.
 
 <FilterTypeOptions :defaults="{
     formType: 'Kreyu\\Bundle\\DataTableBundle\\Filter\\Form\\Type\\DateRangeType',

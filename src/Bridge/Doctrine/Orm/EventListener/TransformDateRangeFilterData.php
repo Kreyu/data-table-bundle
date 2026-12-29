@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\EventListener;
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\FormTimezones;
 use Kreyu\Bundle\DataTableBundle\Filter\Event\FilterEvents;
 use Kreyu\Bundle\DataTableBundle\Filter\Event\PreHandleEvent;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
@@ -22,11 +23,23 @@ class TransformDateRangeFilterData implements EventSubscriberInterface
         $valueFrom = $this->createDate($value['from'] ?? null);
         $valueTo = $this->createDate($value['to'] ?? null);
 
+        $timezones = FormTimezones::fromFilter($event->getFilter());
+
+        if ($timezones !== null) {
+            $valueFrom?->setTimezone($timezones->view);
+            $valueTo?->setTimezone($timezones->view);
+        }
+
         $valueFrom?->setTime(0, 0);
 
         $valueTo?->modify('+1 day');
         $valueTo?->setTime(0, 0);
         $valueTo?->modify('-1 microsecond');
+
+        if ($timezones !== null) {
+            $valueFrom?->setTimezone($timezones->model);
+            $valueTo?->setTimezone($timezones->model);
+        }
 
         $this->applyRange($data, $valueFrom, $valueTo);
 

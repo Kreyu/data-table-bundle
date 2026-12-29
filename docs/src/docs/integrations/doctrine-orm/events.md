@@ -73,3 +73,6 @@ class ProductDataTableType extends AbstractDataTableType
     }
 }
 ```
+
+Your listener gets the expression after the expression transformers changed it.
+To get it before them, pass a priority above `0` as the third argument of `addEventListener()`.

@@ -29,7 +29,9 @@ class ParameterFactory implements ParameterFactoryInterface
             replacement: '_',
             subject: $filter->getName(),
         );
-        $name = $filterName.'_'.$query->getUniqueParameterId();
+        $startsWithDigit = ctype_digit($filterName[0] ?? '');
+        $namePrefix = $startsWithDigit ? 'filter_' : '';
+        $name = $namePrefix.$filterName.'_'.$query->getUniqueParameterId();
 
         /** @var mixed $value */
         $value = $data->getValue();
@@ -142,18 +144,20 @@ class ParameterFactory implements ParameterFactoryInterface
     }
 
     /**
-     * @return class-string
+     * @return class-string the root entity of the object's inheritance hierarchy, or the object's own class
      */
     private function getEntityClass(DoctrineOrmProxyQueryInterface $query, object $object): string
     {
-        $configuration = $query->getQueryBuilder()->getEntityManager()->getConfiguration();
-        $hasNativeLazyObjects = $configuration->isNativeLazyObjectsEnabled();
+        $entityManager = $query->getQueryBuilder()->getEntityManager();
+        $hasNativeLazyObjects = $entityManager->getConfiguration()->isNativeLazyObjectsEnabled();
+        $class = $hasNativeLazyObjects ? $object::class : DefaultProxyClassNameResolver::getClass($object);
+        $isTransient = $entityManager->getMetadataFactory()->isTransient($class);
 
-        if ($hasNativeLazyObjects) {
-            return $object::class;
+        if ($isTransient) {
+            return $class;
         }
 
-        return DefaultProxyClassNameResolver::getClass($object);
+        return $entityManager->getClassMetadata($class)->rootEntityName;
     }
 
     private function isBinaryType(DoctrineOrmProxyQueryInterface $query, string $typeName): bool

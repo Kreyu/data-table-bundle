@@ -75,6 +75,11 @@ When using the `trim`, `lower` or `upper` options, their transformers are called
 
 </div>
 
+::: warning Not every expression is transformed
+The trim, lower and upper transformers change comparisons (`=`, `<>`, `<`, `LIKE`…) and lists (`IN` and `NOT IN`).
+They return any other expression unchanged, for example `BETWEEN` or a `Func` that your event listener sets.
+:::
+
 ## Creating a custom expression transformer
 
 To create a custom expression transformer, create a new class that implements `ExpressionTransformerInterface`:
@@ -108,7 +113,7 @@ This version breaks `LIKE` filters, such as `StringFilterType` with "contains". 
 Unwrap it with `getPattern()` and wrap the result in a new `LikePattern`, or extend the `AbstractComparisonExpressionTransformer` class shown below, which does that for you.
 :::
 
-If you're sure that the expression transformer requires the expression to be a comparison (it will be in most cases),
+If your transformer changes the two sides of a comparison (it will in most cases),
 you can extend the `AbstractComparisonExpressionTransformer` class which simplifies the definition:
 
 ```php
@@ -130,7 +135,16 @@ class UnaccentExpressionTransformer extends AbstractComparisonExpressionTransfor
 }
 ```
 
-It also handles `LIKE` comparisons: `transformRightExpr()` gets the pattern without its `ESCAPE` clause.
+It also handles:
+
+- `LIKE` comparisons: `transformRightExpr()` gets the pattern without its `ESCAPE` clause.
+- `IN` and `NOT IN` lists: `transformRightExpr()` is called once for each value, so the example above gives `UNACCENT(product.name) IN (UNACCENT(:name_0_0), UNACCENT(:name_0_1))`.
+  The right side of the comparison is a `ValueList`. If you don't extend this class, transform each value from `getValues()` and wrap the results in a new `ValueList`.
+
+::: warning Lists need a filter option
+The bundle gives each value of a list its own parameter only if the filter uses `trim`, `lower`, `upper` or a transformer that extends `AbstractComparisonExpressionTransformer` in `expression_transformers`.
+Without them, the whole list stays in one parameter and its expression is a `Func`. If you call `transform()` yourself in an event listener, it returns this `Func` unchanged.
+:::
 
 The `AbstractComparisonExpressionTransformer` accepts two boolean arguments:
 

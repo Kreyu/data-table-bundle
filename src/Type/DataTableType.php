@@ -126,6 +126,7 @@ final class DataTableType implements DataTableTypeInterface
         $view->vars = array_replace(
             $view->vars,
             $this->getOptionViewVars($options),
+            ['per_page_choices' => $this->getPerPageChoices($dataTable->getConfig(), $options)],
             $this->getConfigViewVars($dataTable->getConfig()),
             $this->getStateViewVars($view, $dataTable),
         );
@@ -463,9 +464,32 @@ final class DataTableType implements DataTableTypeInterface
             'title' => $options['title'],
             'title_translation_parameters' => $options['title_translation_parameters'],
             'translation_domain' => $options['translation_domain'],
-            'per_page_choices' => $options['per_page_choices'],
             'batch_remember_selection' => $options['batch_remember_selection'],
         ];
+    }
+
+    /**
+     * Returns the choices with the default page size among them, so users can always go back to it.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array<int>
+     */
+    private function getPerPageChoices(DataTableConfigInterface $config, array $options): array
+    {
+        /** @var array<int> $choices */
+        $choices = $options['per_page_choices'];
+        $defaultPerPage = $config->getDefaultPaginationData()?->getPerPage();
+        $isDefaultMissing = $defaultPerPage !== null && !in_array($defaultPerPage, $choices, strict: true);
+
+        if ($choices === [] || !$isDefaultMissing) {
+            return $choices;
+        }
+
+        $choices[] = $defaultPerPage;
+        sort($choices);
+
+        return $choices;
     }
 
     /**

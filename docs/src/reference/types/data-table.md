@@ -224,7 +224,7 @@ See [Default pagination](../../docs/features/pagination.md#default-pagination).
 - **type**: `int[]`
 - **default**: `[10, 25, 50, 100]`, from [`defaults.pagination.per_page_choices`](../configuration.md#data-table-builder-defaults)
 
-Choices of the items-per-page select. `[]` hides the select.
+Choices of the items-per-page select. The default page size is always one of them. `[]` hides the select.
 See [Configuring items per page](../../docs/features/pagination.md#configuring-items-per-page).
 
 ### `pagination_factory`

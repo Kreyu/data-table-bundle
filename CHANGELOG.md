@@ -378,6 +378,7 @@ Every deprecation is gone, 1.0 has none:
   +const ids = JSON.parse(link.dataset.productId);
   ```
 
+- **The default "Actions" header of the actions column is translated in the `KreyuDataTable` domain** and in every bundled language. If your app translates `Actions` in its own domain, move the key to `KreyuDataTable.<locale>.yaml`
 - **`ActionsColumnType` no longer requires passing in `ActionFactoryInterface`**, its action `type_options` now accept arrays only, and actions in its `actions` option are now row actions, so the ids of their confirmations contain `--row-action--` instead of `--global-action--`:
   ```diff
   -new ActionsColumnType($actionFactory),
@@ -658,6 +659,7 @@ Your own Turbo frame or frame target:
 - **[Bugfix]** An unticked checkbox filter no longer counts as active and no longer filters by `false` when another filter is applied. To filter by both states, use a `ChoiceType`
 - **[Bugfix]** Doctrine ORM: rows with equal sort values no longer repeat or go missing between pages, because every page orders them by the entity identifier last
 - **[Bugfix]** Closures of a row action, such as `route_params`, no longer run for rows where `visible` returns `false`, so they can rely on what `visible` checked. The view of a hidden action has no `label`, `attr`, `href` and similar variables
+- **[Bugfix]** The per-page select always offers the default page size, also when `per_page_choices` doesn't list it, and no longer shows a wrong number when the table shows every row
 - **[Bugfix]** Columns without a matching property name the fix in the error message: set `property_path`, or `false` to get the whole row
 - **[Bugfix]** Query changes made through `getQuery()` or in `PRE_INITIALIZE`, `PRE_PAGINATE` and `POST_SORT` listeners are no longer lost when the table is filtered
 - **[Bugfix]** URL values: huge page numbers and limits, malformed personalization data and malformed sort property paths no longer cause a server error; a per-page limit without a page number applies; unknown sort columns no longer remove the default sorting; query parameters no longer replace parameters of the route's path in the table's links; `?_query=1` and `?_fragment[]=x` no longer break the page, and links leave out `_fragment`

@@ -358,6 +358,10 @@
         {{ _self.array_to_form_inputs(data_table_url_query_parameters(data_table, except: [select_name])|merge(form_parameters ?? {})) }}
 
         <select {% with { attr: select_attr } %}{{ block('attributes') }}{% endwith %}>
+            {% if selected_choice not in choices %}
+                <option value="" selected hidden></option>
+            {% endif %}
+
             {% for choice in choices %}
                 <option value="{{ choice }}"{{ choice == selected_choice ? ' selected' }}>{{ choice_labels[choice] ?? choice }}</option>
             {% endfor %}

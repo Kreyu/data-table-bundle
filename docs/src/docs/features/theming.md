@@ -214,9 +214,9 @@ The theme is built for daisyUI 5 and Tailwind CSS 4. Modals, confirmations, filt
          - 'daisyui_5_layout.html.twig'
    ```
 
-   The theme doesn't style form fields (filters, export), so the [form theme](#your-form-themes) does. It applies only inside the tables' forms.
+   The theme styles the inputs, selects and checkboxes of filters and the export form itself. The [form theme](#your-form-themes) adds the rest, such as error messages and expanded choices. It applies only inside the tables' forms.
 
-   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, drop `form_themes`: filter and export inputs stay unstyled until you add your own form theme.
+   > `daisyui_5_layout.html.twig` ships with Symfony 8.1+. On Symfony 6, 7 and 8.0, drop `form_themes`: error messages and expanded choices stay unstyled until you add your own form theme.
 
    > If some tables use another theme, set the [`form_themes`](../../reference/types/data-table.md#form-themes) option on the daisyUI tables instead of the default. Don't add the form theme to `twig.form_themes`: it restyles the forms of your other tables too.
 

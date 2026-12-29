@@ -18,6 +18,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class CollectionColumnType extends AbstractColumnType
 {
+    use ResolvesExportOptionsTrait;
+
     public function __construct(
         private ?TranslatorInterface $translator = null,
     ) {}
@@ -25,6 +27,7 @@ final class CollectionColumnType extends AbstractColumnType
     public function buildColumn(ColumnBuilderInterface $builder, array $options): void
     {
         $builder->setAttribute('prototype_factory', $builder->getColumnFactory());
+        $builder->setAttribute('prototypes', new \ArrayObject());
     }
 
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
@@ -39,19 +42,7 @@ final class CollectionColumnType extends AbstractColumnType
 
     public function buildExportValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
-        /** @var bool|array<array-key, mixed> $exportOptions */
-        $exportOptions = $options['export'];
-
-        if (!is_array($exportOptions)) {
-            $exportOptions = [];
-        }
-
-        $exportOptions += [
-            'entry_type' => $options['entry_type'],
-            'entry_options' => $options['entry_options'],
-            'separator' => $options['separator'],
-            'separator_html' => $options['separator_html'],
-        ];
+        $exportOptions = $this->resolveExportOptions($options);
 
         /** @var string|TranslatableInterface $separator */
         $separator = $exportOptions['separator'] ?? '';
@@ -131,6 +122,48 @@ final class CollectionColumnType extends AbstractColumnType
         array $options,
         bool $export,
     ): array {
+        /** @var \ArrayObject<string, ColumnInterface> $prototypes */
+        $prototypes = $column->getConfig()->getAttribute('prototypes');
+
+        /** @var iterable<array-key, mixed> $collection */
+        $collection = $view->vars['value'] ?? [];
+
+        $children = [];
+
+        /** @var mixed $data */
+        foreach ($collection as $index => $data) {
+            if (!is_int($index)) {
+                throw new UnexpectedTypeException($index, 'int');
+            }
+
+            $valueRowView = clone $view->parent;
+            $valueRowView->origin = $view->parent;
+            $valueRowView->index = $index;
+            $valueRowView->data = $data;
+
+            $prototypeKey = ($export ? 'export-' : 'page-').$index;
+            $prototypes[$prototypeKey] ??= $this->createPrototype($column, $options, $index, $export);
+
+            $prototype = $prototypes[$prototypeKey];
+            $prototype->setDataTable($column->getDataTable());
+
+            $children[] = $export
+                ? $prototype->createExportValueView($valueRowView)
+                : $prototype->createValueView($valueRowView);
+        }
+
+        return $children;
+    }
+
+    /**
+     * @param array<array-key, mixed> $options
+     */
+    private function createPrototype(
+        ColumnInterface $column,
+        array $options,
+        int $index,
+        bool $export,
+    ): ColumnInterface {
         /** @var ColumnFactoryInterface $prototypeFactory */
         $prototypeFactory = $column->getConfig()->getAttribute('prototype_factory');
 
@@ -150,30 +183,6 @@ final class CollectionColumnType extends AbstractColumnType
             $entryOptions['export'] ??= true;
         }
 
-        /** @var iterable<array-key, mixed> $collection */
-        $collection = $view->vars['value'] ?? [];
-
-        $children = [];
-
-        /** @var mixed $data */
-        foreach ($collection as $index => $data) {
-            if (!is_int($index)) {
-                throw new UnexpectedTypeException($index, 'int');
-            }
-
-            $valueRowView = clone $view->parent;
-            $valueRowView->origin = $view->parent;
-            $valueRowView->index = $index;
-            $valueRowView->data = $data;
-
-            $prototype = $prototypeFactory->createNamed((string) $index, $entryType, $entryOptions);
-            $prototype->setDataTable($column->getDataTable());
-
-            $children[] = $export
-                ? $prototype->createExportValueView($valueRowView)
-                : $prototype->createValueView($valueRowView);
-        }
-
-        return $children;
+        return $prototypeFactory->createNamed((string) $index, $entryType, $entryOptions);
     }
 }

@@ -27,25 +27,25 @@ class PaginationData
     ) {}
 
     /**
-     * @param array{page?: int, perPage?: int|null} $data
+     * @param array{page?: int, per_page?: int|null} $data
      */
     public static function fromArray(array $data): self
     {
         ($resolver = new OptionsResolver())
             ->setDefault('page', PaginationInterface::DEFAULT_PAGE)
-            ->setDefault('perPage', null)
+            ->setDefault('per_page', null)
             ->addNormalizer('page', static fn (Options $options, mixed $value) => $value !== null ? (int) $value : null)
-            ->addNormalizer('perPage', static fn (Options $options, mixed $value) => $value !== null
+            ->addNormalizer('per_page', static fn (Options $options, mixed $value) => $value !== null
                 ? (int) $value
                 : null)
             ->setAllowedValues('page', static fn (int $value): bool => $value > 0)
-            ->setAllowedValues('perPage', static fn (?int $value): bool => $value === null || $value > 0)
+            ->setAllowedValues('per_page', static fn (?int $value): bool => $value === null || $value > 0)
         ;
 
-        /** @var array{page: int, perPage: int|null} $resolvedData */
+        /** @var array{page: int, per_page: int|null} $resolvedData */
         $resolvedData = $resolver->resolve($data);
 
-        return new self($resolvedData['page'], $resolvedData['perPage']);
+        return new self($resolvedData['page'], $resolvedData['per_page']);
     }
 
     public function getPage(): int

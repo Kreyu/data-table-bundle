@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -21,7 +22,7 @@ final class LinkColumnType extends AbstractColumnType
         /** @var string|callable $href */
         $href = $options['href'];
 
-        if (is_callable($href)) {
+        if (CallbackUtil::isCallback($href)) {
             /** @var string $href */
             $href = $href($view->vars['data'], $view->getRowData(), $column);
         }
@@ -29,7 +30,7 @@ final class LinkColumnType extends AbstractColumnType
         /** @var string|callable|null $target */
         $target = $options['target'];
 
-        if (is_callable($target)) {
+        if (CallbackUtil::isCallback($target)) {
             /** @var string|null $target */
             $target = $target($view->vars['data'], $view->getRowData(), $column);
         }

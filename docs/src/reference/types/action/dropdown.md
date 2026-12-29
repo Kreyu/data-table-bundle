@@ -10,7 +10,7 @@ The [`DropdownActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/
 
 ### `actions`
 
-- **type**: `Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface[]` or `\Closure` (if using as a row action)
+- **type**: `Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface[]` or `callable` that returns an iterable of them
 - **required**
 
 Actions rendered as dropdown items.
@@ -34,8 +34,31 @@ $builder
 While theoretically you _can_ use wrong method for dropdown items, e.g. `createBatchAction` for a dropdown action created by `addRowAction`,
 the bundle will automatically change the context of the action to the proper one. However, try to use proper methods for better readability.
 
-When using the `DropdownActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns an array of actions.
+To create the items on demand, provide a callable that returns an array, a generator or any other iterable.
+The bundle calls it only when the dropdown is visible:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType;
+
+$builder
+    ->addBatchAction('assign', DropdownActionType::class, [
+        'actions' => function () use ($builder): iterable {
+            foreach ($this->userRepository->findEditors() as $editor) {
+                yield $builder->createBatchAction('editor'.$editor->getId(), LinkDropdownItemActionType::class, [
+                    'label' => $editor->getName(),
+                    'href' => $this->urlGenerator->generate('post_assign', [
+                        'editor' => $editor->getId(),
+                    ]),
+                ]);
+            }
+        },
+    ])
+;
+```
+
+When using the `DropdownActionType` as a [row action](../../../docs/components/actions.md), the callable gets the row data
+and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
@@ -64,7 +87,7 @@ $builder
 - **type**: `bool`
 - **default**: `true`
 
-Whether to render a caret icon next to the dropdown label. For example:
+Whether to render a caret icon next to the dropdown label. `base` ignores this option, because the browser draws its own marker. For example:
 
 ![Dropdown action with and without caret example](./dropdown_action_type_with_caret_example.png)
 

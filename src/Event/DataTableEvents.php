@@ -69,6 +69,11 @@ final class DataTableEvents
     /**
      * @see DataTableInterface::export()
      */
+    public const EXPORT_PROGRESS = 'kreyu_data_table.export_progress';
+
+    /**
+     * @see DataTableInterface::export()
+     */
     public const POST_EXPORT = 'kreyu_data_table.post_export';
 
     /**

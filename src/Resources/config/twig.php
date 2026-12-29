@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolver;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
@@ -50,6 +51,7 @@ return static function (ContainerConfigurator $configurator) {
             service(DataTableRendererInterface::class),
             service(UrlQueryParametersResolverInterface::class),
             service(ColumnTemplateResolverInterface::class),
+            service(BatchSelectionUrlGeneratorInterface::class),
         ])
     ;
 };

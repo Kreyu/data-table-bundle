@@ -54,11 +54,15 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
             static fn (): WindowPage => $paginator->paginate($query, $firstWindow),
         );
 
+        $fetchNextBatch = static function (WindowPage $batch) use ($paginator, $query, $totalItemCount): WindowPage {
+            $nextWindow = $batch->getNextWindow();
+            $items = $paginator->paginate($query, $nextWindow)->getItems();
+
+            return new WindowPage($items, $totalItemCount, $nextWindow);
+        };
+
         return $this->createBatchedResultSet(
-            fn (): \Generator => $this->getBatches(
-                $fetchFirstBatch,
-                static fn (WindowPage $batch): WindowPage => $paginator->paginate($query, $batch->getNextWindow()),
-            ),
+            fn (): \Generator => $this->getBatches($fetchFirstBatch, $fetchNextBatch),
             $totalItemCount,
         );
     }
@@ -130,6 +134,8 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
     private function createBatchedResultSet(\Closure $createBatches, ?int $totalItemCount = null): ResultSet
     {
         $items = new RewindableGeneratorIterator(fn (): \Generator => $this->getBatchedItems($createBatches()));
+
+        /** @var \Iterator<int, array<int, mixed>> $batches */
         $batches = new RewindableGeneratorIterator($createBatches);
 
         return new ResultSet($items, $totalItemCount, $totalItemCount, batches: $batches);
@@ -147,7 +153,9 @@ class DoctrineOrmResultSetFactory implements DoctrineOrmResultSetFactoryInterfac
     {
         $prefetchedBatch = $firstBatch;
 
-        return static function () use (&$prefetchedBatch, $refetchFirstBatch): Page {
+        /** @return TPage */
+        return static function () use (&$prefetchedBatch, $refetchFirstBatch) {
+            /** @var TPage $batch */
             $batch = $prefetchedBatch ?? $refetchFirstBatch();
             $prefetchedBatch = null;
 

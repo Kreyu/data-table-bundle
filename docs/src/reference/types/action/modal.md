@@ -8,7 +8,7 @@ The [`ModalActionType`](https://github.com/Kreyu/data-table-bundle/blob/main/src
 that opens a modal dialog with contents loaded from given URL.
 
 The trigger is a link (`<a href>`). Clicking it opens the modal and loads the URL into it via the `dialog` Stimulus controller.
-As a batch action, the link's `href` gets the selected identifiers appended (`?id[]=1&id[]=2`).
+As a batch action, the link's `href` gets the selected identifiers appended (`?id[]=1&id[]=2`), and the modal shows how many rows are selected.
 
 What the URL should return depends on the theme:
 
@@ -43,8 +43,6 @@ Bootstrap 5 and Tabler render the `.modal-dialog` and `.modal-content` themselve
 >   }
 > }
 > ```
->
-> `bootstrap-modal` is deprecated. Only themes that copied the old Bootstrap 5 `action_modal_control` block still use it.
 
 ## Options
 
@@ -121,10 +119,10 @@ $builder
 
 ### `route_params`
 
-- **type**: `array` or `\Closure` (if using as a row action)
+- **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Route parameters passed to the route set in the [`route`](#route) option. Can be used instead of [`href`](#href) option.
+Parameters for the route set in [`route`](#route). Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
@@ -139,8 +137,7 @@ $builder
 ;
 ```
 
-When using the `ModalActionType` as a [row action](../../../docs/components/actions.md), you can provide a closure
-that gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns a route params array.
+A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;

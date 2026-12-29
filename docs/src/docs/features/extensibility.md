@@ -51,7 +51,7 @@ class CustomRequestHandler implements RequestHandlerInterface
         $dataTable->sort(...);
         $dataTable->personalize(...);
         $dataTable->filter(...);
-        $dataTable->export(...); 
+        $dataTable->setExportData(...);
     }
 }
 ```
@@ -270,6 +270,28 @@ class ProductDataTableType extends AbstractDataTableType
 Listeners added in a type extension or through `addEventSubscriber()` see `mixed` rows, since they serve many types.
 PhpStorm doesn't carry the row type into a listener; add `/** @var Product $product */` in the loop, as shown in [Typing rows](../usage.md#typing-rows).
 
+### Changing the query for every request
+
+To change the query before anything else happens, listen to `DataTableEvents::PRE_INITIALIZE`. Two events surround the initialization, and each table dispatches them once:
+
+| Event                              | When                                                                                          |
+|------------------------------------|-----------------------------------------------------------------------------------------------|
+| `DataTableEvents::PRE_INITIALIZE`  | Before the first filtering. Conditions you add to the query stay in every filtering.          |
+| `DataTableEvents::POST_INITIALIZE` | The request's, saved and default filters, sorting, page and personalization are applied.      |
+
+Both dispatch a [`DataTableEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvent.php):
+
+```php
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+
+$builder->addEventListener(DataTableEvents::PRE_INITIALIZE, function (DataTableEvent $event): void {
+    $event->getDataTable()->getQuery()->andWhere('product.archivedAt IS NULL');
+});
+```
+
+To read the filters, sorting or page in a listener, use `POST_INITIALIZE`. In `PRE_INITIALIZE`, they may not be set yet.
+
 ### Listeners with dependencies
 
 Listeners that need services are services themselves. Inject it into the data table type and pass it to `addEventListener()`:
@@ -355,7 +377,6 @@ class UppercaseExportHeaderExtension extends AbstractDataTableTypeExtension
 
 ### Filter type extensions
 
-The bundle never calls `apply()` on a filter type extension, so code in it doesn't run. The method is deprecated since 0.34.
 To change how a filter changes the query, do one of these in `buildFilter()`:
 
 - Replace the query logic → `$builder->setHandler()` with your own `FilterHandlerInterface`.
@@ -399,7 +420,7 @@ class TrimFilterValueExtension extends AbstractFilterTypeExtension
 | Interface | Default class | What it does |
 |---|---|---|
 | `Paginator\PaginatorFactoryInterface` | `PaginatorFactory` | Creates the paginator that loads a page |
-| `Query\AliasResolverInterface` | `AliasResolver` | Turns a sort path into a DQL alias |
+| `Query\AliasResolverInterface` | `AliasResolver` | Turns a sort or filter path into a DQL alias |
 | `Query\DoctrineOrmResultSetFactoryInterface` | `DoctrineOrmResultSetFactory` | Turns the paginator into the result set |
 | `Filter\ExpressionFactory\ExpressionFactoryInterface` | `ExpressionFactory` | Builds the filter's `WHERE` expression |
 | `Filter\ParameterFactory\ParameterFactoryInterface` | `ParameterFactory` | Builds the filter's query parameters |

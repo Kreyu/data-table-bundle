@@ -43,7 +43,15 @@ final class RowDetailsActionType extends AbstractActionType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefault('label', new TranslatableMessage('Details', domain: 'KreyuDataTable'));
+        $resolver
+            ->setDefault('label', new TranslatableMessage('Details', domain: 'KreyuDataTable'))
+            ->setDefault('confirmation', false)
+            ->setAllowedValues('confirmation', false)
+            ->setInfo(
+                'confirmation',
+                'Row details actions only open and close the details row, remove the option',
+            )
+        ;
     }
 
     public function getParent(): string

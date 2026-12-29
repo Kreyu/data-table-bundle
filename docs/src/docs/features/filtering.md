@@ -84,9 +84,8 @@ class ProductController
 ```
 :::
 
-::: warning Upgrading: dotted filter names in URLs
-**Dots in filter names now become `:` in the URL, not `__`:** `filter_products[author:name]`, previously `filter_products[author__name]`.
-Bookmarked URLs with the old key no longer apply that filter.
+::: tip Writing filter URLs yourself?
+**Dots in filter names become `:` in the URL.** On a table named `products`, the `author.name` filter reads `filter_products[author:name][value]`.
 :::
 
 ## The filters dialog
@@ -94,7 +93,7 @@ Bookmarked URLs with the old key no longer apply that filter.
 **Every theme shows the filters in a dialog** that opens from the **Filters** button in the toolbar. The button is a funnel icon in every theme but `base`.
 
 - The button shows how many dialog filters are active. Search and header filters don't count; their value shows where you typed it.
-- The dialog lists the filters in two columns, one on phones. Its footer has **Clear all filters**, while a filter is active, and **Filter**.
+- The dialog lists the filters in two columns, one on phones. `base` always uses one. Its footer has **Clear all filters**, while a filter is active, and **Filter**.
 - **Filter** applies the filters in the table's Turbo frame. The frame update closes the dialog.
 - Esc, the close button and a click on the backdrop close the dialog. Focus moves into the dialog and back to the button.
 - An invalid value reopens the dialog with its error; see [Validating filter values](#validating-filter-values).
@@ -109,7 +108,7 @@ The dialog needs the `dialog` Stimulus controller, the same as export and person
 }
 ```
 
-> Safari ignores `closedby="any"`, so a click on the backdrop doesn't close the dialog there. daisyUI closes it everywhere through its `modal-backdrop` form.
+> Safari before 27.3 ignores `closedby="any"`, so a click on the backdrop doesn't close the dialog there. daisyUI closes it everywhere through its `modal-backdrop` form.
 
 In browser tests, find the parts by their `data-testid`: `kreyu-filters-button`, `kreyu-filters-count`, `kreyu-filters-dialog`, `kreyu-filters-submit` and `kreyu-filters-clear`.
 
@@ -315,8 +314,8 @@ It ignores [search filters](../../reference/types/filter/search.md) and filters 
 `has_active_non_search_filters` is `true` while that count is above 0:
 
 ```twig
-{# templates/data_table/theme.html.twig #}
-{% block action_bar_title %}
+{# templates/data_table/theme/acme.html.twig #}
+{% block action_bar %}
     {{ parent() }}
 
     {% if has_active_non_search_filters %}
@@ -337,9 +336,9 @@ kreyu_data_table:
   defaults:
     filtration:
       persistence_enabled: true
-      # if persistence is enabled and symfony/cache is installed, null otherwise
+      # default if symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.filtration.persistence.adapter.cache
-      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+      # default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -351,9 +350,9 @@ return static function (ContainerConfigurator $container): void {
         'defaults' => [
             'filtration' => [
                 'persistence_enabled' => true,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
+                // default if symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.filtration.persistence.adapter.cache',
-                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+                // default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -491,6 +490,9 @@ Can be used to execute additional logic after the filters are applied.
 
 **See**: [`DataTableEvents::POST_FILTER`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
 :::
+
+If the request has no filters, the table still filters once, with the saved, default or empty filtration data, and dispatches both events.
+Before the first `PRE_FILTER`, it dispatches `PRE_INITIALIZE`.
 
 The dispatched events are instance of the [`DataTableFiltrationEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableFiltrationEvent.php):
 

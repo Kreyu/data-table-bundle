@@ -28,6 +28,8 @@ When value equals `null`, a sentence cased column name is used as a label, for e
 | name        | Name          |
 | firstName   | First name    |
 
+A `TranslatableInterface` label brings its own domain and parameters, so `header_translation_domain` and `header_translation_parameters` don't apply to it.
+
 ### `header_translation_domain`
 
 - **type**: `null`, `false` or `string`
@@ -50,7 +52,8 @@ Sets the parameters used when translating the column header.
 - **type**: `null` or `string`
 - **default**: `null`
 
-Sets the translation key used when translating the column value:
+Sets the translation key used when translating the column value.
+It has no effect while [`value_translation_domain`](#value-translation-domain) is `false`, so set both:
 
 ```php
 $builder->addColumn('months', options: [
@@ -259,6 +262,19 @@ $builder
 
 Rest of the options are inherited from the column options.
 
+Besides the options on this page, exports read these ones:
+
+| Column type | Options |
+|-------------|---------|
+| `BooleanColumnType` | `label_true`, `label_false` |
+| `CollectionColumnType` | `entry_type`, `entry_options`, `separator` |
+| `DateColumnType`, `DateTimeColumnType` | `format`, `timezone` |
+| `DatePeriodColumnType` | `format`, `timezone`, `separator` |
+| `HtmlColumnType` | `strip_tags`, `allowed_tags` |
+| `MoneyColumnType` | `divisor` |
+
+Exports translate the header and the value like the page does.
+
 Setting this option to `true` automatically copies the column options as the export column options.  
 Setting this option to `false` excludes the column from the exports.
 
@@ -267,7 +283,7 @@ Setting this option to `false` excludes the column from the exports.
 - **type**: `array`
 - **default**: `[]`
 
-If you want to add extra attributes to an HTML column header representation (`<th>`) you can use the attr option.
+If you want to add extra attributes to an HTML column header representation (`<th>`) you can use the `header_attr` option.
 It's an associative array with HTML attributes as keys.
 This can be useful when you need to set a custom class for a column:
 
@@ -286,7 +302,7 @@ $builder
 - **type**: `array` or `callable`
 - **default**: `[]`
 
-To add extra attributes to the column value's HTML element (the element inside `<td>`), use the `attr` option.
+To add extra attributes to the column value's HTML element (the element inside `<td>`), use the `value_attr` option.
 To set attributes on the `<td>` itself, use [`value_cell_attr`](#value-cell-attr).
 It's an associative array with HTML attributes as keys.
 This can be useful when you need to set a custom class for a column:

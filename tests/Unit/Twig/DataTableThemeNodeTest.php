@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Twig;
 
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Kreyu\Bundle\DataTableBundle\Twig\DataTableExtension;
@@ -46,6 +47,7 @@ class DataTableThemeNodeTest extends TestCase
             $this->createStub(DataTableRendererInterface::class),
             $this->createStub(UrlQueryParametersResolverInterface::class),
             $this->createStub(ColumnTemplateResolverInterface::class),
+            $this->createStub(BatchSelectionUrlGeneratorInterface::class),
         ));
 
         $compiler = new Compiler($environment);

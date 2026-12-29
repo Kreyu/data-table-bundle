@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Request;
 
+use Kreyu\Bundle\DataTableBundle\Action\ResolvesBatchSelectionTrait;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
@@ -23,7 +24,14 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  */
 class HttpFoundationRequestHandler implements RequestHandlerInterface
 {
+    use ResolvesBatchSelectionTrait;
+
     private const MINIMUM_PER_PAGE = 1;
+
+    /**
+     * @invariant One below the integer limit, because queries and links add one to the page, limit and offset.
+     */
+    private const MAXIMUM_ROW_NUMBER = \PHP_INT_MAX - 1;
 
     private readonly PropertyAccessorInterface $propertyAccessor;
 
@@ -75,7 +83,7 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         /** @var FiltrationData $filtrationData */
         $filtrationData = $form->getData();
 
-        $dataTable->filter($filtrationData);
+        $dataTable->filter($filtrationData, persistence: !$this->isSelectAllRequested($dataTable, $request));
     }
 
     protected function sort(DataTableInterface $dataTable, Request $request): void
@@ -95,7 +103,13 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
             return;
         }
 
-        $dataTable->sort(SortingData::fromArray($sortingData));
+        $parsedSortingData = SortingData::fromArray($sortingData);
+
+        if ($parsedSortingData->getColumns() === []) {
+            return;
+        }
+
+        $dataTable->sort($parsedSortingData, persistence: !$this->isSelectAllRequested($dataTable, $request));
     }
 
     protected function paginate(DataTableInterface $dataTable, Request $request): void
@@ -104,33 +118,36 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
             return;
         }
 
-        $defaultPaginationData = $dataTable->getConfig()->getDefaultPaginationData();
+        $isSelectAllRequested = $this->isSelectAllRequested($dataTable, $request);
+
+        if ($isSelectAllRequested) {
+            $dataTable->paginate(
+                new PaginationData(PaginationInterface::DEFAULT_PAGE, $this->getBatchSelectionLimit() + 1),
+                persistence: false,
+            );
+
+            return;
+        }
 
         $pageParameterName = $dataTable->getConfig()->getPageParameterName();
         $perPageParameterName = $dataTable->getConfig()->getPerPageParameterName();
 
         $page = $this->extractQueryParameter($request, $pageParameterName);
-        $perPage = $this->extractQueryParameter($request, $perPageParameterName);
+        $isPerPageRequested = $this->extractQueryParameter($request, $perPageParameterName) !== null;
 
-        $defaultPerPage = $defaultPaginationData?->getPerPage() ?? PaginationInterface::DEFAULT_PER_PAGE;
-        $perPage ??= (string) $defaultPerPage;
-
-        if ($page === null) {
+        if ($page === null && !$isPerPageRequested) {
             return;
         }
 
-        $pageNumber = is_array($page) ? PaginationInterface::DEFAULT_PAGE : (int) $page;
-        $perPageLimit = max(self::MINIMUM_PER_PAGE, is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage);
+        $isPageNumber = is_string($page);
+        $pageNumber = $isPageNumber ? (int) $page : PaginationInterface::DEFAULT_PAGE;
+        $perPage = $this->getRequestedPerPage($dataTable, $request);
+        $lastPageNumber = intdiv(self::MAXIMUM_ROW_NUMBER, $perPage ?? self::MINIMUM_PER_PAGE);
 
-        /** @var mixed $perPageChoices */
-        $perPageChoices = $dataTable->getConfig()->getOption('per_page_choices');
-        $isPerPageAllowed = $this->isPerPageAllowed($perPageLimit, $perPageChoices);
-
-        if (!$isPerPageAllowed) {
-            $perPageLimit = $defaultPerPage;
-        }
-
-        $paginationData = new PaginationData(max(PaginationInterface::DEFAULT_PAGE, $pageNumber), $perPageLimit);
+        $paginationData = new PaginationData(
+            max(PaginationInterface::DEFAULT_PAGE, min($pageNumber, $lastPageNumber)),
+            $perPage,
+        );
         $paginationData->setCursor($this->getSignedCursor($dataTable, $request));
 
         $dataTable->paginate($paginationData);
@@ -171,7 +188,10 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         /** @var PersonalizationData $personalizationData */
         $personalizationData = $form->getData();
 
-        $dataTable->personalize($personalizationData);
+        $dataTable->personalize(
+            $personalizationData,
+            persistence: !$this->isSelectAllRequested($dataTable, $request),
+        );
     }
 
     protected function selectColumnVisibilityGroup(DataTableInterface $dataTable, Request $request): void
@@ -254,6 +274,40 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $parameters = $request->query->all();
 
         return $this->getArrayOrStringValue($this->propertyAccessor->getValue($parameters, "[{$name}]"));
+    }
+
+    private function isSelectAllRequested(DataTableInterface $dataTable, Request $request): bool
+    {
+        $isSelectAllEnabled = $this->isBatchSelectAllEnabled($dataTable);
+
+        if (!$isSelectAllEnabled) {
+            return false;
+        }
+
+        $selectAllParameterName = $dataTable->getConfig()->getSelectAllParameterName();
+
+        return $this->extractQueryParameter($request, $selectAllParameterName) !== null;
+    }
+
+    private function getRequestedPerPage(DataTableInterface $dataTable, Request $request): ?int
+    {
+        $config = $dataTable->getConfig();
+        $defaultPaginationData = $config->getDefaultPaginationData() ?? new PaginationData();
+        $defaultPerPage = $defaultPaginationData->getPerPage();
+        $perPage = $this->extractQueryParameter($request, $config->getPerPageParameterName());
+
+        if ($perPage === null) {
+            return $defaultPerPage;
+        }
+
+        $requestedPerPage = is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage;
+        $perPageLimit = max(self::MINIMUM_PER_PAGE, min($requestedPerPage, self::MAXIMUM_ROW_NUMBER));
+
+        /** @var mixed $perPageChoices */
+        $perPageChoices = $config->getOption('per_page_choices');
+        $isPerPageAllowed = $this->isPerPageAllowed($perPageLimit, $perPageChoices);
+
+        return $isPerPageAllowed ? $perPageLimit : $defaultPerPage;
     }
 
     private function isPerPageAllowed(int $perPage, mixed $perPageChoices): bool

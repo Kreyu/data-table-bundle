@@ -95,14 +95,6 @@ class ActionConfigBuilderTest extends TestCase
         $this->assertSame(ActionContext::Row, $builder->getContext());
     }
 
-    public function testIsConfirmable()
-    {
-        $builder = $this->createBuilder();
-
-        $this->assertTrue($builder->setConfirmable(true)->isConfirmable());
-        $this->assertFalse($builder->setConfirmable(false)->isConfirmable());
-    }
-
     public function testGetActionConfig()
     {
         $config = $this->createBuilder()->getActionConfig();

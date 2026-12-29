@@ -20,10 +20,6 @@
             "row-details": {
                 "enabled": true,
                 "fetch": "eager"
-            },
-            "bootstrap-modal": {
-                "enabled": false,
-                "fetch": "eager"
             }
         },
         "@symfony/ux-turbo": {

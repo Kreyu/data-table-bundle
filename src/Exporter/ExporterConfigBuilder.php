@@ -27,28 +27,6 @@ class ExporterConfigBuilder implements ExporterConfigBuilderInterface
         return $this->name;
     }
 
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use {@see ExporterFactoryInterface::createNamedBuilder()} instead.
-     */
-    public function setName(string $name): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use "%s::createNamedBuilder()" instead.',
-                __METHOD__,
-                ExporterFactoryInterface::class,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->name = $name;
-
-        return $this;
-    }
-
     public function getType(): ResolvedExporterTypeInterface
     {
         return $this->type;
@@ -79,50 +57,6 @@ class ExporterConfigBuilder implements ExporterConfigBuilderInterface
     public function getOption(string $name, mixed $default = null): mixed
     {
         return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     *
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOptions(array $options): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options = $options;
-
-        return $this;
-    }
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOption(string $name, mixed $value): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options[$name] = $value;
-
-        return $this;
     }
 
     public function getAttributes(): array

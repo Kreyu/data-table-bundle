@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableExportProgressEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableFiltrationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePaginationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePersonalizationEvent;
@@ -47,6 +48,7 @@ final class EventFlow
             new DataTableFiltrationEvent($this->dataTable, $filtrationData),
             new DataTablePersonalizationEvent($this->dataTable, $personalizationData),
             new DataTableExportEvent($this->dataTable, $exportData),
+            new DataTableExportProgressEvent($this->dataTable, $exportData, 1, null),
             new DataTablePostExportEvent($this->dataTable, $exportData, $exportFile),
             new DataTableBatchEvent($this->dataTable, [new User()]),
         ];

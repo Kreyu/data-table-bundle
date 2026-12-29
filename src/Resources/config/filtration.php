@@ -8,7 +8,6 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\Ex
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ParameterFactory\ParameterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\BooleanFilterType;
-use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\CallbackFilterType as DoctrineOrmCallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateTimeFilterType;
@@ -134,11 +133,6 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.filter.type.doctrine_orm_entity', EntityFilterType::class)
         ->args([service('doctrine')->nullOnInvalid()])
-        ->tag('kreyu_data_table.filter.type')
-    ;
-
-    $services
-        ->set('kreyu_data_table.filter.type.doctrine_orm_callback', DoctrineOrmCallbackFilterType::class)
         ->tag('kreyu_data_table.filter.type')
     ;
 

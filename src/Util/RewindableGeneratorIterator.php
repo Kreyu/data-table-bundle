@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Util;
 
 /**
+ * @internal
+ *
  * @implements \Iterator<mixed, mixed>
  */
 class RewindableGeneratorIterator implements \Iterator

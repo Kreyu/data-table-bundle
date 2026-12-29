@@ -61,9 +61,6 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.exporter.type.open_spout.abstract', OpenSpout\AbstractOpenSpoutExporterType::class)
         ->abstract()
-        ->args([
-            service('translator')->nullOnInvalid(),
-        ])
     ;
 
     $services
@@ -92,9 +89,6 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(AbstractPhpSpreadsheetExporterType::class)
         ->abstract()
-        ->args([
-            service('translator')->nullOnInvalid(),
-        ])
     ;
 
     $services

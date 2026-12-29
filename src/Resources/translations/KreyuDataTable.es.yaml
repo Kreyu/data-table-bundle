@@ -17,6 +17,8 @@ No: No
 
 From %date%: desde %date%
 Until %date%: hasta %date%
+From: desde
+Until: hasta
 
 Personalization: Personalización
 Personalize: Personalizar
@@ -43,6 +45,14 @@ Actions: Acciones
 Selected: Seleccionado
 Select all: Seleccionar todo
 Select row: Seleccionar fila
+Selected rows: Filas seleccionadas
+"%count% not shown here": "%count% fuera de esta página"
+Select all rows: Seleccionar todas las filas
+Select all %total% rows: Seleccionar las %total% filas
+Clear selection: Borrar selección
+You can select up to %limit% rows at once.: Puedes seleccionar hasta %limit% filas a la vez.
+Too many rows for this action. Select fewer rows.: Demasiadas filas para esta acción. Selecciona menos filas.
+The rows could not be selected. Try again.: No se han podido seleccionar las filas. Inténtalo de nuevo.
 Filter: Filtro
 Filters: Filtros
 Search: Buscar

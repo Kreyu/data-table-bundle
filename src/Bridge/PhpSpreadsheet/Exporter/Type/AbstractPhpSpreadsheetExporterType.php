@@ -7,10 +7,10 @@ namespace Kreyu\Bundle\DataTableBundle\Bridge\PhpSpreadsheet\Exporter\Type;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
-use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\JoinsArrayValuesTrait;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Exception;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
@@ -24,6 +24,9 @@ use Symfony\Component\Filesystem\Filesystem;
 
 abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 {
+    use JoinsArrayValuesTrait;
+
+    private const DATE_INTERVAL_FORMAT = '%rP%yY%mM%dDT%hH%iM%sS';
     private const FORMULA_PREFIX = '=';
     private const PDF_EXTENSION = 'pdf';
 
@@ -130,12 +133,17 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
         }
     }
 
+    /**
+     * @internal
+     */
     protected function escapeFormulaText(string $value): string
     {
         return $value;
     }
 
     /**
+     * @internal
+     *
      * @return list<string>
      */
     protected function getFormulaPrefixes(): array
@@ -143,6 +151,9 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
         return [self::FORMULA_PREFIX];
     }
 
+    /**
+     * @internal
+     */
     protected function configureHtmlWriter(Html $writer, array $options): void
     {
         /** @var string $imagesRoot */
@@ -224,7 +235,7 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 
     private function getNextRow(Worksheet $worksheet): int
     {
-        $row = $worksheet->getHighestDataRow();
+        $row = $worksheet->getHighestRow();
         $isRowWritten = $worksheet->cellExists([1, $row]);
 
         if ($isRowWritten) {
@@ -266,31 +277,16 @@ abstract class AbstractPhpSpreadsheetExporterType extends AbstractExporterType
 
     private function getCellValue(mixed $value): mixed
     {
+        if ($value instanceof \DateInterval) {
+            return $value->format(self::DATE_INTERVAL_FORMAT);
+        }
+
         $isArray = is_array($value);
 
-        if (!$isArray) {
-            return $value;
+        if ($isArray) {
+            return $this->joinArrayValues($value);
         }
 
-        return implode(', ', array_map($this->getImplodableValue(...), $value));
-    }
-
-    private function getImplodableValue(mixed $value): \Stringable|bool|float|int|string|null
-    {
-        if ($value instanceof \Stringable) {
-            return $value;
-        }
-
-        if ($value === null) {
-            return null;
-        }
-
-        $isScalar = is_scalar($value);
-
-        if ($isScalar) {
-            return $value;
-        }
-
-        throw new UnexpectedTypeException($value, 'scalar, \Stringable or null');
+        return $value;
     }
 }

@@ -85,7 +85,7 @@ class ProductRowDetailsController extends AbstractController
 </turbo-frame>
 ```
 
-On Symfony 6.4, read the id with `$request->headers->get('Turbo-Frame')`: `#[MapRequestHeader]` needs Symfony 7.1.
+On Symfony 8.0 and older, read the id with `$request->headers->get('Turbo-Frame')`: `#[MapRequestHeader]` needs Symfony 8.1.
 
 ::: warning Without the matching `<turbo-frame>`, Turbo shows "Content missing" in the row.
 :::
@@ -94,8 +94,8 @@ Links inside the details open as full page visits.
 
 ## Customizing the toggle
 
-`RowDetailsActionType` is a [button action](../../reference/types/action/button.md), so every action option works:
-`label`, `icon`, `attr`, `variant`, `visible`, `disabled` and the rest.
+`RowDetailsActionType` is a [button action](../../reference/types/action/button.md), so the common action options work:
+`label`, `icon`, `attr`, `variant`, `visible`, `disabled` and the rest. Only `confirmation` can't be set, and link options such as `href` have no effect.
 It works only as a row action of a table with `row_details`; anywhere else it throws a `LogicException`.
 
 ```php

@@ -11,6 +11,8 @@ When value equals `null`, a sentence cased action name is used as a label, for e
 | create       | Create         |
 | saveAndClose | Save and close |
 
+`false` renders no label. For a button with only an icon, use [`icon_only`](#icon-only), which keeps the label for screen readers.
+
 ### `translation_parameters`
 
 - **type**: `array` or `\Closure` (row actions)
@@ -191,7 +193,7 @@ $builder
 - **default**: `false`
 
 Shows only the icon. The label stays as the button's `title` and as visually hidden text for screen readers.
-Built-in themes render the button square.
+Tabler, daisyUI and Tailwind render the button square.
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
@@ -243,10 +245,23 @@ For more details, see [documentation about action variants](../../../../docs/com
 
 ### `confirmation`
 
-- **type**: `bool`, `array` or `\Closure` (row actions)
-- **default**: `false`
+- **type**: `null`, `bool`, `array` or `\Closure` (row actions)
+- **default**: `null`
 
 Determines whether the action is confirmable, which displays a modal where user have to acknowledge the process.
+With `null`, batch actions ask for confirmation, and global and row actions don't. If you want a batch action to run without asking, set `confirmation` to `false`:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+
+$builder
+    ->addBatchAction('print', ButtonActionType::class, [
+        'confirmation' => false,
+    ])
+;
+```
+
+Modal, dropdown and row details actions accept only `false`. For a dropdown, set `confirmation` on its items.
 The modal can be configured by passing an array with the following options:
 
 > #### `translation_domain`

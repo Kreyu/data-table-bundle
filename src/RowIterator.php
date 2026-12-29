@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle;
 
 /**
+ * @internal
+ *
  * @template TValue
  *
  * @implements \Iterator<mixed, TValue>
@@ -21,6 +23,8 @@ class RowIterator implements \Iterator
      */
     private \Generator $generator;
 
+    private bool $hasAdvanced = false;
+
     /**
      * @param callable(): \Generator<mixed, TValue, mixed, mixed> $callable
      */
@@ -34,6 +38,14 @@ class RowIterator implements \Iterator
     private function recreateGenerator(): void
     {
         $this->generator = ($this->callable)();
+        $this->hasAdvanced = false;
+    }
+
+    public function isEmpty(): bool
+    {
+        $this->rewind();
+
+        return !$this->valid();
     }
 
     /**
@@ -46,6 +58,7 @@ class RowIterator implements \Iterator
 
     public function next(): void
     {
+        $this->hasAdvanced = true;
         $this->generator->next();
     }
 
@@ -61,6 +74,8 @@ class RowIterator implements \Iterator
 
     public function rewind(): void
     {
-        $this->recreateGenerator();
+        if ($this->hasAdvanced) {
+            $this->recreateGenerator();
+        }
     }
 }

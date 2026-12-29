@@ -134,7 +134,7 @@ class PaginatorFactory implements PaginatorFactoryInterface
     }
 
     /**
-     * @invariant Fetch-join only with a single identifier: it breaks on composite keys.
+     * @invariant Fetch-join only with a single identifier and without GROUP BY: it breaks on composite keys and groups.
      */
     private function shouldFetchJoinCollection(QueryBuilder $queryBuilder): bool
     {
@@ -151,8 +151,13 @@ class PaginatorFactory implements PaginatorFactoryInterface
         ;
 
         $hasSingleIdentifierName = \count($identifierFieldNames) === 1;
+        $hasGroupBy = $queryBuilder->getDQLPart('groupBy') !== [];
 
-        return $hasSingleIdentifierName && $this->hasJoins($queryBuilder);
+        if (!$hasSingleIdentifierName || $hasGroupBy) {
+            return false;
+        }
+
+        return $this->hasCollectionJoin($queryBuilder);
     }
 
     /**
@@ -160,9 +165,9 @@ class PaginatorFactory implements PaginatorFactoryInterface
      */
     private function applyHints(QueryBuilder $queryBuilder, Query $query, array $hints): void
     {
-        $hasJoins = $this->hasJoins($queryBuilder);
+        $hasCollectionJoin = $this->hasCollectionJoin($queryBuilder);
 
-        if (!$hasJoins) {
+        if (!$hasCollectionJoin) {
             $query->setHint(CountWalker::HINT_DISTINCT, false);
         }
 
@@ -172,12 +177,54 @@ class PaginatorFactory implements PaginatorFactoryInterface
         }
     }
 
-    private function hasJoins(QueryBuilder $queryBuilder): bool
+    /**
+     * Joins that can't be resolved to an association count as collection joins.
+     */
+    private function hasCollectionJoin(QueryBuilder $queryBuilder): bool
     {
         /** @var array<string, list<Join>> $joinParts */
         $joinParts = $queryBuilder->getDQLPart('join');
 
-        return \count($joinParts) > 0;
+        $entityClasses = array_combine($queryBuilder->getRootAliases(), $queryBuilder->getRootEntities());
+
+        foreach ($joinParts as $joins) {
+            foreach ($joins as $join) {
+                $targetClass = $this->getToOneJoinTarget($queryBuilder, $join, $entityClasses);
+
+                if ($targetClass === null) {
+                    return true;
+                }
+
+                $entityClasses[(string) $join->getAlias()] = $targetClass;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, class-string> $entityClasses entity class of each query alias
+     *
+     * @return class-string|null
+     */
+    private function getToOneJoinTarget(QueryBuilder $queryBuilder, Join $join, array $entityClasses): ?string
+    {
+        [$parentAlias, $associationName] = explode('.', $join->getJoin(), limit: 2) + [1 => ''];
+
+        $parentClass = $entityClasses[$parentAlias] ?? null;
+
+        if ($parentClass === null) {
+            return null;
+        }
+
+        $parentMetadata = $queryBuilder->getEntityManager()->getClassMetadata($parentClass);
+        $isToOneAssociation = $parentMetadata->isSingleValuedAssociation($associationName);
+
+        if (!$isToOneAssociation) {
+            return null;
+        }
+
+        return $parentMetadata->getAssociationTargetClass($associationName);
     }
 
     private function resolveUseOutputWalkers(QueryBuilder $queryBuilder): ?bool

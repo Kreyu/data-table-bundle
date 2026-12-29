@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Twig;
 
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Twig\Environment;
@@ -17,11 +18,13 @@ use Twig\TwigFunction;
 final class DataTableExtension extends AbstractExtension
 {
     private const COMPILER_CLASSES = [ColumnParentNodeVisitor::class, ColumnParentExpression::class];
+    private const CONFIRMATION_TRIGGER_ATTRIBUTES = ['class', 'id', 'style', 'title', 'type', 'data-testid'];
 
     public function __construct(
         private readonly DataTableRendererInterface $renderer,
         private readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver,
         private readonly ColumnTemplateResolverInterface $columnTemplateResolver,
+        private readonly BatchSelectionUrlGeneratorInterface $batchSelectionUrlGenerator,
     ) {}
 
     public function getRenderer(): DataTableRendererInterface
@@ -102,6 +105,9 @@ final class DataTableExtension extends AbstractExtension
             new TwigFunction('data_table_column_sort_url', $renderer->generateColumnSortUrl(...)),
             new TwigFunction('data_table_pagination_url', $renderer->generatePaginationUrl(...)),
             new TwigFunction('data_table_url_query_parameters', $this->urlQueryParametersResolver->resolve(...)),
+            new TwigFunction('data_table_batch_select_all_url', $this->batchSelectionUrlGenerator->generate(...)),
+            new TwigFunction('data_table_batch_selection_key', $this->batchSelectionUrlGenerator->generateKey(...)),
+            new TwigFunction('data_table_confirm_button_attributes', self::getConfirmButtonAttributes(...)),
             new TwigFunction('data_table_theme_block', $renderer->renderThemeBlock(...), [
                 'needs_environment' => true,
                 'needs_context' => true,
@@ -124,5 +130,22 @@ final class DataTableExtension extends AbstractExtension
         return [
             new DataTableThemeTokenParser(),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $attributes the attributes of a confirmable action
+     *
+     * @return array<string, mixed>
+     */
+    private static function getConfirmButtonAttributes(array $attributes): array
+    {
+        return array_filter(
+            $attributes,
+            static fn (string $name): bool => (
+                !in_array($name, self::CONFIRMATION_TRIGGER_ATTRIBUTES, strict: true)
+                && !str_starts_with($name, 'aria-')
+            ),
+            \ARRAY_FILTER_USE_KEY,
+        );
     }
 }

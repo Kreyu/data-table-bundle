@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Query;
 
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
+use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\PropertyAccess\PropertyAccess;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * @template TData = mixed
@@ -21,6 +23,7 @@ class ArrayProxyQuery implements ProxyQueryInterface
     private array $sortedData;
     private ?PaginationData $paginationData = null;
     private readonly bool $isPrePaginated;
+    private readonly PropertyAccessorInterface $propertyAccessor;
 
     /**
      * @param array<array-key, TData> $data
@@ -33,47 +36,17 @@ class ArrayProxyQuery implements ProxyQueryInterface
         $this->sortedData = $this->data;
         $this->isPrePaginated = $this->totalItemCount !== null;
         $this->totalItemCount ??= count($this->data);
+        $this->propertyAccessor = PropertyAccess::createPropertyAccessor();
     }
 
     public function sort(SortingData $sortingData): void
     {
-        $propertyAccessor = PropertyAccess::createPropertyAccessor();
+        $sortedColumns = array_filter(
+            $sortingData->getColumns(),
+            static fn (SortingColumnData $column): bool => $column->getDirection() !== null,
+        );
 
-        $this->data = $this->originalData;
-
-        usort($this->data, static function (array|object $itemA, array|object $itemB) use (
-            $sortingData,
-            $propertyAccessor,
-        ): int {
-            foreach ($sortingData->getColumns() as $sortingColumnData) {
-                $direction = $sortingColumnData->getDirection();
-
-                if ($direction === null) {
-                    continue;
-                }
-
-                $propertyPath = $sortingColumnData->getPropertyPath();
-
-                /** @var mixed $valueA */
-                $valueA = $propertyAccessor->getValue($itemA, $propertyPath);
-
-                /** @var mixed $valueB */
-                $valueB = $propertyAccessor->getValue($itemB, $propertyPath);
-
-                $comparison = $valueA <=> $valueB;
-
-                if ($comparison === 0) {
-                    continue;
-                }
-
-                $isAscending = $direction === \SortDirection::Ascending;
-
-                return $isAscending ? $comparison : -$comparison;
-            }
-
-            return 0;
-        });
-
+        $this->data = $this->sortRows(array_values($this->originalData), array_values($sortedColumns));
         $this->sortedData = $this->data;
 
         if ($this->paginationData !== null) {
@@ -96,6 +69,11 @@ class ArrayProxyQuery implements ProxyQueryInterface
         );
     }
 
+    public function isPrePaginated(): bool
+    {
+        return $this->isPrePaginated;
+    }
+
     public function getResult(): ResultSetInterface
     {
         return new ResultSet(
@@ -103,5 +81,39 @@ class ArrayProxyQuery implements ProxyQueryInterface
             currentPageItemCount: count($this->data),
             totalItemCount: $this->totalItemCount,
         );
+    }
+
+    /**
+     * @invariant The row positions come before the rows, so tied rows keep their order and are never compared.
+     *
+     * @param list<TData>             $rows
+     * @param list<SortingColumnData> $columns
+     *
+     * @return list<TData>
+     */
+    private function sortRows(array $rows, array $columns): array
+    {
+        $sortArguments = [];
+
+        foreach ($columns as $column) {
+            $propertyPath = $column->getPropertyPath();
+            $isAscending = $column->getDirection() === \SortDirection::Ascending;
+            $sortValues = [];
+
+            /** @var array|object $row */
+            foreach ($rows as $row) {
+                $sortValues[] = $this->propertyAccessor->getValue($row, $propertyPath);
+            }
+
+            $sortArguments[] = $sortValues;
+            $sortArguments[] = $isAscending ? \SORT_ASC : \SORT_DESC;
+        }
+
+        $sortArguments[] = array_keys($rows);
+        $sortArguments[] = &$rows;
+
+        array_multisort(...$sortArguments);
+
+        return $rows;
     }
 }

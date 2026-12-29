@@ -104,16 +104,25 @@ class DataTableDataCollectorTest extends TestCase
 
     public function testCollectDataTableViewWithPaginationDisabledCountsValueRows(): void
     {
-        $this->initializeCollectorWithDataTable('products', paginationEnabled: false);
+        $this->initializeCollectorWithDataTable('products', columns: ['name'], paginationEnabled: false);
 
         $dataTable = $this->createDataTableMock('products', paginationEnabled: false);
         $dataTable->expects($this->never())->method('getItems');
 
-        $this->dataExtractor->method('extractValueRows')->willReturn([['row1'], ['row2'], ['row3']]);
+        $column = $this->createColumnStub('name');
+        $column->method('getDataTable')->willReturn($dataTable);
 
-        $this->collector->collectDataTableView($dataTable, new DataTableView());
+        $view = new DataTableView();
 
-        $this->assertSame(3, $this->getCollectedArray('products')['total_count']);
+        $this->collector->collectDataTableView($dataTable, $view);
+
+        foreach ([['row1'], ['row2'], ['row3']] as $index => $row) {
+            $this->collector->collectColumnValueView($column, new ColumnValueView(new ValueRowView($view, $index, $row)));
+        }
+
+        $productsData = $this->getCollectedArray('products');
+        $this->assertSame([['row1'], ['row2'], ['row3']], $productsData['value_rows']);
+        $this->assertSame(3, $productsData['total_count']);
     }
 
     public function testCollectDataTableView(): void
@@ -136,13 +145,10 @@ class DataTableDataCollectorTest extends TestCase
         $dataTable->expects($this->never())->method('getItems');
         $dataTable->expects($this->never())->method('getPagination');
 
-        $this->dataExtractor->method('extractValueRows')->willReturn([['row1'], ['row2']]);
-
         $this->collector->collectDataTableView($dataTable, $view);
 
         $ordersData = $this->getCollectedArray('orders');
         $this->assertSame(['baz' => 'qux', 'foo' => 'bar', 'pagination' => $paginationView], $ordersData['view_vars']);
-        $this->assertSame([['row1'], ['row2']], $ordersData['value_rows']);
         $this->assertSame(42, $paginationView->vars['total_item_count']);
         $this->assertSame($paginationView->vars['total_item_count'], $ordersData['total_count']);
     }

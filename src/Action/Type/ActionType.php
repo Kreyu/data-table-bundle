@@ -20,10 +20,7 @@ final class ActionType implements ActionTypeInterface
 {
     use ResolvesRowActionClosuresTrait;
 
-    public function buildAction(ActionBuilderInterface $builder, array $options = []): void
-    {
-        $builder->setConfirmable(false !== $options['confirmation']);
-    }
+    public function buildAction(ActionBuilderInterface $builder, array $options = []): void {}
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
@@ -49,8 +46,10 @@ final class ActionType implements ActionTypeInterface
 
         $identifier = $this->getIdentifier($view, $action);
 
+        $isBatchAction = $action->getConfig()->getContext() === ActionContext::Batch;
+
         /** @var bool|array<string, mixed> $confirmation */
-        $confirmation = $options['confirmation'];
+        $confirmation = $options['confirmation'] ?? $isBatchAction;
 
         if ($confirmation !== false) {
             $confirmation = $this->resolveConfirmationOption($confirmation);
@@ -83,7 +82,7 @@ final class ActionType implements ActionTypeInterface
             'icon_only' => $options['icon_only'] === true && $hasIcon,
             'confirmation' => $confirmation,
             'context' => $action->getConfig()->getContext(),
-            'batch' => ActionContext::Batch === $action->getConfig()->getContext(),
+            'batch' => $isBatchAction,
             'visible' => $options['visible'],
             'variant' => $options['variant'],
             'disabled' => $options['disabled'],
@@ -103,7 +102,7 @@ final class ActionType implements ActionTypeInterface
                 'icon' => null,
                 'icon_attr' => [],
                 'icon_only' => false,
-                'confirmation' => false,
+                'confirmation' => null,
                 'visible' => true,
                 'variant' => null,
                 'disabled' => false,
@@ -118,7 +117,7 @@ final class ActionType implements ActionTypeInterface
             ->setAllowedTypes('icon', ['null', 'string', \Closure::class])
             ->setAllowedTypes('icon_attr', ['array', \Closure::class])
             ->setAllowedTypes('icon_only', ['bool', \Closure::class])
-            ->setAllowedTypes('confirmation', ['bool', 'array', \Closure::class])
+            ->setAllowedTypes('confirmation', ['null', 'bool', 'array', \Closure::class])
             ->setAllowedTypes('visible', ['bool', \Closure::class])
             ->setAllowedTypes('variant', ['null', 'string', \Closure::class])
             ->setAllowedTypes('disabled', ['bool', \Closure::class])
@@ -144,8 +143,16 @@ final class ActionType implements ActionTypeInterface
         $identifierParts = [
             $dataTableName,
             $action->getConfig()->getContext()->value.'-action',
-            $action->getName(),
         ];
+
+        /** @var string|null $dropdownName */
+        $dropdownName = $view->vars['dropdown_name'] ?? null;
+
+        if ($dropdownName !== null) {
+            $identifierParts[] = $dropdownName;
+        }
+
+        $identifierParts[] = $action->getName();
 
         if ($view->parent instanceof ColumnValueView) {
             $identifierParts[] = $view->parent->parent->index;

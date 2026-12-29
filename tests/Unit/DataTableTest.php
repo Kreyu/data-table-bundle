@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit;
 
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterFactory;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterRegistry;
@@ -21,6 +24,7 @@ use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\ResolvedFilterTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
@@ -493,25 +497,7 @@ class DataTableTest extends DataTableIntegrationTestCase
 
     public function testFilterAfterSortReplacesPreviousFiltersAndKeepsSorting()
     {
-        $filterFactory = new FilterFactory(new FilterRegistry(
-            types: TypeRegistryArguments::createTypes([new FilterType(), new CallbackFilterType()]),
-            typeExtensions: [],
-            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
-        ));
-
-        $dataTable = $this->dataTableFactory
-            ->createBuilder(DataTableType::class, new RecordingProxyQuery(), [
-                'filtration_enabled' => true,
-                'filter_factory' => $filterFactory,
-            ])
-            ->addColumn('id', options: ['sort' => true])
-            ->addFilter('name', CallbackFilterType::class, [
-                'callback' => static fn (RecordingProxyQuery $query, FilterData $data) => $query->addFilterValue(
-                    $data->getValue(),
-                ),
-            ])
-            ->getDataTable()
-        ;
+        $dataTable = $this->createFilterableDataTableBuilder()->getDataTable();
 
         $dataTable->filter(FiltrationData::fromArray(['name' => 'first']));
         $dataTable->sort(SortingData::fromArray(['id' => 'asc']));
@@ -522,6 +508,74 @@ class DataTableTest extends DataTableIntegrationTestCase
         $this->assertInstanceOf(RecordingProxyQuery::class, $query);
         $this->assertSame(['second'], $query->getFilterValues());
         $this->assertSame(['id'], $query->getSortedColumnNames());
+    }
+
+    public function testFilterKeepsQueryChangesMadeBeforeIt()
+    {
+        $dataTable = $this->createFilterableDataTableBuilder()->getDataTable();
+
+        $this->addQueryRestriction($dataTable, 'owner');
+
+        $dataTable->filter(FiltrationData::fromArray(['name' => 'first']));
+        $dataTable->filter(FiltrationData::fromArray(['name' => 'second']));
+
+        $query = $dataTable->getQuery();
+
+        $this->assertInstanceOf(RecordingProxyQuery::class, $query);
+        $this->assertSame(['owner', 'second'], $query->getFilterValues());
+    }
+
+    public function testFiltrationKeepsQueryChangesMadeInPreInitialize()
+    {
+        $builder = $this->createFilterableDataTableBuilder();
+        $builder->setDefaultFiltrationData(FiltrationData::fromArray(['name' => 'default']));
+        $builder->addEventListener(
+            DataTableEvents::PRE_INITIALIZE,
+            fn (DataTableEvent $event) => $this->addQueryRestriction($event->getDataTable(), 'owner'),
+        );
+
+        $dataTable = $builder->getDataTable();
+        $dataTable->initialize();
+
+        $query = $dataTable->getQuery();
+
+        $this->assertInstanceOf(RecordingProxyQuery::class, $query);
+        $this->assertSame(['owner', 'default'], $query->getFilterValues());
+
+        $filteredDataTable = $builder->getDataTable();
+        $filteredDataTable->filter(FiltrationData::fromArray(['name' => 'requested']));
+        $filteredDataTable->initialize();
+
+        $filteredQuery = $filteredDataTable->getQuery();
+
+        $this->assertInstanceOf(RecordingProxyQuery::class, $filteredQuery);
+        $this->assertSame(['owner', 'requested'], $filteredQuery->getFilterValues());
+    }
+
+    public function testSortingPersistedByVersion033IsApplied()
+    {
+        $payload = <<<'PAYLOAD'
+            O:48:"Kreyu\Bundle\DataTableBundle\Sorting\SortingData":1:{s:57:"\0Kreyu\Bundle\DataTableBundle\Sorting\SortingData\0columns";a:1:{s:2:"id";O:54:"Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData":3:{s:68:"\0Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData\0propertyPath";N;s:60:"\0Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData\0name";s:2:"id";s:65:"\0Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData\0direction";s:4:"desc";}}}
+            PAYLOAD;
+
+        $persistenceAdapter = $this->createStub(PersistenceAdapterInterface::class);
+        $persistenceAdapter->method('read')->willReturnCallback(
+            static fn (): mixed => unserialize(str_replace('\0', "\0", $payload)),
+        );
+
+        $dataTable = $this
+            ->createDataTableBuilder([
+                'sorting_persistence_enabled' => true,
+                'sorting_persistence_adapter' => $persistenceAdapter,
+                'sorting_persistence_subject_provider' => new StaticPersistenceSubjectProvider(),
+            ])
+            ->addColumn('id', options: ['sort' => true])
+            ->getDataTable()
+        ;
+
+        $dataTable->initialize();
+
+        $this->assertSame(\SortDirection::Descending, $dataTable->getSortingData()?->getColumn('id')?->getDirection());
     }
 
     public function testPersistenceIsSkippedWithoutPersistenceSubject()
@@ -554,5 +608,36 @@ class DataTableTest extends DataTableIntegrationTestCase
     private function createDataTableBuilder(array $options = []): DataTableBuilderInterface
     {
         return $this->dataTableFactory->createBuilder(DataTableType::class, [], $options);
+    }
+
+    private function createFilterableDataTableBuilder(): DataTableBuilderInterface
+    {
+        $filterFactory = new FilterFactory(new FilterRegistry(
+            types: TypeRegistryArguments::createTypes([new FilterType(), new CallbackFilterType()]),
+            typeExtensions: [],
+            resolvedTypeFactory: new ResolvedFilterTypeFactory(),
+        ));
+
+        return $this->dataTableFactory
+            ->createBuilder(DataTableType::class, new RecordingProxyQuery(), [
+                'filtration_enabled' => true,
+                'filter_factory' => $filterFactory,
+            ])
+            ->addColumn('id', options: ['sort' => true])
+            ->addFilter('name', CallbackFilterType::class, [
+                'callback' => static fn (RecordingProxyQuery $query, FilterData $data) => $query->addFilterValue(
+                    $data->getValue(),
+                ),
+            ])
+        ;
+    }
+
+    private function addQueryRestriction(DataTableInterface $dataTable, string $value): void
+    {
+        $query = $dataTable->getQuery();
+
+        $this->assertInstanceOf(RecordingProxyQuery::class, $query);
+
+        $query->addFilterValue($value);
     }
 }

@@ -9,7 +9,9 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Action\Type\AbstractActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvesRowActionClosuresTrait;
+use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -22,10 +24,9 @@ final class DropdownActionType extends AbstractActionType
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $itemActions = [];
-        $options = $this->resolveRowActionClosures($options, ['actions'], $view);
 
         /** @var iterable<object> $itemActionBuilders */
-        $itemActionBuilders = $options['actions'];
+        $itemActionBuilders = $this->resolveItemActionBuilders($options['actions'], $view);
 
         foreach ($itemActionBuilders as $itemActionBuilder) {
             if (!$itemActionBuilder instanceof ActionBuilderInterface) {
@@ -37,7 +38,7 @@ final class DropdownActionType extends AbstractActionType
             $itemAction = $itemActionBuilder->getAction();
             $itemAction->setDataTable($action->getDataTable());
 
-            $itemActions[] = $itemAction->createView($view->parent);
+            $itemActions[] = $this->createItemView($itemAction, $view, $action->getName());
         }
 
         $view->vars = array_replace($view->vars, [
@@ -49,10 +50,19 @@ final class DropdownActionType extends AbstractActionType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
+            ->setDefault('confirmation', false)
+            ->setAllowedValues('confirmation', false)
+            ->setInfo(
+                'confirmation',
+                'Dropdown actions only open their menu, set "confirmation" on the items in "actions" instead',
+            )
+        ;
+
+        $resolver
             ->define('actions')
-            ->allowedTypes(ActionBuilderInterface::class.'[]', \Closure::class)
+            ->allowedTypes(ActionBuilderInterface::class.'[]', 'callable')
             ->required()
-            ->info('The actions to display in the dropdown.')
+            ->info('The actions to display in the dropdown, or a callable that returns them.')
         ;
 
         $resolver
@@ -61,5 +71,47 @@ final class DropdownActionType extends AbstractActionType
             ->allowedTypes('bool')
             ->info('Whether to display a caret next to the dropdown label.')
         ;
+    }
+
+    /**
+     * @return iterable<mixed>
+     */
+    private function resolveItemActionBuilders(mixed $actions, ActionView $view): iterable
+    {
+        if (CallbackUtil::isCallback($actions)) {
+            /** @var bool $isDropdownVisible */
+            $isDropdownVisible = $view->vars['visible'];
+
+            if (!$isDropdownVisible) {
+                return [];
+            }
+
+            /** @var mixed $actions */
+            $actions = $view->parent instanceof ColumnValueView
+                ? $this->callRowActionClosure($actions(...), $view->parent)
+                : $actions();
+        }
+
+        if (!is_iterable($actions)) {
+            throw new UnexpectedTypeException($actions, 'iterable');
+        }
+
+        return $actions;
+    }
+
+    private function createItemView(
+        ActionInterface $itemAction,
+        ActionView $dropdownView,
+        string $dropdownName,
+    ): ActionView {
+        $itemConfig = $itemAction->getConfig();
+        $itemType = $itemConfig->getType();
+
+        $itemView = $itemType->createView($itemAction, $dropdownView->parent);
+        $itemView->vars['dropdown_name'] = $dropdownName;
+
+        $itemType->buildView($itemView, $itemAction, $itemConfig->getOptions());
+
+        return $itemView;
     }
 }

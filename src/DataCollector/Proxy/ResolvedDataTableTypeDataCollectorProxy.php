@@ -78,7 +78,11 @@ class ResolvedDataTableTypeDataCollectorProxy implements ResolvedDataTableTypeIn
     {
         $this->proxiedType->buildView($view, $dataTable, $options);
 
-        $this->dataCollector->collectDataTableView($dataTable, $view);
+        $isOutermostType = $dataTable->getConfig()->getType() === $this;
+
+        if ($isOutermostType) {
+            $this->dataCollector->collectDataTableView($dataTable, $view);
+        }
     }
 
     public function buildExportView(DataTableView $view, DataTableInterface $dataTable, array $options): void

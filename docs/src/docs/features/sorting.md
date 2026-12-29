@@ -174,9 +174,9 @@ kreyu_data_table:
   defaults:
     sorting:
       persistence_enabled: true
-      # if persistence is enabled and symfony/cache is installed, null otherwise
+      # default if symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.sorting.persistence.adapter.cache
-      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+      # default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -188,9 +188,9 @@ return static function (ContainerConfigurator $container): void {
         'defaults' => [
             'sorting' => [
                 'persistence_enabled' => true,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
+                // default if symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.sorting.persistence.adapter.cache',
-                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+                // default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -382,6 +382,8 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
+Default sorting works only on [sortable columns](#making-the-columns-sortable), so set their `sort` option too. Other columns are ignored.
+
 Directions are `'asc'`, `'desc'` or `'none'`, in any case. PHP's `\SortDirection` and Doctrine's `Order` enums work too. Below PHP 8.6, `\SortDirection` comes from `symfony/polyfill-php86`, which the bundle installs:
 
 ```php
@@ -403,6 +405,8 @@ if ($direction === \SortDirection::Descending) {
 }
 ```
 
+If the request names only unknown or non-sortable columns, the data table ignores it and uses the saved or default sorting. Saved sorting with only such columns falls back to the default one. `'none'` on a sortable column clears the sorting.
+
 ::: tip The initial sorting can be performed on multiple columns!
 Although, with built-in themes, the user can perform sorting only by a single column.  
 :::
@@ -414,12 +418,13 @@ The following events are dispatched when `sort()` method of the [`DataTableInter
 ::: info PRE_SORT
 Dispatched before the sorting data is applied to the query.
 Can be used to modify the sorting data, e.g. to force sorting by additional column.
+Runs before unknown and non-sortable columns are dropped, so a listener can replace them with real ones.
 
 **See**: [`DataTableEvents::PRE_SORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
 :::
 
 ::: info POST_SORT
-Dispatched after the sorting data is applied to the query and saved if the sorting persistence is enabled;
+Dispatched after the sorting data is applied to the query and saved if the sorting persistence is enabled. Not dispatched when the sorting is ignored.
 Can be used to execute additional logic after the sorting is applied.
 
 **See**: [`DataTableEvents::POST_SORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)

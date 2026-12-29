@@ -8,6 +8,7 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionContext;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
+use Kreyu\Bundle\DataTableBundle\Column\ColumnBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
@@ -24,6 +25,11 @@ use Symfony\Component\Translation\TranslatableMessage;
  */
 final class ActionsColumnType extends AbstractColumnType
 {
+    public function buildColumn(ColumnBuilderInterface $builder, array $options): void
+    {
+        $builder->setAttribute('action_prototypes', new \ArrayObject());
+    }
+
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         /** @var array<string, array<array-key, mixed>|ActionBuilderInterface|ActionInterface> $actionDefinitions */
@@ -126,6 +132,17 @@ final class ActionsColumnType extends AbstractColumnType
             return null;
         }
 
+        /** @var \ArrayObject<string, ActionInterface> $prototypes */
+        $prototypes = $column->getConfig()->getAttribute('action_prototypes');
+
+        return $prototypes[$name] ??= $this->createAction($name, $action, $column);
+    }
+
+    /**
+     * @param array<array-key, mixed> $action
+     */
+    private function createAction(string $name, array $action, ColumnInterface $column): ActionInterface
+    {
         /** @var class-string<ActionTypeInterface> $type */
         $type = $action['type'];
 

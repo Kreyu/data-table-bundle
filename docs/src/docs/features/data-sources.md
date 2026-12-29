@@ -14,6 +14,13 @@ Proxy queries sit between the table and its data source. The table tells the pro
 | Doctrine ORM `QueryBuilder` | `DoctrineOrmProxyQuery` | In the database        | [Doctrine ORM filter types](../../reference/types/filter.md)                            |
 | `array`                     | `ArrayProxyQuery`       | In memory              | None built in. See [Using array as data source](../usage.md#using-array-as-data-source). |
 
+`DoctrineOrmProxyQuery` passes unknown method calls to its query builder, so `$dataTable->getQuery()->andWhere('product.active = true')` works. `getQueryBuilder()` returns the query builder itself.
+To change how it loads the rows, call:
+
+- `setHint()` to add a Doctrine query hint. See [The N+1 problems](../troubleshooting.md#the-n-1-problems).
+- `setHydrationMode()` to load arrays instead of entities. See [Export DTOs or arrays](exporting.md#export-dtos-or-arrays).
+- `setBatchSize()` to change how many rows load at once when the table loads every row, 5000 by default. See [Clear the EntityManager between batches](exporting.md#clear-the-entitymanager-between-batches).
+
 ## How the table calls a proxy query
 
 Your proxy query implements [`ProxyQueryInterface`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Query/ProxyQueryInterface.php):
@@ -46,6 +53,21 @@ The table also clones your proxy query:
 - Every filtering starts from a clone of the unfiltered proxy query, so conditions from an earlier filtering don't stay.
 - `sort()` and `paginate()` reach both the filtered query and the unfiltered one.
 - Exports run on a clone. "Export all pages" calls `paginate()` with no page size.
+
+The table takes that unfiltered clone when it filters for the first time. Changes you make to `$dataTable->getQuery()` before it, for example in a `PRE_INITIALIZE` listener, stay in every filtering.
+
+::: warning Changes made after the first filtering are lost
+The next `filter()` call starts again from the unfiltered clone. If you need to change the query later, do it in a [`PRE_FILTER`](filtering.md#events) listener, which runs on every filtering:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableFiltrationEvent;
+
+$builder->addEventListener(DataTableEvents::PRE_FILTER, function (DataTableFiltrationEvent $event): void {
+    $event->getDataTable()->getQuery()->andWhere('product.published = true');
+});
+```
+:::
 
 PHP's `clone` copies arrays and scalars, but shares objects. If your proxy query holds an object it changes, such as a query builder, clone it in `__clone()`.
 
@@ -359,9 +381,30 @@ public function getResult(): ResultSetInterface
 }
 ```
 
-Page number links, edited links and links older than 1 day come without a cursor. Load those by page number.
+Page number links, previous links to page 1, edited links and links older than 1 day come without a cursor. Load those by page number.
 
 **To skip the count, set `keyset` and `keyset_without_count` on the table.** `isWithoutCount()` then returns `true`. Return `hasNextPage` and leave `totalItemCount` out; the footer shows first, previous and next links, without page numbers. Without `hasNextPage`, the table still needs the total.
+
+### Selection scope
+
+**If one page can show different sets of rows, implement `SelectionScopeProviderInterface`.** Rows [selected](../components/actions.md#selecting-rows-across-pages) in one set then never mix with those of another. Return a text that names the set, without filters, sorting and paging:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Query\SelectionScopeProviderInterface;
+
+class PostProxyQuery implements ProxyQueryInterface, SelectionScopeProviderInterface
+{
+    public function getSelectionScope(): string
+    {
+        return 'user-'.$this->userId;
+    }
+
+    // ...
+}
+```
+
+`DoctrineOrmProxyQuery` implements it with the DQL, its parameters and the enabled SQL filters.
 
 ## Passing raw data to `createDataTable()`
 

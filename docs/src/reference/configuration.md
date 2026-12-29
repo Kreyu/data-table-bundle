@@ -48,21 +48,26 @@ kreyu_data_table:
       column_visibility_group: column_visibility_group_{name}
       # signed cursor of keyset pagination links
       cursor: cursor_{name}
+      # request that loads every matching row for "Select all"
+      select_all: select_all_{name}
+    batch:
+      # false = ticked rows are forgotten when the page changes, and "Select all" for every matching row is off
+      remember_selection: true
     sorting:
       enabled: true
       persistence_enabled: false
-      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      # null = the bundle's cache adapter, if symfony/cache is installed
       persistence_adapter: null
-      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      # null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
       persistence_subject_provider: null
       # false = clicking a sorted column only toggles between ascending and descending
       clearable: true
     pagination:
       enabled: true
       persistence_enabled: false
-      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      # null = the bundle's cache adapter, if symfony/cache is installed
       persistence_adapter: null
-      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      # null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
       persistence_subject_provider: null
       per_page_choices: [10, 25, 50, 100]
       # service used to create the Pagination object; decorate or replace it to customize pagination
@@ -72,18 +77,18 @@ kreyu_data_table:
     filtration:
       enabled: true
       persistence_enabled: false
-      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      # null = the bundle's cache adapter, if symfony/cache is installed
       persistence_adapter: null
-      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      # null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
       persistence_subject_provider: null
       form_factory: form.factory
       filter_factory: kreyu_data_table.filter.factory
     personalization:
       enabled: false
       persistence_enabled: false
-      # null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+      # null = the bundle's cache adapter, if symfony/cache is installed
       persistence_adapter: null
-      # null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+      # null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
       persistence_subject_provider: null
       form_factory: form.factory
     exporting:
@@ -93,7 +98,7 @@ kreyu_data_table:
   # directory of your themes and column templates, relative to twig.default_path (usually templates/); can't be empty
   template_directory: data_table
   profiler:
-    # how deep the profiler serializes collected objects in debug mode; -1 = no limit
+    # how deep the profiler shows collected objects in debug mode; -1 = no limit
     max_depth: 3
 ```
 
@@ -134,13 +139,19 @@ return static function (ContainerConfigurator $container): void {
                 'column_visibility_group' => 'column_visibility_group_{name}',
                 // signed cursor of keyset pagination links
                 'cursor' => 'cursor_{name}',
+                // request that loads every matching row for "Select all"
+                'select_all' => 'select_all_{name}',
+            ],
+            'batch' => [
+                // false = ticked rows are forgotten when the page changes, and "Select all" for every matching row is off
+                'remember_selection' => true,
             ],
             'sorting' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                // null = the bundle's cache adapter, if symfony/cache is installed
                 'persistence_adapter' => null,
-                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                // null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
                 'persistence_subject_provider' => null,
                 // false = clicking a sorted column only toggles between ascending and descending
                 'clearable' => true,
@@ -148,9 +159,9 @@ return static function (ContainerConfigurator $container): void {
             'pagination' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                // null = the bundle's cache adapter, if symfony/cache is installed
                 'persistence_adapter' => null,
-                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                // null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
                 'persistence_subject_provider' => null,
                 'per_page_choices' => [10, 25, 50, 100],
                 // service used to create the Pagination object; decorate or replace it to customize pagination
@@ -161,9 +172,9 @@ return static function (ContainerConfigurator $container): void {
             'filtration' => [
                 'enabled' => true,
                 'persistence_enabled' => false,
-                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                // null = the bundle's cache adapter, if symfony/cache is installed
                 'persistence_adapter' => null,
-                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                // null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
                 'persistence_subject_provider' => null,
                 'form_factory' => 'form.factory',
                 'filter_factory' => 'kreyu_data_table.filter.factory',
@@ -171,9 +182,9 @@ return static function (ContainerConfigurator $container): void {
             'personalization' => [
                 'enabled' => false,
                 'persistence_enabled' => false,
-                // null; with persistence enabled, the bundle's cache adapter if symfony/cache is installed
+                // null = the bundle's cache adapter, if symfony/cache is installed
                 'persistence_adapter' => null,
-                // null; with persistence enabled, your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
+                // null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
                 'persistence_subject_provider' => null,
                 'form_factory' => 'form.factory',
             ],
@@ -186,7 +197,7 @@ return static function (ContainerConfigurator $container): void {
         // directory of your themes and column templates, relative to twig.default_path (usually templates/); can't be empty
         'template_directory' => 'data_table',
         'profiler' => [
-            // how deep the profiler serializes collected objects in debug mode; -1 = no limit
+            // how deep the profiler shows collected objects in debug mode; -1 = no limit
             'max_depth' => 3,
         ],
     ]);
@@ -213,22 +224,18 @@ See [Theming](../docs/features/theming.md).
 :::
 
 ::: warning
-`kreyu_data_table.themes` at the top level is deprecated since 0.12.0. Move its list to `defaults.themes`.
-Until you do, the bundle copies it to `defaults.themes`, but only while `defaults.themes` is empty.
-:::
-
-::: warning
 Keep `{name}` in every `parameter_names` value. If a default leaves it out, every table gets the same parameter, so when one page shows two tables, paging, sorting or filtering one table changes the other too.
 See [`parameter_names`](types/data-table.md#parameter-names) for the rules each name must follow.
 :::
 
 ::: tip
-When you enable persistence and leave `persistence_adapter` at `null`, the bundle uses its cache adapter, `kreyu_data_table.<feature>.persistence.adapter.cache`.
+When you leave `persistence_adapter` at `null`, the bundle uses its cache adapter, `kreyu_data_table.<feature>.persistence.adapter.cache`.
+This also applies when you enable persistence on a single table, with an option like `sorting_persistence_enabled`.
 It's provided only if the [Symfony Cache](https://symfony.com/doc/current/components/cache.html) component is installed. If the component is not installed, you'll have to specify an adapter manually if you wish to use the persistence.
 :::
 
 ::: tip
-When you enable persistence and leave `persistence_subject_provider` at `null`, the bundle uses the service aliased as `PersistenceSubjectProviderInterface`.
+When you leave `persistence_subject_provider` at `null`, the bundle uses the service aliased as `PersistenceSubjectProviderInterface`.
 Without your own alias, that's `kreyu_data_table.persistence.subject_provider.token_storage`, provided only if the [Symfony Security](https://symfony.com/doc/current/security.html) component is installed.
 If neither exists, you'll have to specify a subject provider manually if you wish to use the persistence.
 To use your own provider everywhere, alias `PersistenceSubjectProviderInterface` to your service.

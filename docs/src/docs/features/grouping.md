@@ -67,6 +67,7 @@ Built-in themes print the group label:
 | `TranslatableInterface` (enums that implement it too) | The translated text                                         |
 | Any other enum                                        | The case name: `Active`                                     |
 | Scalar or `Stringable`                                | The value as text                                           |
+| `null`                                                | Nothing, the header is empty                                |
 
 Dates print with the Twig Intl `format_date` and `format_datetime` filters, in the date's own timezone.
 Midnight is checked in that timezone too.
@@ -136,7 +137,7 @@ public function configureOptions(OptionsResolver $resolver): void
 {
     $resolver->addNormalizer('themes', static fn (Options $options, array $themes): array => [
         ...$themes,
-        'data_table/group_totals.html.twig',
+        'data_table/theme/_group_totals.html.twig',
     ]);
 }
 ```
@@ -194,7 +195,8 @@ class ProductDataTableType extends AbstractDataTableType
 public function sumPricesByCategory(QueryBuilder $tableQueryBuilder): array
 {
     $totals = (clone $tableQueryBuilder)
-        ->select('category.name AS groupValue, SUM(product.price) AS total')
+        // products without a category get '' as their group value
+        ->select("COALESCE(category.name, '') AS groupValue, SUM(product.price) AS total")
         ->resetDQLPart('orderBy')
         ->groupBy('category.name')
         ->setFirstResult(0)
@@ -211,7 +213,7 @@ Read the total by the group value:
 ```twig
 {% block table_body_row_group_footer %}
     <tr>
-        <th colspan="{{ column_count }}">{{ price_totals[value_row.vars.group_value] ?? 0 }}</th>
+        <th colspan="{{ column_count }}">{{ price_totals[value_row.vars.group_value ?? ''] ?? 0 }}</th>
     </tr>
 {% endblock %}
 ```

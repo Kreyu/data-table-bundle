@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
@@ -218,6 +219,7 @@ class DataTableKeysetWithoutCountTest extends DataTableIntegrationTestCase
             $this->createRenderer(),
             new UrlQueryParametersResolver(new RequestStack()),
             new ColumnTemplateResolver(new TemplateExtendsChain()),
+            $this->createStub(BatchSelectionUrlGeneratorInterface::class),
         ));
 
         return $environment;

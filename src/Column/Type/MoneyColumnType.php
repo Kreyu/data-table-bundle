@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -13,12 +14,14 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 final class MoneyColumnType extends AbstractColumnType
 {
+    use ResolvesExportOptionsTrait;
+
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         /** @var string|callable $currency */
         $currency = $options['currency'];
 
-        if (is_callable($currency)) {
+        if (CallbackUtil::isCallback($currency)) {
             /** @var string $currency */
             $currency = $currency($view->getRowData());
         }
@@ -36,7 +39,7 @@ final class MoneyColumnType extends AbstractColumnType
     public function buildExportValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         /** @var int|null $divisor */
-        $divisor = $options['divisor'];
+        $divisor = $this->resolveExportOptions($options)['divisor'];
 
         /** @var mixed $value */
         $value = $this->divideValue($view->value, $divisor);

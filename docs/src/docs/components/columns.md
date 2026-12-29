@@ -84,7 +84,7 @@ $builder->addColumn('quantity', NumberColumnType::class, [
 - The column value is the one read from `property_path` or `getter`, before the `formatter` runs. It's `null` when the row has no value.
 - Empty `class` and `id` values and `false` drop the attribute. See [Rendering HTML attributes](../features/theming.md#rendering-html-attributes).
 - `header_attr` takes an array only: one `<th>` serves every row.
-- Themes keep your classes. `bootstrap_5`, `daisyui` and `tailwind` put `text-end` in front of them on number and money values.
+- Themes keep your classes. On number and money columns, every theme except `base` puts `text-end` in front of your `header_attr` classes and wraps the value in a right-aligned `<div>`.
 
 To set attributes on other parts of the table, such as the root element or the filter chips, see [Adding HTML attributes](../features/theming.md#adding-html-attributes).
 

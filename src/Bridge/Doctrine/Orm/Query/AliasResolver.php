@@ -40,7 +40,8 @@ class AliasResolver implements AliasResolverInterface
                 $matches = [];
                 preg_match_all('/([^,]+)\s+AS\s+(HIDDEN\s+)?([^,]+)?/i', (string) $clause, $matches);
 
-                $isAliasedInSelect = in_array($path, $matches[3], strict: true);
+                $selectAliases = array_map(trim(...), $matches[3]);
+                $isAliasedInSelect = in_array($path, $selectAliases, strict: true);
 
                 if ($isAliasedInSelect) {
                     return false;

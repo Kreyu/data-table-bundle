@@ -9,7 +9,7 @@
 - **type**: `null`, `string` or `TranslatableInterface`
 - **default**: `null`
 
-Title of the data table, rendered as an `<h2>` in the action bar.
+Title of the data table, rendered in the action bar: as an `<h6>` in `bootstrap_5` and `tabler`, as an `<h2>` in the other themes.
 
 ### `title_translation_parameters`
 
@@ -125,6 +125,7 @@ If you leave a key out, it keeps its default name:
 | `export`                  | `export_<name>`                    |
 | `column_visibility_group` | `column_visibility_group_<name>`   |
 | `cursor`                  | `cursor_<name>`                    |
+| `select_all`              | `select_all_<name>`                |
 
 ```php
 $resolver->setDefaults([
@@ -138,13 +139,29 @@ $resolver->setDefaults([
 If your table is named `products`, it now reads `?p_products=2&size_products=50`.
 Keys you set here replace the same keys from the `defaults` configuration; the others still apply.
 
-The eight names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
+The nine names must differ from each other. Each one may contain only letters, digits, underscores, hyphens and colons, and must not start with a hyphen or a colon.
 The filtration, personalization and export names are also form names, so Symfony Form applies the same rule.
-If a name breaks a rule, building the table throws an `InvalidArgumentException`.
+If a name breaks a rule or a key isn't in the table above, building the table throws an `InvalidArgumentException`.
 
 ::: warning
 Keep `{name}` in each name when one page shows two tables. Without it, both tables read the same parameters, so paging one table pages the other too.
 :::
+
+### `batch_remember_selection`
+
+- **type**: `bool`
+- **default**: `true`, from [`defaults.batch.remember_selection`](../configuration.md#data-table-builder-defaults)
+
+Keeps ticked rows when the user changes the page, the sorting or the filters, and offers "Select all" for every matching row.
+If `false`, users select rows on one page at a time:
+
+```php
+$resolver->setDefaults([
+    'batch_remember_selection' => false,
+]);
+```
+
+See [Selecting rows across pages](../../docs/components/actions.md#selecting-rows-across-pages).
 
 ### `sorting_enabled`
 
@@ -167,12 +184,12 @@ See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
 ### `sorting_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: `null`, from [`defaults.sorting.persistence_adapter`](../configuration.md#data-table-builder-defaults)
+- **default**: the bundle's cache adapter, from [`defaults.sorting.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `sorting_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: `null`, from [`defaults.sorting.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
+- **default**: the default subject provider, from [`defaults.sorting.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_enabled`
 
@@ -187,12 +204,12 @@ See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
 ### `pagination_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: `null`, from [`defaults.pagination.persistence_adapter`](../configuration.md#data-table-builder-defaults)
+- **default**: the bundle's cache adapter, from [`defaults.pagination.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `pagination_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: `null`, from [`defaults.pagination.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
+- **default**: the default subject provider, from [`defaults.pagination.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `per_page_choices`
 
@@ -247,12 +264,12 @@ See [Skipping the count](../../docs/features/pagination.md#skipping-the-count).
 ### `filtration_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: `null`, from [`defaults.filtration.persistence_adapter`](../configuration.md#data-table-builder-defaults)
+- **default**: the bundle's cache adapter, from [`defaults.filtration.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: `null`, from [`defaults.filtration.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
+- **default**: the default subject provider, from [`defaults.filtration.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `filtration_form_factory`
 
@@ -272,12 +289,12 @@ See [Skipping the count](../../docs/features/pagination.md#skipping-the-count).
 ### `personalization_persistence_adapter`
 
 - **type**: `null` or `PersistenceAdapterInterface`
-- **default**: `null`, from [`defaults.personalization.persistence_adapter`](../configuration.md#data-table-builder-defaults)
+- **default**: the bundle's cache adapter, from [`defaults.personalization.persistence_adapter`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_persistence_subject_provider`
 
 - **type**: `null` or `PersistenceSubjectProviderInterface`
-- **default**: `null`, from [`defaults.personalization.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
+- **default**: the default subject provider, from [`defaults.personalization.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
 ### `personalization_form_factory`
 

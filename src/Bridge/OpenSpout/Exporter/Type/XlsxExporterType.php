@@ -61,6 +61,8 @@ final class XlsxExporterType extends AbstractOpenSpoutExporterType
             $writerOptions->SHOULD_USE_INLINE_STRINGS = $shouldUseInlineStrings;
             $writerOptions->DEFAULT_COLUMN_WIDTH = $defaultColumnWidth;
             $writerOptions->DEFAULT_ROW_HEIGHT = $defaultRowHeight;
+            // @mago-expect analysis:non-existent-method
+            $writerOptions->setTempFolder($this->getTempFolder($options));
 
             return $writerOptions;
         }
@@ -70,6 +72,7 @@ final class XlsxExporterType extends AbstractOpenSpoutExporterType
             SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY: $shouldCreateNewSheetsAutomatically,
             DEFAULT_COLUMN_WIDTH: $defaultColumnWidth,
             DEFAULT_ROW_HEIGHT: $defaultRowHeight,
+            tempFolder: $this->getTempFolder($options),
             SHOULD_USE_INLINE_STRINGS: $shouldUseInlineStrings,
         );
     }

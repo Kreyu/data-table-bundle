@@ -28,31 +28,31 @@ class PaginationUrlGenerator extends AbstractUrlGenerator implements PaginationU
 
     public function generate(DataTableView $dataTableView, int $page): string
     {
-        $parameters = $this->getUrlParameters($dataTableView);
+        $queryParameters = $this->urlQueryParametersResolver->resolve($dataTableView);
 
         /** @var string $pageParameterName */
         $pageParameterName = $dataTableView->vars['page_parameter_name'];
 
-        $parameters[$pageParameterName] = $page;
+        $queryParameters[$pageParameterName] = $page;
 
         $uriSigner = $this->uriSigner;
 
         if ($uriSigner === null) {
-            return $this->generateUrl($parameters);
+            return $this->generateUrl($queryParameters);
         }
 
         $cursor = $this->getCursorForPage($dataTableView, $page);
 
         if ($cursor === null) {
-            return $this->generateUrl($parameters);
+            return $this->generateUrl($queryParameters);
         }
 
         /** @var string $cursorParameterName */
         $cursorParameterName = $dataTableView->vars['cursor_parameter_name'];
 
-        $parameters[$cursorParameterName] = $cursor;
+        $queryParameters[$cursorParameterName] = $cursor;
 
-        $url = $this->generateUrl($parameters, UrlGeneratorInterface::ABSOLUTE_URL);
+        $url = $this->generateUrl($queryParameters, UrlGeneratorInterface::ABSOLUTE_URL);
 
         return $uriSigner->sign($url, new \DateInterval(self::CURSOR_LINK_LIFETIME));
     }

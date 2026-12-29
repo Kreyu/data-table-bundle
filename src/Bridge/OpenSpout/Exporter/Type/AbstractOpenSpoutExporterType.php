@@ -11,6 +11,7 @@ use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportFile;
 use Kreyu\Bundle\DataTableBundle\Exporter\Type\AbstractExporterType;
+use Kreyu\Bundle\DataTableBundle\Exporter\Type\JoinsArrayValuesTrait;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use OpenSpout\Common\Entity\Cell;
@@ -24,6 +25,8 @@ use Symfony\Component\Filesystem\Filesystem;
 
 abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
 {
+    use JoinsArrayValuesTrait;
+
     private const FORMULA_PREFIX = '=';
 
     /**
@@ -83,6 +86,21 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         $writer = $this->getWriter($options);
         $writer->openToFile($path);
 
+        try {
+            $this->writeRows($writer, $view, $options);
+        } finally {
+            $writer->close();
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @throws IOException
+     * @throws WriterNotOpenedException
+     */
+    private function writeRows(WriterInterface $writer, DataTableView $view, array $options): void
+    {
         /** @var bool $useHeaders */
         $useHeaders = $options['use_headers'];
         $headerRow = $useHeaders ? $view->headerRow : null;
@@ -100,8 +118,6 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
                 $this->getStyle($valueRow, 'value_row_style', $options),
             ));
         }
-
-        $writer->close();
     }
 
     /**
@@ -178,17 +194,43 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
         return $style;
     }
 
+    /**
+     * @internal
+     */
     protected function isOpenSpout4(): bool
     {
         return method_exists(Row::class, 'setStyle');
     }
 
+    /**
+     * @internal
+     *
+     * @return non-empty-string
+     */
+    protected function getTempFolder(array $options): string
+    {
+        /** @var non-empty-string $directory */
+        $directory = $options['tempnam_dir'];
+        $isUsable = stream_is_local($directory) && is_dir($directory) && is_writable($directory);
+
+        if ($isUsable) {
+            return $directory;
+        }
+
+        return sys_get_temp_dir();
+    }
+
+    /**
+     * @internal
+     */
     protected function escapeFormulaText(string $value): string
     {
         return $value;
     }
 
     /**
+     * @internal
+     *
      * @return list<string>
      */
     protected function getFormulaPrefixes(): array
@@ -258,12 +300,21 @@ abstract class AbstractOpenSpoutExporterType extends AbstractExporterType
             return null;
         }
 
+        $isArray = is_array($value);
+
+        if ($isArray) {
+            return $this->joinArrayValues($value);
+        }
+
         $isScalar = is_scalar($value);
 
         if ($isScalar) {
             return $value;
         }
 
-        throw new UnexpectedTypeException($value, 'scalar, \DateTimeInterface, \DateInterval or null');
+        throw new UnexpectedTypeException(
+            $value,
+            'scalar, array, \Stringable, \DateTimeInterface, \DateInterval or null',
+        );
     }
 }

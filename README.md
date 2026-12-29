@@ -47,10 +47,6 @@ Works with Doctrine ORM and arrays out of the box. Write a proxy query to [plug 
 [Themes]: https://data-table-bundle.swroblewski.pl/docs/features/theming
 [Export]: https://data-table-bundle.swroblewski.pl/docs/features/exporting
 
-> [!WARNING]
-> This bundle is still in development and can change drastically.
-> It's **not production ready**: backwards compatibility isn't guaranteed until the first stable release.
-
 ## Familiarity
 
 If you've worked with Symfony forms, you'll feel at home. Define the table in a type class:

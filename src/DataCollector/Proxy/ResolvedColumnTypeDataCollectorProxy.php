@@ -80,13 +80,23 @@ class ResolvedColumnTypeDataCollectorProxy implements ResolvedColumnTypeInterfac
     public function buildHeaderView(ColumnHeaderView $view, ColumnInterface $column, array $options): void
     {
         $this->proxiedType->buildHeaderView($view, $column, $options);
-        $this->dataCollector->collectColumnHeaderView($column, $view);
+
+        $isOutermostType = $this->isOutermostType($column);
+
+        if ($isOutermostType) {
+            $this->dataCollector->collectColumnHeaderView($column, $view);
+        }
     }
 
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         $this->proxiedType->buildValueView($view, $column, $options);
-        $this->dataCollector->collectColumnValueView($column, $view);
+
+        $isOutermostType = $this->isOutermostType($column);
+
+        if ($isOutermostType) {
+            $this->dataCollector->collectColumnValueView($column, $view);
+        }
     }
 
     public function buildExportHeaderView(ColumnHeaderView $view, ColumnInterface $column, array $options): void
@@ -102,5 +112,10 @@ class ResolvedColumnTypeDataCollectorProxy implements ResolvedColumnTypeInterfac
     public function getOptionsResolver(): OptionsResolver
     {
         return $this->proxiedType->getOptionsResolver();
+    }
+
+    private function isOutermostType(ColumnInterface $column): bool
+    {
+        return $column->getConfig()->getType() === $this;
     }
 }

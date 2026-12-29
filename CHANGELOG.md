@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.0
 
 ## Breaking changes
 
@@ -24,7 +24,7 @@ Column values render from one Twig template per column type and the theme and te
 - Out of the box themes for daisyUI 5, Tailwind 4, Bootstrap 5 and Tabler, rendering/supporting all features bundle offers
 - Custom themes go in `templates/data_table/theme/<theme>.html.twig`, their column templates in `templates/data_table/theme/<theme>/column/<column>.html.twig`, see the bundle's template directory structure. Bundle theme paths use `theme/` instead of `themes/`
 - **Theme blocks lost their `kreyu_data_table_` prefix**, see [migrating custom themes](#migrating-custom-themes)
-- **`data_table_form_aware()`, `DataTableRendererInterface::renderDataTableFormAware()` and the `kreyu_data_table_form_aware` block are removed** as they caused invalid HTML and broken tables and forms. Render your forms alongside the data table and link the fields with the native `form` attribute - [form fields in cells](https://data-table-bundle.swroblewski.pl/docs/components/columns#form-fields-in-cells):
+- **`data_table_form_aware()`, `DataTableExtension::renderDataTableFormAware()` and the `kreyu_data_table_form_aware` block are removed** as they caused invalid HTML and broken tables and forms. Render your forms alongside the data table and link the fields with the native `form` attribute - [form fields in cells](https://data-table-bundle.swroblewski.pl/docs/components/columns#form-fields-in-cells):
   ```diff
   -{{ data_table_form_aware(products, form, form_variables={ attr: { id: 'products-form' } }) }}
   -<button form="products-form">Save</button>
@@ -49,9 +49,12 @@ Column values render from one Twig template per column type and the theme and te
   ```
 
 - **`defaults.themes` is now empty by default** - set `defaults.theme` to your theme of choice, either built-in, or custom you create yourself. It defaults to `base`, which every table includes, see [migrating custom themes](#migrating-custom-themes)
-- **The `bootstrap-modal` Stimulus controller is deprecated and the per-page select (`select_form` block) submits through the `state` controller** - modals, confirmations and the filters dialog use the native `<dialog>` element through the new `dialog` controller. Enable both in `assets/controllers.json`. Encore apps that install the bundle's assets from `file:vendor/kreyu/data-table-bundle/assets` reinstall the package (`npm install --force` or `yarn install --force`):
+- **The `bootstrap-modal` Stimulus controller is removed and the per-page select (`select_form` block) submits through the `state` controller** - modals, confirmations and the filters dialog use the native `<dialog>` element through the new `dialog` controller. Remove `bootstrap-modal` from `assets/controllers.json` and enable the other two there. Encore apps that install the bundle's assets from `file:vendor/kreyu/data-table-bundle/assets` reinstall the package (`npm install --force` or `yarn install --force`):
   ```diff
    "@kreyu/data-table-bundle": {
+  -    "bootstrap-modal": {
+  -        "enabled": true
+  -    },
   +    "dialog": {
   +        "enabled": true
   +    },
@@ -61,7 +64,7 @@ Column values render from one Twig template per column type and the theme and te
        },
   ```
 
-- **Rendering moved from `DataTableExtension` to `DataTableRendererInterface`**:
+- **Rendering and URL methods moved from `DataTableExtension` to `DataTableRendererInterface`**, and `DataTableExtension` is now `final` - decorate `DataTableRendererInterface` instead of extending it:
   ```diff
   -public function __construct(private DataTableExtension $extension) {}
   +public function __construct(private DataTableRendererInterface $renderer) {}
@@ -72,9 +75,8 @@ Column values render from one Twig template per column type and the theme and te
 
 - **Theme markup changed**, update CSS that targets it:
   - every theme: search button after the search input (override `action_search_submit` with an empty block to remove it), small controls (`btn-sm`, `form-control-sm`, `input-sm`, `pagination-sm`, 32 px in Tailwind; set an action's `attr` class for the old size), action buttons that don't wrap their label, actions columns right-aligned, header included
-  - `base`: dropdown actions render as `<details>` with a `<summary>`, `async_placeholder` progress bar has no inline `style`
+  - `base`: dropdown actions render as `<details>` with a `<summary>`
   - Bootstrap 5 and Tabler: search input in an `input-group`, with `action_search_attr`; no `card-actions` toolbar wrapper; `.pagination` on the page links' wrapper instead of the footer row; filter rows `col-12 col-md-6` in a `row g-3`, without `mb-3`
-  - daisyUI and Tailwind: `not-prose` on the root, daisyUI's also sets `text-base-content` and `leading-normal`, which compete with a `root_attr` class; filters in a two-column grid; Tailwind root without `overflow-hidden`, so content you add to the root rounds its own corners
 - **Bootstrap 5 and Tabler modal actions render `.modal-dialog` and `.modal-content` themselves**:
   ```diff
   -<div class="modal-dialog">
@@ -86,10 +88,9 @@ Column values render from one Twig template per column type and the theme and te
   ```
 
 - **The filter form moved from an inline panel into a modal `<dialog>`** opened by a **Filters** toolbar button, for customization see [migrating custom themes](#migrating-custom-themes). The goal for this refactor was to prevent excessive page layout shifts on large filters, and to ease out custom advanced filter themes and layouts. Tests open it through `kreyu-filters-button`:
-  ```diff
-  -await page.getByTestId('kreyu-filters').locator('summary').click();
-  +await page.getByTestId('kreyu-filters-button').click();
-  +await expect(page.getByTestId('kreyu-filters-dialog')).toBeVisible();
+  ```js
+  await page.getByTestId('kreyu-filters-button').click();
+  await expect(page.getByTestId('kreyu-filters-dialog')).toBeVisible();
   ```
 
 - **Tabler adds `btn-icon` only to actions with `icon_only`** - set the option and give the action a label, which becomes its `title`:
@@ -102,8 +103,56 @@ Column values render from one Twig template per column type and the theme and te
    ]);
   ```
 
+- **Bootstrap 5 and Tabler render the trigger of a confirmable link as `<button type="button">` without `href`** - only the confirm link has the URL, so neither a hover nor a middle click can skip the confirmation. Update CSS, scripts and tests that look for the link:
+  ```diff
+  -a[data-bs-toggle="modal"][href="/products/1/delete"]
+  +button[data-testid="kreyu-products--row-action--delete--1--confirmation-trigger"]
+  ```
+
+### Removed API
+
+Every deprecation is gone, 1.0 has none:
+
+| Removed | Use instead |
+|---------|-------------|
+| `setName()`, `setOptions()` and `setOption()` of the data table, action and exporter config builders | `createNamedBuilder()` of the matching factory, with the name and the options |
+| `ActionConfigInterface::isConfirmable()`, `ActionConfigBuilderInterface::setConfirmable()` | the `confirmation` option |
+| `DataTableBuilderInterface::ACTIONS_COLUMN_PRIORITY` | the `priority` option of the actions column |
+| `Filter::apply()` | `Filter::handle()` |
+| `apply()` of `FilterTypeExtensionInterface` and `AbstractFilterTypeExtension` | a filter handler, or the `FilterEvents::PRE_HANDLE` and `POST_HANDLE` events |
+| `FilterConfigBuilder::setEmptyData()` and `getEmptyData()` | the table's default filtration data |
+| `Bridge\Doctrine\Orm\Filter\Type\CallbackFilterType` and its `kreyu_data_table.filter.type.doctrine_orm_callback` service | `Filter\Type\CallbackFilterType` |
+| `Bridge\OpenSpout\Exporter\Type\AbstractExporterType` | `AbstractOpenSpoutExporterType` |
+| `Bridge\PhpSpreadsheet\Exporter\Type\AbstractExporterType` | `AbstractPhpSpreadsheetExporterType` |
+| `ExportStrategy::INCLUDE_CURRENT_PAGE`, `INCLUDE_ALL` and `getNonDeprecatedCase()` | `ExportStrategy::IncludeCurrentPage` and `IncludeAll` |
+| `default_filename` option of `ExportDataType` | `ExportData::$filename` |
+| `DataTableDataExtractorInterface::extractValueRows()` | `DataTableInterface::getItems()` |
+| `kreyu_data_table.themes` config key | `kreyu_data_table.defaults.themes` |
+
 ### PHP API
 
+- **Strings are never called as functions** in the `icon`, `icon_attr`, `href`, `target`, `currency`, `template_path` and `template_vars` column options and in row attributes, so an icon named `link` or `file` works. Pass a closure instead:
+  ```diff
+   $builder->addColumn('website', LinkColumnType::class, [
+  -    'href' => 'App\Url::normalize',
+  +    'href' => Url::normalize(...),
+   ]);
+  ```
+
+- **`PaginationData::fromArray()` takes `per_page`** instead of `perPage`:
+  ```diff
+  -PaginationData::fromArray(['page' => 1, 'perPage' => 50]);
+  +PaginationData::fromArray(['page' => 1, 'per_page' => 50]);
+  ```
+
+- **`DataTableTypeTestCase::createDataTable()` and `createNamedDataTable()` pass `$options` as options** and take the rows in a new `$data` argument. They used `$options` as the rows before:
+  ```diff
+  -$this->createDataTable([['id' => 1]]);
+  +$this->createDataTable([], [['id' => 1]]);
+  ```
+
+- **The automatic `__actions` column holds `ActionInterface` objects in its `actions` option** instead of builders
+- `FormUtil`, `StringUtil`, `RewindableGeneratorIterator` and `RowIterator` are `@internal`
 - **Registries create types on demand** - invalid types and type extensions throw when the type is requested, not when the registry is built. Registries built by hand, like in tests, now look like this:
   ```diff
    new ColumnRegistry(
@@ -117,9 +166,10 @@ Column values render from one Twig template per column type and the theme and te
        new ResolvedColumnTypeFactory(),
   ```
 
+- **`DataTableInterface::sort()`, `filter()`, `paginate()` and `personalize()` take `bool $persistence = true`**, as `DataTable` already did. Custom implementations add the parameter
 - **New interface methods**:
-  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`, `setFiltrationForm(?FormInterface $filtrationForm): static`, `getFiltrationForm(): ?FormInterface`
-  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`, `getKeyset(): bool|array`, `isKeysetWithoutCount(): bool`, `getCursorParameterName(): string`, `getLabelStrategy(): LabelStrategyInterface`
+  - `DataTableInterface`: `setColumnVisibilityGroup()`, `getColumnVisibilityGroup()`, `isDeferred()`, `getTurboFrameId(): string`, `setFiltrationForm(?FormInterface $filtrationForm): static`, `getFiltrationForm(): ?FormInterface`, `getBatchSelectionScope(): ?string`
+  - `DataTableConfigInterface`: `getPaginationFactory()`, `getColumnVisibilityGroups()`, `getColumnVisibilityGroupParameterName()`, `getGroupBy()`, `isAsync()`, `getAsyncLoading()`, `getFormThemes()`, `getKeyset(): bool|array`, `isKeysetWithoutCount(): bool`, `getCursorParameterName(): string`, `getSelectAllParameterName(): string`, `getLabelStrategy(): LabelStrategyInterface`
   - `DataTableConfigBuilderInterface`: `setPaginationFactory()`, `setColumnVisibilityGroups()`, `setGroupBy()`, `setAsync()`, `setAsyncLoading()`, `setParameterNames()`, `setFormThemes()`, `setKeyset(bool|array $keyset): static`, `setKeysetWithoutCount(bool $keysetWithoutCount): static`, `setLabelStrategy(?LabelStrategyInterface $labelStrategy): static`
   - `ResultSetInterface`: `getNextCursor(): ?string`, `getPreviousCursor(): ?string`, `hasNextPage(): ?bool` (`null` = derive it from the total), `getBatches(): iterable` (the items grouped by the query that fetched them; return `[$this->getIterator()]` for one page)
   - `PaginationInterface`: `getNextPageCursor(): ?string`, `getPreviousPageCursor(): ?string`
@@ -129,13 +179,8 @@ Column values render from one Twig template per column type and the theme and te
   - `DataTableTypeExtensionInterface`: `buildExportView()`
   - `ResolvedExporterTypeInterface`: `export()`
   - `DataTableDataCollectorInterface`: `collectColumnTemplate()`, `collectColumnTemplateWarning()`, `getColumnTemplateWarningCount()`
-- **`getOption('async_loading')` now returns `AsyncLoading` enum**:
-  ```diff
-  -if ($config->getOption('async_loading') === 'lazy') {
-  +if ($config->getOption('async_loading') === AsyncLoading::Lazy) {
-  ```
-
 - **If your application aliases `PersistenceSubjectProviderInterface`, that alias becomes the default subject provider** of every feature. The `kreyu_data_table.filtration.persistence.adapter` and `kreyu_data_table.personalization.persistence.adapter` tags are removed; nothing reads them
+- **Saved filters, sorting, pages and personalization start from the table's defaults after the upgrade** - the cache adapter saves them under new keys, so data of older versions can't break a table. The old data stays in the cache until you clear it, which also resets what users saved since: `bin/console cache:pool:clear kreyu_data_table.persistence.cache.default`
 - **`DataTableInterface::createFiltrationFormBuilder()` takes no arguments, and `FiltrationDataType` has no `data_table_view` option** - custom `DataTableInterface` implementations drop the parameter too:
   ```diff
   -$dataTable->createFiltrationFormBuilder($view);
@@ -195,7 +240,23 @@ Column values render from one Twig template per column type and the theme and te
   +    : $expr->lower($right);
   ```
 
+- **Batched exports and "all rows" tables order by the root identifier last**, so no row repeats or goes missing between batches. Queries with a composite identifier, `DISTINCT` or `GROUP BY` keep their own order
+- **`AbstractComparisonExpressionTransformer::transform()` returns `mixed`** and leaves expressions other than comparisons, `IN` and `NOT IN` unchanged instead of throwing
+
 ### Exports
+
+- **Exported headers are translated like the page**, also when the column sets no translation domain, and values also when `value_translation_domain` is `null`. To export the raw header, set its domain to `false`:
+  ```diff
+   $builder->addColumn('code', TextColumnType::class, [
+  +    'header_translation_domain' => false,
+   ]);
+  ```
+
+- **`AbstractPhpSpreadsheetExporterType::appendRow()` gained a third parameter**. If your exporter type overrides it, add the parameter:
+  ```diff
+  -protected function appendRow(Worksheet $worksheet, array $data): void
+  +protected function appendRow(Worksheet $worksheet, array $data, bool $writeFormulas = false): void
+  ```
 
 - **`ExporterTypeInterface::export()` returns `?ExportFile`** - `null` hands the export to the parent type. Export through the exporter, which asks the parent types:
   ```diff
@@ -203,7 +264,7 @@ Column values render from one Twig template per column type and the theme and te
   +$file = $exporter->export($view, $filename);
   ```
 
-- **Exports write values that start with `=` as plain text**, set `pre_calculate_formulas` to `true` to export formulas again:
+- **Exports write values that start with `=` as plain text**, and CSV exports also prefix text that starts with `+`, `-`, `@`, a tab or a carriage return with `'`. Set `pre_calculate_formulas` to `true` to export formulas again:
   ```diff
    $builder->addExporter('xlsx', XlsxExporterType::class, [
   +    'pre_calculate_formulas' => true,
@@ -245,30 +306,20 @@ Column values render from one Twig template per column type and the theme and te
 
 - **Dotted filter names use `:` in URLs instead of `__`** - `filter_products[author.name]` is now sent as `filter_products[author:name]` instead of `filter_products[author__name]`, bookmarked URLs with the old key no longer apply that filter. **Bundle URLs drop their `cursor_<name>`, `_kreyu_hash` and `_kreyu_expiration` query parameters** - rename your own parameters with those names
 - **Filter form keeps the current page with `should_reset_to_first_page: false`, and keeps the sorting**
+- **`DataTableEvents::PRE_INITIALIZE` runs before the first filtering**, also when the URL has filters, so conditions its listeners add stay in every filtering. If a listener reads the filters, sorting or page of the request, move it to `POST_INITIALIZE`
 - **`ArrayProxyQuery` with an explicit total item count treats the data as the current page** and doesn't slice it. Sorting sorts that page only. If you pass every row, drop the count:
   ```diff
   -$query = new ArrayProxyQuery($products, count($products));
   +$query = new ArrayProxyQuery($products);
   ```
 
-- **`PaginationInterface::getTotalItemCount()` and `getPageCount()` now return `?int`**, since tables with `keyset_without_count` don't count the total items for faster pagination. **`PaginationContext::$totalItemCount` is `?int`, and the context has `nextPageCursor`, `previousPageCursor` and `hasNextPage`**, custom implementations need new params:
+- **`PaginationInterface::getTotalItemCount()` and `getPageCount()` now return `?int`**, since tables with `keyset_without_count` don't count the total items for faster pagination. Code that calls them must handle `null`:
   ```diff
   -public function getTotalItemCount(): int
   +public function getTotalItemCount(): ?int
 
   -public function getPageCount(): int
   +public function getPageCount(): ?int
-
-   return new CustomPagination(
-       currentPageNumber: $context->currentPageNumber,
-       currentPageItemCount: $context->currentPageItemCount,
-       totalItemCount: $context->totalItemCount,
-       itemNumberPerPage: $context->itemNumberPerPage,
-       visiblePagesRange: $context->visiblePagesRange,
-  +    nextPageCursor: $context->nextPageCursor,
-  +    previousPageCursor: $context->previousPageCursor,
-  +    hasNextPage: $context->hasNextPage,
-   );
   ```
 
 - **The `Kreyu\Bundle\DataTableBundle\Sorting\Direction` and `SortDirection` enums are removed** - use strings, PHP 8.6's `\SortDirection` (polyfilled below 8.6) or Doctrine's `Order`. **`SortingColumnData::setDirection()` takes `mixed`**, and **`getDirection()` returns `?\SortDirection`** instead of `'asc'`, `'desc'` or `'none'`; `null` means the column isn't sorted. Compare against the enum, or call the new `getDirectionValue()` for the string representation:
@@ -286,14 +337,39 @@ Column values render from one Twig template per column type and the theme and te
   +$parameters[$name] = $sortingColumnData->getDirectionValue();
   ```
 
+- **Active `EntityFilterType` filters show the form's `choice_label`** when the filter sets none
+
 ### Actions
 
-- **`FormActionType` throws when `csrf_token_id` is set and `method` is `GET`**, remove the method override, `POST` method is auto used when csrf token is set:
+- **`ModalActionType`, `DropdownActionType` and `RowDetailsActionType` reject the `confirmation` option**, it did nothing there. For dropdowns, set it on the items:
   ```diff
-   $builder->addRowAction('delete', FormActionType::class, [
-  -    'method' => 'GET',
-       'csrf_token_id' => 'delete_product',
+   $builder->addRowAction('more', DropdownActionType::class, [
+  -    'confirmation' => true,
+       'actions' => [
+           $builder->createRowAction('delete', FormActionType::class, [
+  +            'confirmation' => true,
+           ]),
+       ],
    ]);
+  ```
+
+- **Batch actions ask for confirmation by default**, and the dialog shows how many rows they hit. To run one without asking, set `confirmation` to `false`:
+  ```diff
+   $builder->addBatchAction('archive', FormActionType::class, [
+  +    'confirmation' => false,
+   ]);
+  ```
+  Custom action types read `$view->vars['confirmation']` instead of `$options['confirmation']`, which is now `null` when the app sets nothing. Types that allow only `false` must also set it as the default
+
+- **Attributes of confirmable actions move to the confirm button**, such as `data-turbo-method`, `data-action` and `download`, so they apply once the user confirms. `class`, `id`, `style`, `title`, `data-testid` and `aria-*` stay on the button that opens the dialog
+- **Ticked rows stay selected across pages, sorting and filters.** To keep ticks per page, set `batch_remember_selection` to `false`. Themes that override `batch_action_bar_title` must render the `batch_action_bar_selection` block, or ticks stay per page
+- **Ticks are cleared once a batch action is sent**, also with `batch_remember_selection: false`
+- **Ids of dropdown items contain the dropdown's name**, and form ids follow the action's `identifier`. Same-named actions in two dropdowns, or a global and a batch action with the same name, no longer share an id:
+  ```diff
+  -products--row-action--delete--3
+  +products--row-action--more--delete--3
+  -products-action-delete-form-3
+  +products--row-action--delete--3--form
   ```
 
 - **Batch actions write the selected ids to `data-<identifier>` with hyphens** - `identifier_name: product_id` gives `data-product-id`, not `data-product_id`. Scripts that read `dataset.product_id` must now use `dataset.productId`:
@@ -302,13 +378,13 @@ Column values render from one Twig template per column type and the theme and te
   +const ids = JSON.parse(link.dataset.productId);
   ```
 
-- **`ActionsColumnType` no longer requires passing in `ActionFactoryInterface`**, its action `type_options` now accept arrays only, and actions in its `actions` option are now row actions, so their ids and test ids contain `--row-action--` instead of `--global-action--`:
+- **`ActionsColumnType` no longer requires passing in `ActionFactoryInterface`**, its action `type_options` now accept arrays only, and actions in its `actions` option are now row actions, so the ids of their confirmations contain `--row-action--` instead of `--global-action--`:
   ```diff
   -new ActionsColumnType($actionFactory),
   +new ActionsColumnType(),
 
-  -page.getByTestId('kreyu-products--global-action--delete--3--confirmation-trigger')
-  +page.getByTestId('kreyu-products--row-action--delete--3--confirmation-trigger')
+  -products--global-action--delete--3
+  +products--row-action--delete--3
   ```
 
 ## Migrating custom themes
@@ -317,7 +393,7 @@ As said before, templating has been completely rewritten. We apologize for this 
 
 Apps with their own data table theme or block overrides. Default themes need nothing.
 
-1. Replace the bundle's `themes/` directory with `theme/` in your config, templates and Tailwind or daisyUI `@source` lines. The bundle doesn't map the old paths:
+1. Replace the bundle's `themes/` directory with `theme/` in your config and templates. The bundle doesn't map the old paths:
 
    `config/packages/kreyu_data_table.yaml`:
 
@@ -334,17 +410,6 @@ Apps with their own data table theme or block overrides. Default themes need not
    ```diff
    -{% extends '@KreyuDataTable/themes/bootstrap_5.html.twig' %}
    +{% extends '@KreyuDataTable/theme/bootstrap_5.html.twig' %}
-   ```
-
-   `assets/styles/app.css` (for daisyUI, change the `daisyui.html.twig` and `daisyui` lines the same way):
-
-   ```diff
-   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind.html.twig";
-   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/_svg_icons.html.twig";
-   -@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/themes/tailwind";
-   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind.html.twig";
-   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/_svg_icons.html.twig";
-   +@source "../../vendor/kreyu/data-table-bundle/src/Resources/views/theme/tailwind";
    ```
 2. List the blocks your themes define (bash):
    ```bash
@@ -371,19 +436,15 @@ Renamed blocks keep their markup - `templates/data_table/theme/acme.html.twig`:
  {% endblock %}
 ```
 
-<details><summary>Renamed and removed blocks (26)</summary>
+<details><summary>Renamed and removed blocks (22)</summary>
 
 | Old block | New block | Note |
 |-----------|-----------|------|
-| `action_bar_filters` | `action_filter` | Removed. `action_filter` renders the **Filters** button and dialog through `toolbar_dialog` |
-| `action_bar_filters_icon` | `action_filter_icon` | Removed. `action_filter_icon` renders the **Filters** button's icon |
 | `action_button_control` in `base` | `action_link_control` | Removed from `base`. Overrides that call `parent()` in a theme extending `base` no longer compile; diff below |
 | `action_link_dropdown_item_control` in `base` | `action_link_control` | Removed from `base`. Overrides that call `parent()` in a theme extending `base` no longer compile; diff below |
-| `checkbox_column_input` in daisyUI | daisyUI's `checkbox.html.twig` column template | Removed |
 | `column_<type>_header` | `header` block of a themed `<type>.html.twig` | Removed; columns render from templates, see below |
 | `column_<type>_value` | `value` block of a themed `<type>.html.twig` | Removed; columns render from templates, see below |
 | `column_value` | `value` block of a themed `column.html.twig` | Removed |
-| `end_aligned_column_value` in daisyUI | daisyUI's `number.html.twig` and `money.html.twig` column templates | Removed |
 | `filtration_form` | `filtration_form_content` | |
 | `filtration_widget` | `filtration_form_content` | Its wrapper `<div>` is now in `filters_form` |
 | `kreyu_data_table` | `data_table` | |
@@ -461,16 +522,15 @@ Your copy keeps the built-in template's file name. `extends '@KreyuDataTable/col
 
 </details>
 
-<details><summary>Changed variables and markup (14)</summary>
+<details><summary>Changed variables and markup (13)</summary>
 
 | Blocks | Old | New |
 |--------|-----|-----|
 | Action blocks | `block_theme` variable | Removed; nothing read it |
 | `action_bar` | Your theme renders active filter chips elsewhere | `base` renders them in `action_bar`. Remove yours or override `action_bar`, or they show twice |
 | `action_button_control`, `action_link_dropdown_item_control` in Bootstrap 5, Tabler, daisyUI and Tailwind | Call `parent()` | Render `action_link_control` and pass their classes in `base_classes` and `variant_classes` (Bootstrap 5, Tabler) or `link_control_class` (daisyUI, Tailwind). Your `action_link_control` override now applies to them too |
-| `action_filter` | `action_bar_filters_attr`, `action_bar_filters_summary_attr` and `action_bar_filters_content_attr` on a `<details data-testid="kreyu-filters">` | `dialog_*` variables of `toolbar_dialog`, such as `dialog_attr` and `dialog_button_attr`, on a button that opens a `<dialog>`; diff below |
-| `action_filter` in Bootstrap 5 and Tabler | `attr` on the collapse toggle of the `#<form id>__collapse` element | `dialog_button_attr`. The collapse toggle and element are gone; diff below |
-| `action_form_control`, `action_link_control` | Your theme renders the confirmation dialog of link, button, form and dropdown item actions | `base` renders it when the action sets `confirmation`, which stays opt-in (`false` by default). Turn it off around `parent()`; diff below |
+| `action_filter` in Bootstrap 5 and Tabler | `attr` on the collapse toggle of the `#<form id>__collapse` element | `dialog_*` variables of `toolbar_dialog`, such as `dialog_attr` and `dialog_button_attr`. The collapse toggle and element are gone; diff below |
+| `action_form_control`, `action_link_control` | Your theme renders the confirmation dialog of link, button, form and dropdown item actions | `base` renders it when the action sets `confirmation`, and for batch actions also by default. Turn it off around `parent()`; diff below |
 | `action_search` | Search input | Input, then the `action_search_submit` button, also in overrides that call `parent()`. Override `action_search_submit` with an empty block to remove the button |
 | Column templates | `block_name`, `block_theme` and `theme` variables | Removed |
 | `data_table` and every block with a link or form | `<turbo-frame id="kreyu_data_table_{{ name }}">` and `data-turbo-frame="_self"` | The `turbo_frame_id` view variable, from `DataTableInterface::getTurboFrameId()`, so `isRequestFromTurboFrame()` matches the request; diff below |
@@ -479,18 +539,6 @@ Your copy keeps the built-in template's file name. `extends '@KreyuDataTable/col
 | `pagination` | Rendered `data_table_pagination(pagination)`; nothing rendered the block | Renders the pagination markup, the former `pagination_widget`. Remove an old override that calls `data_table_pagination()`: it now calls itself |
 | `pagination`, `pagination_controls`, `pagination_counters`, `pagination_counters_message` | `page_count` and `total_item_count` are integers | `null` on tables with `keyset_without_count`. `base` shows the controls when there's a previous or next page, and the page numbers and last-page link only with a page count; diff below |
 | `pagination_per_page_form`, `select_form` | Inline `onchange` on the select | `data-action="kreyu--data-table-bundle--state#submit"` on the select. Keep it in `select_form` overrides that skip `parent()`, keep `kreyu--data-table-bundle--state` in `form_attr['data-controller']`, and remove `select_attr.onchange`, or the form submits twice |
-
-`action_filter`, styled through the dialog variables:
-
-```diff
--{% block action_bar_filters %}
--    {% with { action_bar_filters_attr: { class: 'filters' }, action_bar_filters_summary_attr: { class: 'filters-toggle' } } %}
-+{% block action_filter %}
-+    {% with { dialog_attr: { class: 'filters' }, dialog_button_attr: { class: 'filters-toggle' } } %}
-         {{ parent() }}
-     {% endwith %}
- {% endblock %}
-```
 
 `action_filter` in Bootstrap 5 and Tabler:
 
@@ -561,13 +609,16 @@ Your own Turbo frame or frame target:
 - **[Feature]** Deferred data table loading through lazy Turbo frames, with `async` and `async_loading` options, the `AsyncLoading` enum and `isAsync()` / `getAsyncLoading()` on config (https://github.com/Kreyu/data-table-bundle/pull/240)
 - **[Feature]** Column templates: one Twig template per column type, extended with `{% extends %}` and `{{ parent() }}`, set with the column `template` option as a full path, like `'template' => 'data_table/column/weight.html.twig'`. Your templates go in `templates/data_table/column/`, subdirectories included; other paths fail when column is built, with "Move it to …" naming the right path. Column on theme `bootstrap_5` renders `templates/data_table/theme/bootstrap_5/column/<file>` if it exists, then, for built-in templates, `@KreyuDataTable/theme/bootstrap_5/column/<file>`, then the template itself; themes your theme extends are searched too. `kreyu_data_table.template_directory` (default `data_table`, relative to Twig's default path) sets the `templates/data_table/` directory. Missing column templates fail with "Looked in: …", listing every path tried. `{% extends '@KreyuDataTable/column/number.html.twig' %}` and `{% embed %}` render the `number.html.twig` of table's theme, such as Bootstrap 5's copy; to change built-in column template in every theme, override it in `templates/bundles/KreyuDataTableBundle/column/number.html.twig`. Column templates can define `label` block to change what sits inside the header cell next to the sort link and header filter. The profiler shows each column's template and paths it looked in and warns about column templates extending another theme's copy, with the count in the toolbar. See [theming](https://data-table-bundle.swroblewski.pl/docs/features/theming)
 - **[Feature]** Themes: `defaults.theme` selects a shipped theme with one value (`base`, `bootstrap_5`, `tabler`, the new daisyUI 5 `daisyui` and Tailwind CSS 4 `tailwind`) or your own, `theme: acme` uses `templates/data_table/theme/acme.html.twig` and fails the container build if the file is missing. `defaults.icons` selects its icon theme; new `icons_none.html.twig` renders no icons. Every table's theme list starts with `base` when it's missing, also after `{% data_table_theme … only %}`, so your theme needs `extends` only to call `parent()`. daisyUI and Tailwind tables keep their look inside a Tailwind Typography `prose` element
-- **[Feature]** Theme hooks: `root_attr`, `cell_attr`, `value_cell_attr`, `active_filters_attr`, `disabled_attr`; native `<dialog>` modals and confirmations with attribute hooks for the modal, its box, title, description, close and cancel buttons; search button after the search input (`action_search_submit` and `action_search_submit_icon` blocks, `action_search_submit_attr` variable). `base` theme splits its action bar into blocks that other themes restyle with `{{ parent() }}` and `*_attr` variables: `action_bar_header`, `action_bar_title`, `action_bar_toolbar`, `toolbar_dialog_content`, `export_form_fields`, `export_form_submit`, `personalization_form_column_list`, `personalization_form_column_list_items`
+- **[Feature]** Theme hooks: `root_attr`, `active_filters_attr`, `disabled_attr` and `cell_attr`, which the new `value_cell_attr` column option sets; native `<dialog>` modals and confirmations with attribute hooks for the modal, its box, title, description, close and cancel buttons; search button after the search input (`action_search_submit` and `action_search_submit_icon` blocks, `action_search_submit_attr` variable). `base` theme splits its action bar into blocks that other themes restyle with `{{ parent() }}` and `*_attr` variables: `action_bar_header`, `action_bar_title`, `action_bar_toolbar`, `toolbar_dialog_content`, `export_form_fields`, `export_form_submit`, `personalization_form_column_list`, `personalization_form_column_list_items`
 - **[Feature]** `data-testid` on the search input (`kreyu-search-input`), the search button (`kreyu-search-submit`) and the button that opens a confirmation (`kreyu-[identifier]--confirmation-trigger`). Every test id the bundle renders starts with `kreyu-`
+- **[Feature]** `DataTableEvents::EXPORT_PROGRESS` event after each exported row, to show a progress bar during long exports. `DataTableExportProgressEvent` has the number of exported rows and the total, which is `null` when the data source doesn't count them ([see more](https://data-table-bundle.swroblewski.pl/docs/features/exporting#showing-the-progress))
 - **[Feature]** Exports: exporter types without their own `export()` use their parent type's export, `DataTableEvents::POST_EXPORT` changes or replaces the exported file, and type extensions change the export view with `buildExportView()`. `DataTableEvents::PRE_BATCH` and `POST_BATCH` events around each page or batch of rows, in every data source: `DataTableBatchEvent::getItems()` returns batch's items, so listener can clear or detach Doctrine entities between export batches. `ResultSet` takes the batches in new `batches` argument. Batched Doctrine results don't keep finished batch, so memory stays flat when the listener clears entity manager #186
 - **[Feature]** Extension points: decorate or alias `DataTableRendererInterface` and `ColumnTemplateResolverInterface`; `ChainPersistenceClearer` clears through every service tagged `kreyu_data_table.persistence.clearer`; service aliases for `RequestHandlerInterface` and `PersistenceSubjectProviderInterface`; Doctrine ORM paginator factory, alias resolver, result set factory, expression factory and parameter factory are services with interface aliases, filter handler is `kreyu_data_table.doctrine_orm.filter.handler`; `HttpFoundationRequestHandler` steps are now `protected`
 - **[Feature]** Custom query parameter names with the `parameter_names` option and `defaults.parameter_names`. Invalid or duplicate names throw when config is built
 - **[Feature]** Options on every action type: `disabled` and `disabled_reason` render new `action_disabled_control` block, a button that does nothing, in the action's style, with the reason as a tooltip (`title` in base, Bootstrap tooltip in Bootstrap 5 and Tabler, daisyUI `tooltip`, an anchored tooltip in Tailwind), reachable with keyboard. `icon_only` shows only the icon, with the label as `title` and as visually hidden text (`sr-only` in daisyUI and Tailwind, `visually-hidden` in Bootstrap 5 and Tabler, a plain `<span>` in base, styled through new `icon_only_label_attr` theme variable); built-in themes render the button square (`btn-square` in daisyUI, `size-8` in Tailwind, `btn-icon` in Tabler), actions without an icon ignore it. New `identifier` view variable
-- **[Feature]** `route` and `route_params` options on `LinkActionType`, `ButtonActionType` and `FormActionType`, as on `ModalActionType`; row actions take closures. `href` (or `action`) and `route` together throw a `LogicException`, on `ModalActionType` too. `href` and `action` default to `null` and still render `#` #160. `FormActionType` `csrf_token_id` option, `ModalActionType` `size` option (`sm`, `lg`, `xl` or `full`, mapped to each theme's modal widths; long content scrolls inside the modal). Row action closures get the table's query parameters (filters, sorting, page, items per page, column visibility group) as a second argument, so links bring the user back to the same table state #188
+- **[Feature]** `route` and `route_params` options on `LinkActionType`, `ButtonActionType` and `FormActionType`, as on `ModalActionType`; row actions take closures. `href` (or `action`) and `route` together throw a `LogicException`, on `ModalActionType` too. `href` and `action` default to `null` and still render `#` #160. `FormActionType` `csrf_token_id` option, which makes `POST` the default `method` and throws with `GET`; `ModalActionType` `size` option (`sm`, `lg`, `xl` or `full`, mapped to each theme's modal widths; long content scrolls inside the modal). Row action closures get the table's query parameters (filters, sorting, page, items per page, column visibility group) as a second argument, so links bring the user back to the same table state #188
+- **[Feature]** `route_params` set to `true` passes the table's query parameters to the route, in every action type with a `route` option. In global and batch actions it also takes a closure that gets them, e.g. `fn (array $query) => [...$query, 'reason' => 'discontinued']`
+- **[Feature]** `DataTableUrlGeneratorInterface::generate()` returns a URL that opens a data table with its filters, sorting, page, items per page and column group. Pass a data table, or its type class to read the state from the current request. Other query parameters are left out unless you pass them
 - **[Feature]** `form_themes` data table option and `defaults.form_themes` config apply after the data table theme in every form of the table, so you can replace a filter widget, such as `kreyu_data_table_date_range_widget`, without a data table theme
 - **[Feature]** Sort directions accept PHP's `\SortDirection` and Doctrine's `Order` enums besides `'asc'`, `'desc'` and `'none'` in any case: in `SortingColumnData`, `setDirection()`, `SortingColumnData::fromArray()` and `SortingData::fromArray()`
 - **[Feature]** Personalization supports dotted column names (`author.name`)
@@ -575,21 +626,48 @@ Your own Turbo frame or frame target:
 - **[Feature]** Label strategies: `label_strategy` data table option and `defaults.label_strategy` config set how column, filter and action names become default labels, for example `firstName` → `data_table.column.first_name` translation keys. Implement `LabelStrategyInterface::getLabel(string $name, LabelContext $context)`; `LabelContext` says whether the label is for a column, filter or action. `SentenceLabelStrategy` (`firstName` → `First name`) stays the default #161
 - **[Feature]** `make:data-table` takes an optional entity (`make:data-table ProductDataTableType Product`, or asked interactively) and generates a sortable column for each field with a getter or public property, a Doctrine ORM filter for text, number, boolean and date fields, and default pagination. It lists the fields to add by hand (associations, enum filters, other types) and prints a controller snippet #41
 
+- **[Feature]** Accessible names on filter fields, date range fields, the per-page select and modals, and `aria-sort` on sorted column headers, in every theme. New translation keys `From` and `Until`
+- **[Feature]** `view_timezone` and `model_timezone` options on `DateRangeType`
+- **[Feature]** The `export` column option reads `format`, `timezone`, `separator`, `label_true`, `label_false`, `divisor`, `strip_tags` and `allowed_tags`
+- **[Feature]** `trim`, `lower`, `upper` and comparison expression transformers work on `IN` and `NOT IN` lists. With them, each value gets its own parameter and the expression is a `Comparison` with a `ValueList` as its right side
+- **[Feature]** Persistence turned on for one table, e.g. with `sorting_persistence_enabled`, uses the default adapter and subject provider
+- **[Feature]** Row and batch actions added to or removed from a built data table add or remove the automatic `__actions` and `__batch` columns
+- **[Feature]** OpenSpout exports accept array values, PhpSpreadsheet exports accept `DateInterval` values, and OpenSpout XLSX and ODS exports use `tempnam_dir` for their working files
+- **[Feature]** New `action_confirmation` theme block, the button that opens a confirmation, and `data_table_confirm_button_attributes()` Twig function, the action's attributes that belong on the confirm button
+- **[Feature]** The `actions` option of `DropdownActionType` accepts any callable that returns an iterable, in global and batch dropdowns too, and calls it only when the dropdown is visible
+- **[Feature]** The profiler shows the options passed to filters
+- **[Feature]** Batch selection across pages: ticked rows stay selected while the user pages, sorts and filters, and **Select all rows** selects every row that matches the filters. The action bar, confirmations and modals of batch actions show the number of selected rows, and how many of them the page doesn't show. Actions still get `id[]`, so existing controllers work. Selections above `max_input_vars` and URLs too long for the server are stopped with a message. New `batch_remember_selection` option and `defaults.batch.remember_selection` config, `select_all` parameter name, `data_table_batch_selection_key()` and `data_table_batch_select_all_url()` Twig functions, and `batch_action_bar_selection`, `batch_select_all_rows`, `batch_selected_count` and `batch_dialog_selection` theme blocks
+- **[Feature]** Ticked rows are kept apart per starting query of the table, so a tenant or warehouse switch never mixes them. `DoctrineOrmProxyQuery` does it on its own, with the conditions of `PRE_INITIALIZE` and `PRE_FILTER` listeners, custom proxy queries implement `SelectionScopeProviderInterface`. New `batch_selection_scope` view variable
+- **[Feature]** Performance: every row is built once per render instead of twice, empty cell attributes are skipped, PhpSpreadsheet export time grows linearly with the rows, `ArrayProxyQuery` reads each sort value once, collection and actions columns reuse their child columns and actions between rows, tables with only to-one joins load a page with two queries instead of three, batched exports run one `COUNT` query, and the profiler collects each table once
+
 ## Bugfixes
 
+- **[Bugfix]** Query changes made through `getQuery()` or in `PRE_INITIALIZE`, `PRE_PAGINATE` and `POST_SORT` listeners are no longer lost when the table is filtered
+- **[Bugfix]** URL values: huge page numbers and limits, malformed personalization data and malformed sort property paths no longer cause a server error; a per-page limit without a page number applies; unknown sort columns no longer remove the default sorting; query parameters no longer replace parameters of the route's path in the table's links; `?_query=1` and `?_fragment[]=x` no longer break the page, and links leave out `_fragment`
+- **[Bugfix]** Persistence: user identifiers with reserved cache characters, such as email addresses, work; custom adapters still load the sorting they saved with 0.33; parallel requests no longer lose a saved change; a saved sort by a removed column no longer turns off the default sorting
+- **[Bugfix]** Pagination: tables that show all rows by default (`perPage: null`) keep doing so after a sort or page click; `getItems()` returns the same rows as the view on an out-of-range page; keyset pagination no longer skips rows of entities with a composite identifier; grouped queries with a join no longer throw
+- **[Bugfix]** Filters: "Equals" and "Not equals" with several values no longer cause an SQL error; entity filters find a mix of entity subclasses; active entity filters with several values and no operator no longer throw; date ranges without any date don't count as active; filter names may start with a digit; `SELECT` aliases followed by whitespace work; date and date-time filters use the form's `view_timezone`, in the query and in the active filter
+- **[Bugfix]** Columns: a `formatter` of a number or money column may return text; dates stored as text or timestamps are no longer empty in exports; array data with string keys renders and exports
+- **[Bugfix]** Exports: failed OpenSpout exports no longer leave temporary folders behind; a rejected export form no longer changes the default `ExportData`
+- **[Bugfix]** Form actions with `csrf_token_id` work with Symfony's stateless CSRF protection
+- **[Bugfix]** Batch actions: relative URLs resolve against the current page instead of the site root; the "Select all" checkbox follows the selected rows; form actions accept identifiers with quotes; an identifier shared by several rows is sent once; "Select all" skips disabled checkboxes
+- **[Bugfix]** Modals no longer show the content of their previous opening while the new content loads, and Bootstrap modals no longer stay open after navigating back. In Bootstrap 5 and Tabler, applying the personalization no longer leaves a backdrop that blocks the page, so you can remove the `turbo:submit-end` workaround from your `app.js` #48
+- **[Bugfix]** Bootstrap 5, Tabler and Tailwind: `icon_only` actions no longer make the whole page scroll sideways on narrow screens
+- **[Bugfix]** Bootstrap 5 and Tabler: confirmable form actions work inside dropdowns, button actions there no longer render two modals, and hidden items render none; confirmable links keep their `target`; an unknown `variant` no longer throws with strict Twig variables; the export modal opens when the form's id differs from its name; "Close" is translated; disabled dropdown items keep their padding
+- **[Bugfix]** Profiler: the panel shows the active sorting and filters, and no longer fails for requests that only export and for columns and filters added to a built table; the collector is off when the profiler is
 - **[Bugfix]** Invalid filter values show their validation errors in the filter form, which keeps the typed values and opens the filters dialog #92
 - **[Bugfix]** Dotted filter names (`author.name`) work in sort, pagination and clear filter links, in the filtration view and in Doctrine ORM filters, which threw a DQL syntax error
 - **[Bugfix]** URL state: sort and pagination links keep the search term; submitting the filter form, the per-page select or the column group select keeps the page's other query parameters (`?tab=x`, other tables' state) and the table's sorting, read from new `data_table_url_query_parameters()` Twig function #243; changing filters after sorting or paginating no longer keeps the previous filters applied
 - **[Bugfix]** Invalid URL values: page and per-page values of `0` or less fall back to `1` (`perPage=0` loaded every row), per-page values outside `per_page_choices` fall back to the default limit, malformed sort parameters (`?sort[id]=sideways`) are ignored instead of causing a server error
 - **[Bugfix]** Array data keeps its pagination when sorted after paginating, `ArrayProxyQuery` with an explicit total item count shows pages after the first, and direction `none` no longer sorts descending
-- **[Bugfix]** Doctrine ORM: queries selecting a function expression no longer throw when resolving aliases, tables with `GROUP BY` count total items correctly, date filter values and the start of a date range are sent as dates without a time (they match `DATE` columns on SQLite), the deprecated `CallbackFilterType` runs its callback again, sorting no longer triggers the deprecation "Passing string as $order to addOrderBy() is deprecated" #260, and keyset pagination with an invalid cursor loads the requested page instead of page 1's rows under page N's number
-- **[Bugfix]** Entity filters: match entities whose identifier is a `Uuid` or `Ulid` #208; "in" or "not in" with nothing selected no longer returns an empty table or shows an active filter chip; their chips list every selected entity's label (e.g. "Laptops, Phones") instead of throwing; no Doctrine ORM deprecation "Class "Doctrine\ORM\Proxy\DefaultProxyClassNameResolver" is deprecated" on PHP 8.4+ with native lazy objects
-- **[Bugfix]** Filters: text filters match `%`, `_` and `\` literally (contains, not contains, starts with, ends with); filter data without an operator uses the filter's default operator, so `FiltrationData::fromArray(['name' => 'John'])` searches with "contains"; `FiltrationData::fromArray()` reads `['value' => …, 'operator' => …]` as filter data; date range filters with only a start or an end date no longer trigger an "Undefined array key" warning
-- **[Bugfix]** Exports: exporters get the exported copy of the table from `getDataTable()`, and exporting no longer changes the table's default `ExportData`; PDF exports end in `.pdf` instead of `.dompdf`, `.mpdf` or `.tcpdf` and apply the HTML exporter options (`images_root`, `embed_images`, `use_inline_css`, `generate_sheet_navigation_block`, `edit_html_callback`, `sheet_index` and the separators); PhpSpreadsheet CSV, XLS, ODS and HTML exports no longer end with an empty row; OpenSpout ODS exports no longer break on a value that starts with `=`; OpenSpout `value_row_style` callable receives the value row instead of the header row; OpenSpout and PhpSpreadsheet exporters delete their temporary file when writing fails; exporting a table without an exportable column throws a `LogicException` naming the table instead of writing empty lines; `ExporterTypeTestCase::createDataTableView()` builds views the exporters can read
-- **[Bugfix]** Exported values: date period columns write the start and end dates, dates use the table's timezone when `timezone` isn't set (including `twig.date.timezone`), money columns apply `divisor`, collection columns export each entry the way its own column type does, boolean columns write the translated "Yes"/"No" labels instead of `1` and an empty cell
+- **[Bugfix]** Doctrine ORM: queries selecting a function expression no longer throw when resolving aliases, `TrimExpressionTransformer` works after another transformer, tables with `GROUP BY` count total items correctly, date filter values and the start of a date range are sent as dates without a time (they match `DATE` columns on SQLite), sorting no longer triggers the deprecation "Passing string as $order to addOrderBy() is deprecated" #260, and keyset pagination with an invalid cursor loads the requested page instead of page 1's rows under page N's number
+- **[Bugfix]** Entity filters: match entities whose identifier is a `Uuid` or `Ulid` #208; "in" or "not in" with nothing selected no longer returns an empty table or shows an active filter chip; their chips list every selected entity's label (e.g. "Laptops, Phones") instead of throwing; their clear links work with several selected entities; no Doctrine ORM deprecation "Class "Doctrine\ORM\Proxy\DefaultProxyClassNameResolver" is deprecated" on PHP 8.4+ with native lazy objects
+- **[Bugfix]** Filters: sort, page and clear links no longer tick an unticked checkbox filter, and leave out empty date range fields; clear links work for text fields that hold a list; text filters match `%`, `_` and `\` literally (contains, not contains, starts with, ends with); filter data without an operator uses the filter's default operator, so `FiltrationData::fromArray(['name' => 'John'])` searches with "contains"; `FiltrationData::fromArray()` reads `['value' => …, 'operator' => …]` as filter data; date range filters with only a start or an end date no longer trigger an "Undefined array key" warning
+- **[Bugfix]** Exports: exporters get the exported copy of the table from `getDataTable()`, and exporting no longer changes the table's default `ExportData`; PDF exports end in `.pdf` instead of `.dompdf`, `.mpdf` or `.tcpdf` and apply the HTML exporter options (`images_root`, `embed_images`, `use_inline_css`, `generate_sheet_navigation_block`, `edit_html_callback`, `sheet_index` and the separators); PhpSpreadsheet CSV, XLS, ODS and HTML exports no longer end with an empty row; OpenSpout ODS exports no longer break on a value that starts with `=`; OpenSpout `value_row_style` callable receives the value row instead of the header row; OpenSpout and PhpSpreadsheet exporters delete their temporary file when writing fails; exporting a table without an exportable column throws a `LogicException` naming the table instead of writing empty lines, and rows add no empty lines when every exportable column is hidden; `ExporterTypeTestCase::createDataTableView()` builds views the exporters can read
+- **[Bugfix]** Exported values: date period columns write the start and end dates, dates use the table's timezone when `timezone` isn't set (including `twig.date.timezone`), money columns apply `divisor`, collection columns export each entry the way its own column type does, boolean columns write the translated "Yes"/"No" labels instead of `1` and an empty cell, and stay empty when the `formatter` returns `null`
 - **[Bugfix]** Column rendering: money columns with a `divisor` render an empty value as empty instead of `0`; date periods built with a number of recurrences end at their last date; date, date-time and date period columns show a custom `formatter` result as it is; boolean columns with `value_translation_domain: false` show the label instead of "1"; number, date and other non-text columns with a value translation domain no longer render an empty cell; `header_translation_parameters: null` no longer breaks the header; HTML and icon columns apply `value_attr` in a `<span>` wrapper and HTML columns translate their value when `value_translation_domain` is set; link columns put `value_attr` only on the `<a>`; collection columns render `value_attr` and print no separator after the last item
-- **[Bugfix]** Translations: "Personalize", "In", "Not in" and "Between" are translated in every bundled language, the actions column's default "Actions" header is translated, row checkboxes are labeled "Select row" instead of "Select all checkbox", placeholders and titles of filter and search inputs are translated in their form's translation domain again
-- **[Bugfix]** Actions: confirmations on dropdown item actions are no longer ignored; `null` confirmation types no longer break the Bootstrap 5 theme; Turbo no longer prefetches confirm links on hover, so the action's URL is requested only after the user confirms; `ActionsColumnType` uses the data table's `action_factory`; a closure in any option of a non-row action throws a `LogicException` naming the option, instead of failing in `strtoupper()` or reaching the template
+- **[Bugfix]** Translations: "Personalize", "In", "Not in" and "Between" are translated in every bundled language, the actions column's default "Actions" header is translated, row checkboxes are labeled "Select row" instead of "Select all checkbox", placeholders and titles of filter and search inputs are translated in their form's translation domain again, filter labels and active filter chips use `label_translation_parameters`, `TranslatableInterface` titles and labels of columns, filters and column groups no longer throw with `translation_domain: false` or with translation parameters, and the search input keeps its `Search...` placeholder when `form_options` sets other `attr` values
+- **[Bugfix]** Actions: confirmations on dropdown item actions are no longer ignored; `null` confirmation types no longer break the Bootstrap 5 theme; Turbo no longer prefetches confirm links on hover, so the action's URL is requested only after the user confirms; `ActionsColumnType` uses the data table's `action_factory`; a closure in an option of a non-row action, except `route_params` and `actions` of a dropdown, throws a `LogicException` naming the option, instead of failing in `strtoupper()` or reaching the template
 - **[Bugfix]** Batch actions: actions passed to `addBatchAction()` or `addRowAction()` as builders get the batch or row context instead of keeping the global one, so batch actions get the selected rows; batch modal actions send the selected rows (https://github.com/Kreyu/data-table-bundle/issues/229, https://github.com/Kreyu/data-table-bundle/pull/244); batch elements without an `href`, such as form actions, no longer get `href="…/null?…"`; with several checkbox columns, unchecking every row of one column removes its parameter from batch action URLs and its data attribute
 - **[Bugfix]** Turbo: dialogs no longer stay open after navigating back; links and forms in built-in themes target the table's own Turbo frame from new `turbo_frame_id` view variable instead of `_self`, so `isRequestFromTurboFrame()` works and the server no longer renders the whole page #245
 - **[Bugfix]** Twig: `themes` passed to a render function applies to that call only, later renders of the view use its own themes again; `data_table_filters_form()`, `data_table_personalization_form()` and `data_table_export_form()` pass `variables` to their block, e.g. `{ should_reset_to_first_page: false }`; `createPersonalizationFormBuilder()` throws its own exception when no personalization form factory is set, as `getPersonalizationFormFactory()` returns `null` like its interface says
@@ -598,15 +676,9 @@ Your own Turbo frame or frame target:
 - **[Bugfix]** daisyUI and Tailwind: daisyUI shows the column visibility group selector and styles header filters; both keep `filter_value_attr` and `filter_operator_attr` set by an extending theme, adding classes to the theme's classes; Tailwind renders one `data-testid="kreyu-action-bar"` element instead of two; only the page scrolls vertically and the table scrolls only sideways, so tooltips that reach past the table's bottom edge are cut off there
 - **[Bugfix]** Row grouping by a date or an enum no longer throws, and daisyUI gives group header rows a light background, like the other themes
 - **[Bugfix]** Profiler: the panel no longer fails on dropdown child actions; with the profiler on, a table runs its items and count queries once instead of twice #174; long-running workers without the profiler reset the collector between requests
-- **[Bugfix]** Bundle setup: boots without DoctrineBundle; resolved type factory service aliases point to existing services; the deprecated root-level `themes` config is moved to `defaults.themes` again; pagination and sorting cache adapters no longer carry the personalization adapter tag; personalization and intl number formatter options work on Symfony 8; on Symfony 8.2+ the Stimulus controllers are registered with AssetMapper, so StimulusBundle no longer throws "Could not find an asset mapper path that points to the personalization controller"
+- **[Bugfix]** Bundle setup: boots without DoctrineBundle; resolved type factory service aliases point to existing services; pagination and sorting cache adapters no longer carry the personalization adapter tag; personalization and intl number formatter options work on Symfony 8; on Symfony 8.2+ the Stimulus controllers are registered with AssetMapper, so StimulusBundle no longer throws "Could not find an asset mapper path that points to the personalization controller"
 - **[Bugfix]** Option and config validation: `per_page_choices` accepts only integers, as the config node already did; `profiler.max_depth` fails on non-integer values instead of crashing the data collector; exporter options `use_headers`, `label`, `tempnam_dir` and `tempnam_prefix` are type-checked, so a non-string `label` fails when the exporter is built instead of during the export; `PaginationData::fromArray()` defaults the page to 1 instead of throwing a `TypeError`; `UnexpectedTypeException` implements the bundle's `ExceptionInterface`
 - **[Bugfix]** Persistence no longer crashes for anonymous visitors: without a persistence subject, the table skips reading and saving persisted data and uses its defaults
-- **[Bugfix]** Deprecated `data_table_form_aware`: its block no longer breaks the state controller when the table has no URL query parameters, and its deprecation notices name this bundle instead of `twig/twig`
-
-## Deprecations
-
-- `FilterTypeExtensionInterface::apply()` is deprecated, the bundle never calls it; use a filter handler or the `PRE_HANDLE` / `POST_HANDLE` filter events
-- `setName()`, `setOptions()` and `setOption()` of the data table, action and exporter config builders now trigger the deprecation notice they've had in their docblocks since 0.14, pass the name and the options when you create the builder instead
 
 # 0.17
 

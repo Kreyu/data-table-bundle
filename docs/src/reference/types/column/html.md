@@ -36,6 +36,20 @@ For example, if your column contains a string `<strong>Foo</strong>`:
 - setting it to `true` will render the value as a simple text: Foo
 - setting it to `false` will render the value as is: `<strong>Foo</strong>`
 
+Exports keep the tags, whatever this option says. To strip them there, set it in the [`export`](#export) option:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\HtmlColumnType;
+
+$builder
+    ->addColumn('description', HtmlColumnType::class, [
+        'export' => [
+            'strip_tags' => true,
+        ],
+    ])
+;
+```
+
 ### `allowed_tags`
 
 - **type**: `null`, `string` or `string[]`

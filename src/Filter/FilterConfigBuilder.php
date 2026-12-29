@@ -47,7 +47,6 @@ class FilterConfigBuilder implements FilterConfigBuilderInterface
     private array $supportedOperators = [];
     private Operator $defaultOperator = Operator::Equals;
     private bool $operatorSelectable = false;
-    private FilterData $emptyData;
 
     public function __construct(
         private readonly string $name,
@@ -264,20 +263,6 @@ class FilterConfigBuilder implements FilterConfigBuilderInterface
         $this->ensureNotLocked();
 
         $this->operatorSelectable = $operatorSelectable;
-
-        return $this;
-    }
-
-    public function getEmptyData(): FilterData
-    {
-        return $this->emptyData ??= new FilterData();
-    }
-
-    public function setEmptyData(FilterData $emptyData): static
-    {
-        $this->ensureNotLocked();
-
-        $this->emptyData = $emptyData;
 
         return $this;
     }

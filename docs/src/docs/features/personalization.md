@@ -121,9 +121,9 @@ kreyu_data_table:
   defaults:
     personalization:
       persistence_enabled: true
-      # if persistence is enabled and symfony/cache is installed, null otherwise
+      # default if symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.personalization.persistence.adapter.cache
-      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+      # default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -135,9 +135,9 @@ return static function (ContainerConfigurator $container): void {
         'defaults' => [
             'personalization' => [
                 'persistence_enabled' => true,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
+                // default if symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.personalization.persistence.adapter.cache',
-                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+                // default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],

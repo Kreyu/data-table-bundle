@@ -8,10 +8,16 @@ export default class extends Controller {
         open: Boolean,
     };
 
+    #loadingHtml = null;
+
+    #contentRequest = null;
+
     #closeBeforeCache = () => {
         if (!this.openValue) {
             this.close();
         }
+
+        this.#resetContent();
     };
 
     connect() {
@@ -57,10 +63,27 @@ export default class extends Controller {
         dialog.showModal();
     }
 
+    // Content of an earlier opening can hold a form for rows that are no longer selected.
+    #resetContent() {
+        this.#contentRequest?.abort();
+        this.#contentRequest = null;
+
+        if (this.hasContentTarget && this.#loadingHtml !== null) {
+            this.contentTarget.innerHTML = this.#loadingHtml;
+        }
+    }
+
     #loadContent(url) {
         const content = this.contentTarget;
 
-        fetch(url)
+        this.#resetContent();
+        this.#loadingHtml = content.innerHTML;
+
+        const request = new AbortController();
+
+        this.#contentRequest = request;
+
+        fetch(url, { signal: request.signal })
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Error loading content.');
@@ -69,7 +92,14 @@ export default class extends Controller {
                 return response.text();
             })
             .then(html => {
-                content.innerHTML = html;
+                if (!request.signal.aborted) {
+                    content.innerHTML = html;
+                }
+            })
+            .catch(exception => {
+                if (!request.signal.aborted) {
+                    throw exception;
+                }
             })
         ;
     }

@@ -3,9 +3,10 @@
 {% block header -%}
     {% import '@KreyuDataTable/theme/base.html.twig' as base %}
 
-    <th{{ base.attributes(attr) }}>
+    <th{{ attr ? base.attributes(attr) }}>
         {% set input_attr = {
             'type': 'checkbox',
+            'autocomplete': 'off',
             'aria-label': 'Select all'|trans({}, 'KreyuDataTable'),
             'data-identifier-name': identifier_name,
             'data-kreyu--data-table-bundle--batch-target': 'selectAllCheckbox',
@@ -22,6 +23,7 @@
     {% set input_attr = {
         'type': 'checkbox',
         'value': value,
+        'autocomplete': 'off',
         'aria-label': 'Select row'|trans({}, 'KreyuDataTable'),
         'data-index': row.index,
         'data-identifier-name': identifier_name,

@@ -33,6 +33,7 @@ interface DataTableConfigInterface
     public const EXPORT_PARAMETER = 'export';
     public const COLUMN_VISIBILITY_GROUP_PARAMETER = 'column_visibility_group';
     public const CURSOR_PARAMETER = 'cursor';
+    public const SELECT_ALL_PARAMETER = 'select_all';
 
     public function getEventDispatcher(): EventDispatcherInterface;
 
@@ -173,4 +174,6 @@ interface DataTableConfigInterface
     public function getColumnVisibilityGroupParameterName(): string;
 
     public function getCursorParameterName(): string;
+
+    public function getSelectAllParameterName(): string;
 }

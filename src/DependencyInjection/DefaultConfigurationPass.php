@@ -40,10 +40,6 @@ class DefaultConfigurationPass implements CompilerPassInterface
             /** @var array<string, mixed> $contextDefaults */
             $contextDefaults = $defaults[$context];
 
-            if (!$contextDefaults['persistence_enabled']) {
-                continue;
-            }
-
             $contextDefaults['persistence_adapter'] ??= $this->getDefaultPersistenceAdapter($container, $context);
             $contextDefaults['persistence_subject_provider'] ??=
                 $this->getDefaultPersistenceSubjectProvider($container);

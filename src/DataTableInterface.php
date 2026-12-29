@@ -10,6 +10,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnTypeInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\OutOfBoundsException;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExportData;
@@ -25,6 +26,7 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationInterface;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Query\SelectionScopeProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
@@ -39,7 +41,11 @@ interface DataTableInterface
     public function getName(): string;
 
     /**
+     * Changes to the query made after the first filtration are lost on the next one, make them in "PRE_FILTER" instead.
+     *
      * @return ProxyQueryInterface<TData>
+     *
+     * @see DataTableEvents::PRE_FILTER
      */
     public function getQuery(): ProxyQueryInterface;
 
@@ -201,22 +207,22 @@ interface DataTableInterface
     /**
      * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
      */
-    public function sort(SortingData $data): void;
+    public function sort(SortingData $data, bool $persistence = true): void;
 
     /**
      * @see https://data-table-bundle.swroblewski.pl/docs/features/filtering
      */
-    public function filter(FiltrationData $data): void;
+    public function filter(FiltrationData $data, bool $persistence = true): void;
 
     /**
      * @see https://data-table-bundle.swroblewski.pl/docs/features/pagination
      */
-    public function paginate(PaginationData $data): void;
+    public function paginate(PaginationData $data, bool $persistence = true): void;
 
     /**
      * @see https://data-table-bundle.swroblewski.pl/docs/features/personalization
      */
-    public function personalize(PersonalizationData $data): void;
+    public function personalize(PersonalizationData $data, bool $persistence = true): void;
 
     /**
      * @see https://data-table-bundle.swroblewski.pl/docs/features/exporting
@@ -283,11 +289,23 @@ interface DataTableInterface
      */
     public function createExportView(): DataTableView;
 
+    /**
+     * Sets the frame ID the request asks for, from its "Turbo-Frame" header. It doesn't rename the table's own frame.
+     */
     public function setTurboFrameId(string $turboFrameId): static;
 
+    /**
+     * Returns the ID of the table's own frame, not the one passed to {@see setTurboFrameId()}.
+     */
     public function getTurboFrameId(): string;
 
     public function isRequestFromTurboFrame(): bool;
 
     public function isDeferred(): bool;
+
+    /**
+     * Returns a text that differs for tables with different data, so their selected rows stay apart,
+     * or null when the proxy query doesn't implement {@see SelectionScopeProviderInterface}.
+     */
+    public function getBatchSelectionScope(): ?string;
 }

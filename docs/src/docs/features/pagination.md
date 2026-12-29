@@ -102,9 +102,9 @@ kreyu_data_table:
   defaults:
     pagination:
       persistence_enabled: true
-      # if persistence is enabled and symfony/cache is installed, null otherwise
+      # default if symfony/cache is installed, null otherwise
       persistence_adapter: kreyu_data_table.pagination.persistence.adapter.cache
-      # if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+      # default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
       persistence_subject_provider: kreyu_data_table.persistence.subject_provider.token_storage
 ```
 
@@ -116,9 +116,9 @@ return static function (ContainerConfigurator $container): void {
         'defaults' => [
             'pagination' => [
                 'persistence_enabled' => true,
-                // if persistence is enabled and symfony/cache is installed, null otherwise
+                // default if symfony/cache is installed, null otherwise
                 'persistence_adapter' => 'kreyu_data_table.pagination.persistence.adapter.cache',
-                // if persistence is enabled: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
+                // default: your PersistenceSubjectProviderInterface alias, or this one if symfony/security-bundle is installed, null otherwise
                 'persistence_subject_provider' => 'kreyu_data_table.persistence.subject_provider.token_storage',
             ],
         ],
@@ -232,11 +232,13 @@ class ProductDataTableType extends AbstractDataTableType
         // or by creating the pagination data from an array:
         $builder->setDefaultPaginationData(PaginationData::fromArray([
             'page' => 1, 
-            'perPage' => 25,
+            'per_page' => 25,
         ]));
     }
 }
 ```
+
+To show every row on one page, set the per-page limit to `null`. `fromArray()` without `per_page` does the same. Links that don't carry a limit keep it.
 
 ## Configuring items per page
 
@@ -307,6 +309,8 @@ class ProductController extends AbstractController
 Per-page values from the request that aren't one of the choices fall back to the default per-page limit.
 
 Setting `per_page_choices` to an empty array hides the per-page select field and accepts any per-page value from the request.
+
+A link can set the limit alone, without a page number (e.g. `?limit_products=50`). It opens the first page.
 
 Changing the per-page limit goes back to the first page. To keep the current page, override the `pagination_per_page_form` block in [your theme](theming.md#your-own-theme):
 
@@ -458,7 +462,7 @@ The mapping doesn't say which UUID version the property holds. If your ids are v
 +    private UuidV7 $id;
 ```
 
-Otherwise, list fields that end with a unique one: `'keyset' => ['createdAt', 'id']`.
+Otherwise, list fields that end with a unique one: `'keyset' => ['createdAt', 'id']`. For a composite identifier, list all its fields: `'keyset' => ['orderNumber', 'lineNumber']`.
 :::
 
 ::: tip
@@ -549,14 +553,15 @@ To swap the factory for a single data table type (or a specific data table), set
 option to your service instead of decorating the default:
 
 ```php
-use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
+use App\DataTable\Pagination\ProductPaginationFactory;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function __construct(
-        private PaginationFactoryInterface $paginationFactory,
+        // your class, because PaginationFactoryInterface autowires the default factory
+        private ProductPaginationFactory $paginationFactory,
     ) {
     }
 

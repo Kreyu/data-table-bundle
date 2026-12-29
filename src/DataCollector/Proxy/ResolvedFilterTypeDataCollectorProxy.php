@@ -45,6 +45,7 @@ class ResolvedFilterTypeDataCollectorProxy implements ResolvedFilterTypeInterfac
     public function createBuilder(FilterFactoryInterface $factory, string $name, array $options): FilterBuilderInterface
     {
         $builder = $this->proxiedType->createBuilder($factory, $name, $options);
+        $builder->setAttribute('data_collector/passed_options', $options);
         $builder->setType($this);
 
         return $builder;
@@ -63,7 +64,12 @@ class ResolvedFilterTypeDataCollectorProxy implements ResolvedFilterTypeInterfac
     public function buildView(FilterView $view, FilterInterface $filter, FilterData $data, array $options): void
     {
         $this->proxiedType->buildView($view, $filter, $data, $options);
-        $this->dataCollector->collectFilterView($filter, $view);
+
+        $isOutermostType = $filter->getConfig()->getType() === $this;
+
+        if ($isOutermostType) {
+            $this->dataCollector->collectFilterView($filter, $view);
+        }
     }
 
     public function getOptionsResolver(): OptionsResolver

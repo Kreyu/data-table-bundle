@@ -42,6 +42,8 @@ $ bin/console debug:container kreyu_data_table.personalization.persistence.adapt
 
 The bundle adds a `kreyu_data_table.persistence.cache.default` cache pool, which uses the `cache.adapter.filesystem` adapter, with `tags` enabled.
 
+The cache key holds a version of the saved data. When a bundle update changes that data, the adapter ignores what older versions saved, and users start with the table's defaults.
+
 ::: tip It is recommended to use tag-aware cache adapter!
 The built-in [cache persistence clearer](#persistence-clearers) requires tag-aware cache to clear persistence data. On a cache without tags, it throws a `LogicException`.
 :::
@@ -51,7 +53,10 @@ The built-in [cache persistence clearer](#persistence-clearers) requires tag-awa
 To create a custom adapter, create a class that implements `PersistenceAdapterInterface`.
 
 ```php
+use Doctrine\ORM\EntityManagerInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectInterface;
 
 class DatabasePersistenceAdapter implements PersistenceAdapterInterface
 {
@@ -250,6 +255,7 @@ You can manually provide the persistence identifier by implementing the `Persist
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectInterface;
+use Symfony\Component\Uid\Uuid;
 
 class User implements PersistenceSubjectInterface
 {
@@ -261,13 +267,6 @@ class User implements PersistenceSubjectInterface
     }
 }
 ```
-
-::: tip Persistence "cache tag contains reserved characters" error?
-If your User entity returns email address in `getUserIdentifier()` method, this creates a conflict 
-when using the [cache adapter](#built-in-cache-adapter), because the `@` character can't be used in a cache tag.
-
-For more information, see [troubleshooting section](../troubleshooting.md#persistence-cache-tag-contains-reserved-characters-error).
-:::
 
 ### Built-in static subject provider
 

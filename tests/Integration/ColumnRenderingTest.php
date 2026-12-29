@@ -219,10 +219,10 @@ class ColumnRenderingTest extends KernelTestCase
     {
         $hiddenLabelClasses = [
             'base' => '',
-            'bootstrap_5' => 'visually-hidden',
-            'tabler' => 'visually-hidden',
+            'bootstrap_5' => 'visually-hidden start-0',
+            'tabler' => 'visually-hidden start-0',
             'daisyui' => 'sr-only',
-            'tailwind' => 'sr-only',
+            'tailwind' => 'sr-only left-0',
         ];
 
         $cells = $this->renderValueCells(null, ActionsColumnType::class, [

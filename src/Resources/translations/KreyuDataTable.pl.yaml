@@ -17,6 +17,8 @@ No: Nie
 
 From %date%: od %date%
 Until %date%: do %date%
+From: od
+Until: do
 
 Personalization: Personalizacja
 Personalize: Personalizuj
@@ -43,6 +45,14 @@ Actions: Akcje
 Selected: Zaznaczono
 Select all: Zaznacz wszystko
 Select row: Zaznacz wiersz
+Selected rows: Zaznaczone wiersze
+"%count% not shown here": "niewidoczne tutaj: %count%"
+Select all rows: Zaznacz wszystkie wiersze
+Select all %total% rows: Zaznacz wszystkie wiersze (%total%)
+Clear selection: Wyczyść zaznaczenie
+You can select up to %limit% rows at once.: "Maksymalna liczba wierszy, które można zaznaczyć jednocześnie: %limit%."
+Too many rows for this action. Select fewer rows.: Zbyt wiele wierszy dla tej akcji. Zaznacz mniej wierszy.
+The rows could not be selected. Try again.: Nie udało się zaznaczyć wierszy. Spróbuj ponownie.
 Filter: Filtruj
 Filters: Filtry
 Search: Szukaj

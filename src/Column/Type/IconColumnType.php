@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -16,7 +17,7 @@ final class IconColumnType extends AbstractColumnType
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         foreach (['icon', 'icon_attr'] as $optionName) {
-            if (!is_callable($options[$optionName])) {
+            if (!CallbackUtil::isCallback($options[$optionName])) {
                 continue;
             }
 

@@ -24,10 +24,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class ColumnType implements ColumnTypeInterface
 {
+    /**
+     * @var \WeakMap<ResolvedColumnTypeInterface, array<string>>
+     */
+    private \WeakMap $blockPrefixes;
+
     public function __construct(
         private ?TranslatorInterface $translator = null,
         private readonly ?ColumnTemplateResolverInterface $columnTemplateResolver = null,
-    ) {}
+    ) {
+        $this->blockPrefixes = new \WeakMap();
+    }
 
     public function buildColumn(ColumnBuilderInterface $builder, array $options): void
     {
@@ -157,7 +164,7 @@ final class ColumnType implements ColumnTypeInterface
             $exportOptions['header_translation_domain']
             ?? $options['header_translation_domain']
             ?? $view->getDataTable()->vars['translation_domain']
-            ?? false;
+            ?? null;
 
         /** @var array<array-key, mixed> $translationParameters */
         $translationParameters =
@@ -180,7 +187,7 @@ final class ColumnType implements ColumnTypeInterface
         $exportOptions['formatter'] ??= $options['formatter'];
         $exportOptions['value_translation_key'] ??= $options['value_translation_key'];
         $exportOptions['value_translation_domain'] ??=
-            $options['value_translation_domain'] ?? $view->getDataTable()->vars['translation_domain'] ?? false;
+            $options['value_translation_domain'] ?? $view->getDataTable()->vars['translation_domain'] ?? null;
         $exportOptions['value_translation_parameters'] ??= $options['value_translation_parameters'] ?? [];
 
         /** @var mixed $rowData */
@@ -476,7 +483,7 @@ final class ColumnType implements ColumnTypeInterface
             return $label->trans($translator);
         }
 
-        if (!is_string($translationDomain)) {
+        if (is_bool($translationDomain)) {
             return $label;
         }
 
@@ -505,7 +512,7 @@ final class ColumnType implements ColumnTypeInterface
         /** @var bool|string|null $translationDomain */
         $translationDomain = $exportOptions['value_translation_domain'];
 
-        if (!is_string($translationDomain)) {
+        if (is_bool($translationDomain)) {
             return $value;
         }
 
@@ -613,6 +620,14 @@ final class ColumnType implements ColumnTypeInterface
     {
         $type = $column->getConfig()->getType();
 
+        return $this->blockPrefixes[$type] ??= $this->createBlockPrefixes($type);
+    }
+
+    /**
+     * @return array<string>
+     */
+    private function createBlockPrefixes(ResolvedColumnTypeInterface $type): array
+    {
         $blockPrefixes = [
             $type->getBlockPrefix(),
         ];

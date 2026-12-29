@@ -13,7 +13,6 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
 
     private ActionContext $context = ActionContext::Global;
     private array $attributes = [];
-    private bool $confirmable = false;
 
     public function __construct(
         private string $name,
@@ -24,28 +23,6 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
     public function getName(): string
     {
         return $this->name;
-    }
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use {@see ActionFactoryInterface::createNamedBuilder()} instead.
-     */
-    public function setName(string $name): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use "%s::createNamedBuilder()" instead.',
-                __METHOD__,
-                ActionFactoryInterface::class,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->name = $name;
-
-        return $this;
     }
 
     public function getType(): ResolvedActionTypeInterface
@@ -75,48 +52,6 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
     public function getOption(string $name, mixed $default = null): mixed
     {
         return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
-    }
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOptions(array $options): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options = $options;
-
-        return $this;
-    }
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOption(string $name, mixed $value): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options[$name] = $value;
-
-        return $this;
     }
 
     public function getAttributes(): array
@@ -162,20 +97,6 @@ class ActionConfigBuilder implements ActionConfigBuilderInterface
         $this->ensureNotLocked();
 
         $this->context = $context;
-
-        return $this;
-    }
-
-    public function isConfirmable(): bool
-    {
-        return $this->confirmable;
-    }
-
-    public function setConfirmable(bool $confirmable): static
-    {
-        $this->ensureNotLocked();
-
-        $this->confirmable = $confirmable;
 
         return $this;
     }

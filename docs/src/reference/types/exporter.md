@@ -22,6 +22,11 @@ These types require the PhpSpreadsheet library:
 composer require phpoffice/phpspreadsheet
 ```
 
+::: warning PhpSpreadsheet turns numeric text into numbers
+Text that looks like a number loses its original form: `+420123456789` becomes `420123456789`, `1.10` becomes `1.1` and `1e5` becomes `100000`.
+To keep such text (phone numbers, version numbers, codes), use the [OpenSpout](#openspout) exporters.
+:::
+
 ## OpenSpout
 
 The following [OpenSpout](https://github.com/openspout/openspout) exporter types are natively available in the bundle:

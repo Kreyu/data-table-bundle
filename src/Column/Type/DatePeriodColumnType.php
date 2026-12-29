@@ -43,17 +43,22 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
         ;
     }
 
-    protected function formatExportValue(mixed $value, Options $options): string
+    protected function getExportFormatOptions(Options $options): array
+    {
+        return [...parent::getExportFormatOptions($options), 'separator' => $options['separator']];
+    }
+
+    protected function formatExportValue(mixed $value, array $formatOptions): string
     {
         if (!$value instanceof \DatePeriod) {
             return '';
         }
 
         /** @var string $separator */
-        $separator = $options['separator'] ?? '';
+        $separator = $formatOptions['separator'] ?? '';
 
-        $startDate = $this->formatDate($value->getStartDate(), $options);
-        $endDate = $this->formatDate(self::resolveEndDate($value), $options);
+        $startDate = $this->formatDate($value->getStartDate(), $formatOptions);
+        $endDate = $this->formatDate(self::resolveEndDate($value), $formatOptions);
 
         return $startDate.$separator.$endDate;
     }

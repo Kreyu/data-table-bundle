@@ -30,6 +30,13 @@ final class UrlQueryParametersResolver implements UrlQueryParametersResolverInte
             unset($queryParameters[$cursorParameterName]);
         }
 
+        /** @var string|null $selectAllParameterName */
+        $selectAllParameterName = $dataTableView->vars['select_all_parameter_name'] ?? null;
+
+        if ($selectAllParameterName !== null) {
+            unset($queryParameters[$selectAllParameterName]);
+        }
+
         /** @var array<array-key, mixed> $urlQueryParameters */
         $urlQueryParameters = $dataTableView->vars['url_query_parameters'] ?? [];
 

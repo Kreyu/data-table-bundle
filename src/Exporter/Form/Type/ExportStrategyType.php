@@ -17,10 +17,6 @@ class ExportStrategyType extends AbstractType
             'class' => ExportStrategy::class,
             'choice_translation_domain' => 'KreyuDataTable',
             'choice_label' => 'label',
-            'choices' => [
-                ExportStrategy::IncludeCurrentPage,
-                ExportStrategy::IncludeAll,
-            ],
         ]);
     }
 

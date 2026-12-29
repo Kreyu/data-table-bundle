@@ -54,13 +54,13 @@ As a row action, a closure gets the row data and the [table's query parameters](
 
 ### `route_params`
 
-- **type**: `array` or `\Closure` (if using as a row action)
+- **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Parameters for the route set in [`route`](#route).
+Parameters for the route set in [`route`](#route). Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
 With `GET`, the browser drops the query string of the form's `action`, so pass query parameters as path parameters or use `POST`.
 
-As a row action, a closure gets the row data and the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-row-action-links) and returns the parameters:
+A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -99,7 +99,9 @@ $builder
 - **type**: `array` or `\Closure` (if using as a row action)
 - **default**: `[]`
 
-Attributes used to render the form submit button.
+Attributes used to render the form submit button. The [`attr`](#attr) option sets the attributes of the `<form>`.
+
+Classes are added to the ones from the theme. To change the button's color, use [`variant`](#variant).
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -107,7 +109,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 $builder
     ->addAction('remove', FormActionType::class, [
         'button_attr' => [
-            'class' => 'btn btn-danger',
+            'class' => 'px-3',
         ],
     ])
 ;
@@ -123,6 +125,8 @@ Adds a hidden `_token` field with a CSRF token for this id, and makes `method` d
 ::: warning
 Don't set `method` to `GET` with a token. The form would send the token in the URL, so the action throws a `LogicException`.
 :::
+
+Stateless CSRF protection works too. The field has `data-controller="csrf-protection"`, so Symfony's `csrf_protection` Stimulus controller finds it.
 
 Requires `symfony/security-csrf` and `framework.csrf_protection` enabled:
 

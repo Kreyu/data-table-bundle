@@ -81,6 +81,12 @@ class FilterData
 
     public function hasValue(): bool
     {
+        $isRange = is_array($this->value) && !array_is_list($this->value);
+
+        if ($isRange) {
+            return array_filter($this->value, static fn (mixed $bound): bool => $bound !== null) !== [];
+        }
+
         if (is_countable($this->value)) {
             return count($this->value) > 0;
         }

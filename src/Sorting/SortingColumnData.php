@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Sorting;
 
-use Doctrine\Common\Collections\Order;
 use JetBrains\PhpStorm\ExpectedValues;
 use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
@@ -23,7 +22,7 @@ class SortingColumnData
     private ?PropertyPathInterface $propertyPath;
 
     /**
-     * @param 'asc'|'desc'|'none'|'ASC'|'DESC'|'NONE'|\SortDirection|Order|null $direction
+     * @param 'asc'|'desc'|'none'|'ASC'|'DESC'|'NONE'|\SortDirection|\BackedEnum|null $direction
      */
     public function __construct(
         private readonly string $name,
@@ -36,8 +35,6 @@ class SortingColumnData
             'NONE',
             \SortDirection::Ascending,
             \SortDirection::Descending,
-            Order::Ascending,
-            Order::Descending,
             null,
         ])]
         mixed $direction = 'asc',
@@ -45,6 +42,26 @@ class SortingColumnData
     ) {
         $this->setDirection($direction);
         $this->setPropertyPath($propertyPath);
+    }
+
+    /**
+     * @invariant Custom persistence adapters can still hold data saved by v0.33.0, with the direction as a string.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $privatePrefix = sprintf("\0%s\0", self::class);
+
+        /** @var string $name */
+        $name = $data[$privatePrefix.'name'];
+
+        /** @var PropertyPathInterface|null $propertyPath */
+        $propertyPath = $data[$privatePrefix.'propertyPath'];
+
+        $this->name = $name;
+        $this->direction = self::resolveDirection($data[$privatePrefix.'direction']);
+        $this->propertyPath = $propertyPath;
     }
 
     /**
@@ -97,7 +114,7 @@ class SortingColumnData
     }
 
     /**
-     * @param 'asc'|'desc'|'none'|'ASC'|'DESC'|'NONE'|\SortDirection|Order|null $direction
+     * @param 'asc'|'desc'|'none'|'ASC'|'DESC'|'NONE'|\SortDirection|\BackedEnum|null $direction
      */
     public function setDirection(
         #[ExpectedValues([
@@ -109,8 +126,6 @@ class SortingColumnData
             'NONE',
             \SortDirection::Ascending,
             \SortDirection::Descending,
-            Order::Ascending,
-            Order::Descending,
             null,
         ])]
         mixed $direction,
@@ -142,7 +157,7 @@ class SortingColumnData
             return $direction;
         }
 
-        if ($direction instanceof Order) {
+        if ($direction instanceof \BackedEnum) {
             $direction = $direction->value;
         }
 

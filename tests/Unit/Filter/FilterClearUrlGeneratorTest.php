@@ -7,23 +7,26 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Filter;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterClearUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 
 class FilterClearUrlGeneratorTest extends TestCase
 {
     private const ROUTE_NAME = 'users_index';
+    private const CATEGORY_ROUTE_NAME = 'categories_show';
     private const DATA_TABLE_NAME = 'users';
     private const PAGE_PARAMETER_NAME = 'page_'.self::DATA_TABLE_NAME;
     private const FILTRATION_PARAMETER_NAME = 'filter_'.self::DATA_TABLE_NAME;
 
     private Request $request;
     private RequestStack $requestStack;
-    private MockObject&UrlGeneratorInterface $urlGenerator;
+    private UrlGenerator $urlGenerator;
 
     protected function setUp(): void
     {
@@ -33,83 +36,54 @@ class FilterClearUrlGeneratorTest extends TestCase
         $this->requestStack = new RequestStack();
         $this->requestStack->push($this->request);
 
-        $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $this->urlGenerator->method('generate')->willReturn('');
+        $routes = new RouteCollection();
+        $routes->add(self::ROUTE_NAME, new Route('/users'));
+        $routes->add(self::CATEGORY_ROUTE_NAME, new Route('/categories/{id}'));
+
+        $this->urlGenerator = new UrlGenerator($routes, new RequestContext());
     }
 
     public function testItPreservesRouteParams()
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'id' => 1,
-            ])
-        ;
-
-        $this->generate();
+        $this->assertSame('/categories/1', $this->generate());
     }
 
     public function testItPreservesQueryParams()
     {
         $this->request->query->set('action', 'list');
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'action' => 'list',
-            ])
-        ;
-
-        $this->generate();
+        $this->assertSame('/users?action=list', $this->generate());
     }
 
     public function testItPreservesDataTableUrlQueryParameters()
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'foo' => 'bar',
-            ])
-        ;
+        $url = $this->generate($this->createDataTableViewMock(['foo' => 'bar']));
 
-        $this->generate($this->createDataTableViewMock(['foo' => 'bar']));
+        $this->assertSame('/users?foo=bar', $url);
     }
 
     public function testItIncludesEmptyFilterParameters()
     {
         $this->request->query->set(self::FILTRATION_PARAMETER_NAME, [
             'author:name' => ['value' => 'John'],
+            'firstName' => ['value' => 'John', 'operator' => 'contains'],
+            'lastName' => ['value' => 'Doe', 'operator' => 'contains'],
         ]);
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::FILTRATION_PARAMETER_NAME => [
-                    'author:name' => [
-                        'value' => '',
-                    ],
-                    'firstName' => [
-                        'value' => '',
-                        'operator' => null,
-                    ],
-                    'lastName' => [
-                        'value' => '',
-                    ],
-                ],
-            ])
-        ;
-
-        $this->generate(
+        $url = $this->generate(
             $this->createDataTableViewMock(),
             $this->createFilterViewMock('firstName', operatorSelectable: true),
             $this->createFilterViewMock('lastName', operatorSelectable: false),
             $this->createFilterViewMock('author.name', operatorSelectable: false, formName: 'author:name'),
+        );
+
+        $this->assertSame(
+            '/users?filter_users[author:name][value]='
+            .'&filter_users[firstName][value]='
+            .'&filter_users[lastName][value]=&filter_users[lastName][operator]=contains',
+            $url,
         );
     }
 
@@ -120,58 +94,44 @@ class FilterClearUrlGeneratorTest extends TestCase
         $dataTableView = $this->createDataTableViewMock([self::PAGE_PARAMETER_NAME => 2]);
         $dataTableView->vars['pagination_enabled'] = true;
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 1,
-            ])
-        ;
-
-        $this->generate($dataTableView);
+        $this->assertSame('/users?page_users=1', $this->generate($dataTableView));
     }
 
     public function testItMergesEverythingTogether(): void
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
         $this->request->query->set('action', 'list');
-
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'id' => 1,
-                'action' => 'list',
-                'foo' => 'bar',
-                self::PAGE_PARAMETER_NAME => 1,
-                self::FILTRATION_PARAMETER_NAME => [
-                    'firstName' => [
-                        'value' => '',
-                        'operator' => null,
-                    ],
-                    'lastName' => [
-                        'value' => '',
-                    ],
-                ],
-            ])
-        ;
 
         $dataTableView = $this->createDataTableViewMock(['foo' => 'bar']);
         $dataTableView->vars['pagination_enabled'] = true;
 
-        $this->generate(
+        $url = $this->generate(
             $dataTableView,
             $this->createFilterViewMock('firstName', operatorSelectable: true),
             $this->createFilterViewMock('lastName', operatorSelectable: false),
         );
+
+        $this->assertSame(
+            '/categories/1?action=list&foo=bar'
+            .'&filter_users[firstName][value]=&filter_users[lastName][value]='
+            .'&page_users=1',
+            $url,
+        );
     }
 
-    private function generate(?DataTableView $dataTableView = null, FilterView ...$filterViews): void
+    private function openCategoryPage(): void
+    {
+        $this->request->attributes->set('_route', self::CATEGORY_ROUTE_NAME);
+        $this->request->attributes->set('_route_params', ['id' => 1]);
+    }
+
+    private function generate(?DataTableView $dataTableView = null, FilterView ...$filterViews): string
     {
         $dataTableView ??= $this->createStub(DataTableView::class);
 
         $filterClearUrlGenerator = new FilterClearUrlGenerator($this->requestStack, $this->urlGenerator);
-        $filterClearUrlGenerator->generate($dataTableView, ...$filterViews);
+
+        return urldecode($filterClearUrlGenerator->generate($dataTableView, ...$filterViews));
     }
 
     private function createDataTableViewMock(array $urlQueryParameters = []): DataTableView

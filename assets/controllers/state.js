@@ -8,8 +8,58 @@ export default class extends Controller {
         urlQueryParameters: Object,
     }
 
+    #openBootstrapModal = null;
+
+    #noCacheMeta = Object.assign(document.createElement('meta'), {
+        name: 'turbo-cache-control',
+        content: 'no-cache',
+    });
+
+    // Only Bootstrap sends these events. Going back must not show a snapshot with the modal open.
+    #rememberBootstrapModal = event => {
+        this.#openBootstrapModal = event.target;
+
+        document.head.append(this.#noCacheMeta);
+        document.addEventListener('turbo:before-frame-render', this.#dismissBootstrapModal);
+    };
+
+    #forgetBootstrapModal = () => {
+        this.#openBootstrapModal = null;
+
+        this.#noCacheMeta.remove();
+        document.removeEventListener('turbo:before-frame-render', this.#dismissBootstrapModal);
+    };
+
+    // The backdrop is outside the frame, so it would stay after Turbo replaces the table with its modal.
+    #dismissBootstrapModal = event => {
+        const isTableReplaced = event.target.contains(this.element);
+
+        if (!isTableReplaced) {
+            return;
+        }
+
+        const dismissButton = document.createElement('button');
+
+        dismissButton.type = 'button';
+        dismissButton.dataset.bsDismiss = 'modal';
+
+        this.#openBootstrapModal.append(dismissButton);
+        dismissButton.click();
+        dismissButton.remove();
+    };
+
     connect() {
+        this.element.addEventListener('show.bs.modal', this.#rememberBootstrapModal);
+        this.element.addEventListener('hidden.bs.modal', this.#forgetBootstrapModal);
+
         this.#appendUrlQueryParameters();
+    }
+
+    disconnect() {
+        this.element.removeEventListener('show.bs.modal', this.#rememberBootstrapModal);
+        this.element.removeEventListener('hidden.bs.modal', this.#forgetBootstrapModal);
+
+        this.#forgetBootstrapModal();
     }
 
     submit(event) {

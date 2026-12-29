@@ -569,7 +569,7 @@ class DataTableBuilderTest extends TestCase
             $dataTable->getColumn('__actions')->getConfig()->getType()->getInnerType(),
         );
         $this->assertSame(
-            $builder->getRowActions(),
+            $dataTable->getRowActions(),
             $dataTable->getColumn('__actions')->getConfig()->getOption('actions'),
         );
     }

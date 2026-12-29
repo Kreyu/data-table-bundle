@@ -61,11 +61,13 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
                     $export = [];
                 }
 
+                $formatOptions = $export + $this->getExportFormatOptions($options);
+
                 $export['formatter'] ??=
                     $options['formatter']
                     ?? fn (mixed $value): string => $this->formatExportValue(
                         $value,
-                        $options,
+                        $formatOptions,
                     );
 
                 return $export;
@@ -73,44 +75,61 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
         );
     }
 
-    protected function formatExportValue(mixed $value, Options $options): string
+    /**
+     * @return array<array-key, mixed>
+     */
+    protected function getExportFormatOptions(Options $options): array
     {
-        if (!$value instanceof \DateTimeInterface) {
+        return [
+            'format' => $options['format'],
+            'timezone' => $options['timezone'],
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $formatOptions
+     */
+    protected function formatExportValue(mixed $value, array $formatOptions): string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $this->formatDate($value, $formatOptions);
+        }
+
+        $isText = is_scalar($value) || $value instanceof \Stringable;
+
+        if (!$isText) {
             return '';
         }
 
-        return $this->formatDate($value, $options);
+        if (!$value) {
+            return (string) $value;
+        }
+
+        try {
+            $date = $this->getTwigCoreExtension()->convertDate((string) $value, timezone: false);
+        } catch (\Exception) {
+            return '';
+        }
+
+        return $this->formatDate($date, $formatOptions);
     }
 
-    protected function formatDate(\DateTimeInterface $date, Options $options): string
+    /**
+     * @param array<array-key, mixed> $formatOptions
+     */
+    protected function formatDate(\DateTimeInterface $date, array $formatOptions): string
     {
-        /** @var bool|string|\DateTimeZone|null $timezone */
-        $timezone = $options['timezone'];
-
-        if ($timezone === null) {
-            $timezone = $this->getDefaultTimezone();
-        }
-
-        if (is_string($timezone)) {
-            $timezone = new \DateTimeZone($timezone);
-        }
-
-        $dateTime = \DateTime::createFromInterface($date);
-
-        if ($timezone instanceof \DateTimeZone) {
-            $dateTime->setTimezone($timezone);
-        }
-
         /** @var string $format */
-        $format = $options['format'];
+        $format = $formatOptions['format'];
 
-        return $dateTime->format($format);
+        /** @var \DateTimeZone|string|false|null $timezone */
+        $timezone = $formatOptions['timezone'];
+
+        return $this->getTwigCoreExtension()->formatDate($date, $format, $timezone);
     }
 
-    private function getDefaultTimezone(): \DateTimeZone
+    private function getTwigCoreExtension(): CoreExtension
     {
-        $coreExtension = $this->twig?->getExtension(CoreExtension::class);
-
-        return $coreExtension?->getTimezone() ?? new \DateTimeZone(date_default_timezone_get());
+        return $this->twig?->getExtension(CoreExtension::class) ?? new CoreExtension();
     }
 }

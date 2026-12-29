@@ -9,8 +9,6 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionContext;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnBuilderInterface;
-use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
-use Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\Exception\BadMethodCallException;
@@ -591,15 +589,12 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
             ));
         }
 
-        $dataTable = new DataTable(clone $this->query, $this->getDataTableConfig());
-
-        if ($this->shouldPrependBatchCheckboxColumn()) {
-            $this->prependBatchCheckboxColumn();
-        }
-
-        if ($this->shouldAppendActionsColumn()) {
-            $this->appendActionsColumn();
-        }
+        $dataTable = new DataTable(
+            clone $this->query,
+            $this->getDataTableConfig(),
+            $this->isAutoAddingActionsColumn(),
+            $this->isAutoAddingBatchCheckboxColumn(),
+        );
 
         if ($this->shouldAddSearchFilter()) {
             $this->addSearchFilter();
@@ -833,43 +828,11 @@ class DataTableBuilder extends DataTableConfigBuilder implements DataTableBuilde
         return $this->resolveBuilders($this->exporters, $this->resolveExporter(...));
     }
 
-    private function shouldPrependBatchCheckboxColumn(): bool
-    {
-        return (
-            $this->isAutoAddingBatchCheckboxColumn()
-            && $this->batchActions !== []
-            && !$this->hasColumn(self::BATCH_CHECKBOX_COLUMN_NAME)
-        );
-    }
-
-    private function shouldAppendActionsColumn(): bool
-    {
-        return (
-            $this->isAutoAddingActionsColumn()
-            && $this->rowActions !== []
-            && !$this->hasColumn(self::ACTIONS_COLUMN_NAME)
-        );
-    }
-
     private function shouldAddSearchFilter(): bool
     {
         return $this->isAutoAddingSearchFilter()
         && null !== $this->getSearchHandler()
         && !$this->hasFilter(self::SEARCH_FILTER_NAME);
-    }
-
-    private function prependBatchCheckboxColumn(): void
-    {
-        $this->addColumn(self::BATCH_CHECKBOX_COLUMN_NAME, CheckboxColumnType::class, [
-            'priority' => self::BATCH_CHECKBOX_COLUMN_PRIORITY,
-        ]);
-    }
-
-    private function appendActionsColumn(): void
-    {
-        $this->addColumn(self::ACTIONS_COLUMN_NAME, ActionsColumnType::class, [
-            'actions' => $this->getRowActions(),
-        ]);
     }
 
     private function addSearchFilter(): void

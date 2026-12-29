@@ -15,14 +15,22 @@ abstract class DataTableTypeTestCase extends DataTableIntegrationTestCase
      */
     abstract protected function getTestedType(): string;
 
-    protected function createDataTable(array $options = []): DataTableInterface
+    /**
+     * @param array<string, mixed> $options
+     * @param mixed                $data    rows, a query or null for the type's default query
+     */
+    protected function createDataTable(array $options = [], mixed $data = []): DataTableInterface
     {
-        return $this->dataTableFactory->create($this->getTestedType(), $options);
+        return $this->dataTableFactory->create($this->getTestedType(), $data, $options);
     }
 
-    protected function createNamedDataTable(string $name, array $options = []): DataTableInterface
+    /**
+     * @param array<string, mixed> $options
+     * @param mixed                $data    rows, a query or null for the type's default query
+     */
+    protected function createNamedDataTable(string $name, array $options = [], mixed $data = []): DataTableInterface
     {
-        return $this->dataTableFactory->createNamed($name, $this->getTestedType(), $options);
+        return $this->dataTableFactory->createNamed($name, $this->getTestedType(), $data, $options);
     }
 
     protected function createDataTableView(DataTableInterface $dataTable): DataTableView

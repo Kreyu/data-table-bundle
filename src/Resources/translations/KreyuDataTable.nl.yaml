@@ -17,6 +17,8 @@ No: nee
 
 From %date%: vanaf %date%
 Until %date%: tot en met %date%
+From: vanaf
+Until: tot en met
 
 Personalization: Personalisatie
 Personalize: Personaliseren
@@ -43,6 +45,14 @@ Actions: Acties
 Selected: Geselecteerd
 Select all: Alles selecteren
 Select row: Rij selecteren
+Selected rows: Geselecteerde rijen
+"%count% not shown here": "%count% hier niet getoond"
+Select all rows: Alle rijen selecteren
+Select all %total% rows: Alle %total% rijen selecteren
+Clear selection: Selectie wissen
+You can select up to %limit% rows at once.: Je kunt maximaal %limit% rijen tegelijk selecteren.
+Too many rows for this action. Select fewer rows.: Te veel rijen voor deze actie. Selecteer minder rijen.
+The rows could not be selected. Try again.: De rijen konden niet worden geselecteerd. Probeer het opnieuw.
 Filter: Filter
 Filters: Filters
 Search: Zoeken

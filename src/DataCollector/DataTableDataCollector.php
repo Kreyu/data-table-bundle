@@ -21,6 +21,7 @@ use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Util\ArrayUtil;
+use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +36,7 @@ use Symfony\Component\VarDumper\Cloner\Data;
  *     row_actions?: array<string, array<string, mixed>>,
  *     batch_actions?: array<string, array<string, mixed>>,
  *     column_template_warnings?: list<array<string, mixed>>,
+ *     value_rows?: array<int, mixed>,
  *     ...<string, mixed>
  * }>
  *
@@ -75,6 +77,8 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
     {
         $dataTableName = $dataTable->getName();
         $collectedData = $this->getCollectedData();
+        $collectedColumns = $collectedData[$dataTableName]['columns'] ?? [];
+        $collectedFilters = $collectedData[$dataTableName]['filters'] ?? [];
 
         $collectedData[$dataTableName] = array_merge(
             $collectedData[$dataTableName] ?? [],
@@ -82,13 +86,19 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
             [
                 'columns' => ArrayUtil::mapWithKeys(
                     fn (ColumnInterface $column) => [
-                        $column->getName() => $this->dataExtractor->extractColumnConfiguration($column),
+                        $column->getName() => array_merge(
+                            $collectedColumns[$column->getName()] ?? [],
+                            $this->dataExtractor->extractColumnConfiguration($column),
+                        ),
                     ],
                     $dataTable->getColumns(),
                 ),
                 'filters' => ArrayUtil::mapWithKeys(
                     fn (FilterInterface $filter) => [
-                        $filter->getName() => $this->dataExtractor->extractFilterConfiguration($filter),
+                        $filter->getName() => array_merge(
+                            $collectedFilters[$filter->getName()] ?? [],
+                            $this->dataExtractor->extractFilterConfiguration($filter),
+                        ),
                     ],
                     $dataTable->getFilters(),
                 ),
@@ -124,15 +134,12 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
     public function collectDataTableView(DataTableInterface $dataTable, DataTableView $view): void
     {
+        $dataTableName = $dataTable->getName();
         $collectedData = $this->getCollectedData();
-        $valueRows = $this->dataExtractor->extractValueRows($view);
 
-        $collectedData[$dataTable->getName()] += [
-            'view_vars' => ArrayUtil::ksort($view->vars),
-            'value_rows' => $valueRows,
-        ];
-
-        $collectedData[$dataTable->getName()]['total_count'] = $this->getTotalCount($dataTable, $view, $valueRows);
+        $collectedData[$dataTableName]['view_vars'] = ArrayUtil::ksort($view->vars);
+        $collectedData[$dataTableName]['value_rows'] = [];
+        $collectedData[$dataTableName]['total_count'] = $this->getTotalCount($dataTable, $view);
 
         $this->data = $collectedData;
     }
@@ -142,7 +149,11 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
         $dataTableName = $column->getDataTable()->getName();
         $collectedData = $this->getCollectedData();
 
-        $collectedData[$dataTableName]['columns'][$column->getName()]['header_view_vars'] = ArrayUtil::ksort($view->vars);
+        $collectedData[$dataTableName]['columns'][$column->getName()] = array_merge(
+            $collectedData[$dataTableName]['columns'][$column->getName()] ?? [],
+            $this->dataExtractor->extractColumnConfiguration($column),
+            ['header_view_vars' => ArrayUtil::ksort($view->vars)],
+        );
 
         $this->data = $collectedData;
     }
@@ -155,33 +166,37 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
             return;
         }
 
-        $dataTableName = $column->getDataTable()->getName();
+        $dataTable = $column->getDataTable();
+        $dataTableName = $dataTable->getName();
         $collectedData = $this->getCollectedData();
 
         $collectedData[$dataTableName]['columns'][$column->getName()]['value_view_vars'] = ArrayUtil::ksort($view->vars);
 
         $this->data = $collectedData;
+
+        $this->collectValueRow($dataTable, $view->parent);
     }
 
     public function collectSortingData(DataTableInterface $dataTable, SortingData $data): void
     {
+        $dataTableName = $dataTable->getName();
         $collectedData = $this->getCollectedData();
+
+        foreach (array_keys($collectedData[$dataTableName]['columns'] ?? []) as $columnName) {
+            unset($collectedData[$dataTableName]['columns'][$columnName]['sort_direction']);
+        }
 
         foreach ($data->getColumns() as $columnSortingData) {
             $columnName = $columnSortingData->getName();
             $hasColumn = $dataTable->hasColumn($columnName);
+            $isSorted = $columnSortingData->getDirection() !== null;
 
-            if (!$hasColumn) {
+            if (!$hasColumn || !$isSorted) {
                 continue;
             }
 
-            $column = $dataTable->getColumn($columnName);
-            $dataTableName = $column->getDataTable()->getName();
-
-            $collectedData[$dataTableName]['columns'][$column->getName()] ??= [];
-            $collectedData[$dataTableName]['columns'][$column->getName()] += [
-                'sort_direction' => $columnSortingData->getDirectionValue(),
-            ];
+            $collectedData[$dataTableName]['columns'][$columnName]['sort_direction'] =
+                $columnSortingData->getDirectionValue();
         }
 
         $this->data = $collectedData;
@@ -203,13 +218,18 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
         $dataTableName = $filter->getDataTable()->getName();
         $collectedData = $this->getCollectedData();
 
-        $collectedData[$dataTableName]['filters'][$filter->getName()]['view_vars'] = ArrayUtil::ksort($view->vars);
+        $collectedData[$dataTableName]['filters'][$filter->getName()] = array_merge(
+            $collectedData[$dataTableName]['filters'][$filter->getName()] ?? [],
+            $this->dataExtractor->extractFilterConfiguration($filter),
+            ['view_vars' => ArrayUtil::ksort($view->vars)],
+        );
 
         $this->data = $collectedData;
     }
 
     public function collectFiltrationData(DataTableInterface $dataTable, FiltrationData $data): void
     {
+        $dataTableName = $dataTable->getName();
         $collectedData = $this->getCollectedData();
 
         foreach ($data->getFilters() as $filterName => $filterFiltrationData) {
@@ -219,14 +239,11 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
                 continue;
             }
 
-            $filter = $dataTable->getFilter($filterName);
-            $dataTableName = $filter->getDataTable()->getName();
-
-            $collectedData[$dataTableName]['filters'][$filter->getName()] ??= [];
-            $collectedData[$dataTableName]['filters'][$filter->getName()] += [
-                'data' => $filterFiltrationData,
-                'operator_label' => $filterFiltrationData->getOperator()?->getLabel(),
-            ];
+            $collectedData[$dataTableName]['filters'][$filterName]['data'] = $filterFiltrationData;
+            $collectedData[$dataTableName]['filters'][$filterName]['operator_label'] = $filterFiltrationData
+                ->getOperator()
+                ?->getLabel()
+            ;
         }
 
         $this->data = $collectedData;
@@ -323,10 +340,27 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
         return $this->data;
     }
 
-    /**
-     * @param array<array-key, mixed> $valueRows
-     */
-    private function getTotalCount(DataTableInterface $dataTable, DataTableView $view, array $valueRows): ?int
+    private function collectValueRow(DataTableInterface $dataTable, ValueRowView $view): void
+    {
+        $dataTableName = $dataTable->getName();
+        $collectedData = $this->getCollectedData();
+        $valueRows = $collectedData[$dataTableName]['value_rows'] ?? [];
+
+        if (array_key_exists($view->index, $valueRows)) {
+            return;
+        }
+
+        $valueRows[$view->index] = $view->data;
+        $collectedData[$dataTableName]['value_rows'] = $valueRows;
+
+        if (!$dataTable->getConfig()->isPaginationEnabled()) {
+            $collectedData[$dataTableName]['total_count'] = count($valueRows);
+        }
+
+        $this->data = $collectedData;
+    }
+
+    private function getTotalCount(DataTableInterface $dataTable, DataTableView $view): ?int
     {
         $isPaginationEnabled = $dataTable->getConfig()->isPaginationEnabled();
 
@@ -340,10 +374,6 @@ class DataTableDataCollector extends AbstractDataCollector implements DataTableD
 
         $isDeferred = $dataTable->isDeferred();
 
-        if ($isDeferred) {
-            return null;
-        }
-
-        return count($valueRows);
+        return $isDeferred ? null : 0;
     }
 }

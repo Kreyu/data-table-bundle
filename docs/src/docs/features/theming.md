@@ -185,7 +185,7 @@ You can also list any of these files in `themes` yourself, for example to pair T
 `ux` renders icons through [Symfony UX Icons](https://symfony.com/bundles/ux-icons). **Install `symfony/ux-icons` and import each icon you use:**
 
 ```shell
-symfony console ux:icon:import bi:check
+symfony console ux:icons:import bi:check
 ```
 
 The generic `icons_ux.html.twig` also renders icons stored in your project:
@@ -201,7 +201,7 @@ The generic `icons_webfont.html.twig` takes full class names, so write `bi bi-ch
 
 ## daisyUI theme
 
-The theme is built for daisyUI 5 and Tailwind CSS 4. Modals and confirmations are native `<dialog>` elements. Filters sit in a collapse that opens on its own while non-search filters are active.
+The theme is built for daisyUI 5 and Tailwind CSS 4. Modals, confirmations, filters, export and personalization open in native `<dialog>` elements.
 
 1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme and Symfony's daisyUI form theme:
 
@@ -234,13 +234,13 @@ The theme is built for daisyUI 5 and Tailwind CSS 4. Modals and confirmations ar
 
    The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`. On Symfony 6, 7 and 8.0, drop the last `@source` line.
 
-3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
+3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, filters, export and personalization use it.
 
 > Dropdown actions open as a [popover](https://daisyui.com/components/dropdown/) placed with CSS anchor positioning, so the scrolling table doesn't clip them.
 
 ## Tailwind theme
 
-The theme is built for plain Tailwind CSS 4. The page needs Tailwind and nothing else: no plugin, no component library, no extra CSS. The theme styles filter and export fields itself, so it needs no form theme. Modals and confirmations are native `<dialog>` elements. Filters sit in a collapse that opens on its own while non-search filters are active.
+The theme is built for plain Tailwind CSS 4. The page needs Tailwind and nothing else: no plugin, no component library, no extra CSS. The theme styles filter and export fields itself, so it needs no form theme. Modals, confirmations, filters, export and personalization open in native `<dialog>` elements.
 
 1. `config/packages/kreyu_data_table.yaml`, with the generic icon theme:
 
@@ -263,7 +263,7 @@ The theme is built for plain Tailwind CSS 4. The page needs Tailwind and nothing
 
    The paths are relative to the CSS file. Adjust them if yours isn't in `assets/styles/`.
 
-3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, export and personalization use it.
+3. `assets/controllers.json`: keep the `dialog` controller enabled. Modal actions, confirmations, filters, export and personalization use it.
 
 Dark mode uses Tailwind's `dark:` variant. By default it follows the system setting. To switch it with a `dark` class on `<html>` instead, add this to your entry CSS:
 
@@ -477,7 +477,7 @@ Dialogs and disabled pagination links → set the [dialog and pagination variabl
 {% endblock %}
 ```
 
-> `bootstrap_5` and `tabler` render Bootstrap modals, so the dialog variables only apply to themes built on `base`.
+> `bootstrap_5` and `tabler` render Bootstrap modals. Of the dialog variables, only `confirm_button_attr` and `confirm_button_tag` apply there.
 
 ## Rendering HTML attributes
 
@@ -620,16 +620,19 @@ Templates outside the table's themes, such as column templates and your pages, r
 
 ```twig
 {% block column_header %}
+    {% from '@KreyuDataTable/theme/base.html.twig' import attributes %}
     {% set attr = { class: 'text-center' } %}
 
-    <span{{ _self.attributes(attr) }}>
+    <span{{ attributes(attr) }}>
         {{ data_table_theme_block(data_table, 'column_label') }}
     </span>
 {% endblock %}
 
 {% block column_label %}
+    {% from '@KreyuDataTable/theme/base.html.twig' import attributes %}
+
     {# When rendered from "column_header", the variable "attr" equals { class: 'text-center' } #}
-    <span{{ _self.attributes(attr) }}>
+    <span{{ attributes(attr) }}>
         Label
     </span>
 {% endblock %}
@@ -647,16 +650,19 @@ Pass `resetAttr = true` to render the block with an empty `attr`:
 
 ```twig
 {% block column_header %}
+    {% from '@KreyuDataTable/theme/base.html.twig' import attributes %}
     {% set attr = { class: 'text-center' } %}
 
-    <span{{ _self.attributes(attr) }}>
+    <span{{ attributes(attr) }}>
         {{ data_table_theme_block(data_table, 'column_label', resetAttr = true) }}
     </span>
 {% endblock %}
 
 {% block column_label %}
+    {% from '@KreyuDataTable/theme/base.html.twig' import attributes %}
+
     {# When rendered from "column_header", the variable "attr" now equals [] #}
-    <span{{ _self.attributes(attr) }}>
+    <span{{ attributes(attr) }}>
         Label
     </span>
 {% endblock %}

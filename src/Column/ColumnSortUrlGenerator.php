@@ -11,20 +11,23 @@ class ColumnSortUrlGenerator extends AbstractUrlGenerator implements ColumnSortU
 {
     public function generate(DataTableView $dataTableView, ColumnHeaderView ...$columnHeaderViews): string
     {
-        $parameters = $this->getUrlParameters($dataTableView);
+        $queryParameters = $this->urlQueryParametersResolver->resolve($dataTableView);
 
         /** @var string $sortParameterName */
         $sortParameterName = $dataTableView->vars['sort_parameter_name'];
 
-        unset($parameters[$sortParameterName]);
+        unset($queryParameters[$sortParameterName]);
 
         foreach ($columnHeaderViews as $columnHeaderView) {
-            $parameters = array_replace_recursive($parameters, $this->getColumnSortQueryParameters($columnHeaderView));
+            $queryParameters = array_replace_recursive(
+                $queryParameters,
+                $this->getColumnSortQueryParameters($columnHeaderView),
+            );
         }
 
-        $parameters = [...$parameters, ...$this->getFirstPageParameters($dataTableView)];
+        $queryParameters = array_replace($queryParameters, $this->getFirstPageParameters($dataTableView));
 
-        return $this->generateUrl($parameters);
+        return $this->generateUrl($queryParameters);
     }
 
     /**

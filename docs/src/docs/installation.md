@@ -21,8 +21,6 @@ Use [Composer](https://getcomposer.org/) to install the bundle:
 composer require kreyu/data-table-bundle
 ```
 
-> [!DANGER] This bundle is not stable yet. Use with caution.
-
 ## Enable the bundle
 
 Symfony Flex does this for you. Without Flex, enable the bundle by adding it to the `config/bundles.php` file of your project:
@@ -78,25 +76,10 @@ Now, add `@kreyu/data-table-bundle` controllers to your `assets/controllers.json
 }
 ```
 
-`dialog` opens modal actions in every theme.
+`dialog` opens the filters dialog and modal actions in every theme.
 In `base`, `daisyui` and `tailwind`, it also opens action confirmations and the export and personalization dialogs.
 
 `row-details` opens and closes [row details](features/row-details.md).
-
-::: warning
-**`bootstrap-modal` is deprecated.** Replace it with `dialog`:
-
-```diff
- "@kreyu/data-table-bundle": {
--    "bootstrap-modal": {
-+    "dialog": {
-         "enabled": true
-     }
- }
-```
-
-Copied the old `bootstrap_5` `action_modal_control` block into your theme? Keep `bootstrap-modal` enabled until you update that block.
-:::
 
 ## Rebuild assets
 

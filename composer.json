@@ -25,8 +25,7 @@
         "symfony/options-resolver": "^6.4|^7.4|^8.0",
         "twig/twig": "^3.30",
         "symfony/yaml": "^6.4|^7.4|^8.0",
-        "symfony/polyfill-php86": "^1.37",
-        "symfony/deprecation-contracts": "^2.5|^3"
+        "symfony/polyfill-php86": "^1.37"
     },
     "require-dev": {
         "symfony/maker-bundle": "^1.48",
@@ -60,5 +59,14 @@
     "conflict": {
         "doctrine/orm": "<3.7",
         "symfony/twig-bridge": "<6.4.16"
+    },
+    "config": {
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-fzw3-cjhk-3239": "Affects only the ODS and XLSX readers, which the bundle never uses. PHP 8.1 and 8.2 have no fixed OpenSpout version."
+                }
+            }
+        }
     }
 }

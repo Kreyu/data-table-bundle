@@ -59,10 +59,12 @@ Route name to generate the `href` from. Setting both `href` and `route` throws a
 
 ### `route_params`
 
-- **type**: `array` or `\Closure` (if using as a row action)
+- **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Parameters for the route set in [`route`](#route).
+Parameters for the route set in [`route`](#route). Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
+
+A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first:
 
 ```php #
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;

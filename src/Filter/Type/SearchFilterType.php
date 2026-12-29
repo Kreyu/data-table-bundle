@@ -36,10 +36,7 @@ class SearchFilterType extends AbstractFilterType implements SearchFilterTypeInt
                 /** @var array<string, mixed> $attributes */
                 $attributes = $value['attr'] ?? [];
 
-                return $value
-                + [
-                    'attr' => $attributes + ['placeholder' => 'Search...'],
-                ];
+                return [...$value, 'attr' => $attributes + ['placeholder' => 'Search...']];
             })
         ;
     }

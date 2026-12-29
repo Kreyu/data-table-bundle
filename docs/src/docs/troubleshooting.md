@@ -27,10 +27,11 @@ For more information, consider reading:
 
 - Features › Sorting › [Making the columns sortable](features/sorting.md#making-the-columns-sortable)
 
-## Exporting is enabled but exported files are empty
+## Exporting is enabled but fails with "has no column to export"
 
 Enabling the exporting feature for the data table does not mean that any column will be exportable by itself.
-By default, columns **are not** exportable. To make a column exportable, use its `export` option.
+By default, columns **are not** exportable, and exporting a table without an exportable column throws a `LogicException`.
+To make a column exportable, use its `export` option.
 
 For more information, consider reading:
 
@@ -148,64 +149,3 @@ every single association used in the query's `SELECT` will end up in an error.
 For more information, consider reading:
 
 - [[Stack Overflow] Doctrine2 one-to-one relation auto loads on query](https://stackoverflow.com/questions/12362901/doctrine2-one-to-one-relation-auto-loads-on-query/22253783#22253783)
-
-## The modals are not closing properly
-
-This affects the Bootstrap 5 and Tabler themes only, as the other themes use native dialogs.
-
-By default, if you submit a personalization, export or action confirmation modal, it will be closed,
-but the backdrop is still visible. This is a classic issue with Bootstrap modals working with Turbo.
-
-This issue is not related to the DataTableBundle itself, because other modals in the application
-will work the same way, unless you're doing a full redirection or handle the modals in a different way.
-
-To fix this, you can add following JavaScript code to automatically remove the backdrop:
-
-```js
-// assets/app.js
-document.addEventListener('turbo:submit-end', () => {
-    if (document.body.classList.contains('modal-open')) {
-        document.querySelector('.modal-backdrop').remove();
-        document.body.attributes.removeNamedItem('style');
-    }
-});
-```
-
-::: warning
-This code will remove the `style` attribute on the `<body>` element.
-You should test whether this doesn't break anything in your application.
-:::
-
-For more details, see [this issue](https://github.com/Kreyu/data-table-bundle/issues/48).
-
-## Persistence "cache tag contains reserved characters" error
-
-When using the default configuration, after enabling the persistence for any feature, it may result in the error:
-
-> Cache tag "kreyu_data_table_persistence_user\@example.com" contains reserved characters "{}()/\\@:".
-
-By default, the bundle is using a cache as a persistence storage, and currently logged-in user as a persistence subject.
-To identify which data belongs to which user, the persistence subject must return a unique identifier.
-To retrieve a unique identifier of a user without additional configuration, a `UserInterface::getUserIdentifier()` method is used.
-Unfortunately, in some applications, it may return something with a reserved character — in case of above error, an email address "user\@example.com".
-
-To prevent that, implement a `PersistenceSubjectInterface` interface on the User object and manually return the **unique** identifier:
-
-```php
-use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
-
-class User implements UserInterface, PersistenceSubjectInterface
-{
-    private int $id;
-    
-    public function getDataTablePersistenceIdentifier(): string
-    {
-        return (string) $this->id;
-    }
-}
-```
-
-For more information, consider reading:
-
-- Features › Persistence › [Subject providers](features/persistence.md#subject-providers)

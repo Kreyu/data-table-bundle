@@ -100,31 +100,4 @@ class Filter implements FilterInterface
             $dispatcher->dispatch($event, $eventName);
         }
     }
-
-    /**
-     * @deprecated since 0.15, use {@see Filter::handle()} instead
-     */
-    public function apply(?ProxyQueryInterface $query = null, ?FilterData $data = null): void
-    {
-        $query ??= $this->getDataTable()->getQuery();
-
-        $data ??= $this->getDataTable()->getFiltrationData()?->getFilterData($this);
-
-        if ($data === null) {
-            $error = 'Unable to apply filter without filter data.';
-            $error .= ' Either ensure the related data table has filter data or pass one explicitly.';
-
-            throw new BadMethodCallException($error);
-        }
-
-        $type = $this->config->getType();
-
-        if (method_exists($type, 'apply')) {
-            $type->apply($query, $data, $this, $this->config->getOptions());
-
-            return;
-        }
-
-        $this->handle($query, $data);
-    }
 }

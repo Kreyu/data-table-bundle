@@ -72,18 +72,22 @@ final class BooleanColumnType extends AbstractColumnType
         $formatter = $options['formatter'];
 
         /** @var string|TranslatableInterface $labelTrue */
-        $labelTrue = $options['label_true'];
+        $labelTrue = $exportOptions['label_true'] ?? $options['label_true'];
 
         /** @var string|TranslatableInterface $labelFalse */
-        $labelFalse = $options['label_false'];
+        $labelFalse = $exportOptions['label_false'] ?? $options['label_false'];
 
         $exportOptions['formatter'] ??= static function (mixed $data, mixed ...$arguments) use (
             $formatter,
             $labelTrue,
             $labelFalse,
-        ): string|TranslatableInterface {
+        ): string|TranslatableInterface|null {
             /** @var mixed $value */
             $value = $formatter === null ? $data : $formatter($data, ...$arguments);
+
+            if ($value === null) {
+                return null;
+            }
 
             return $value ? $labelTrue : $labelFalse;
         };

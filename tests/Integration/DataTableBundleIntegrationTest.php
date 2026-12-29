@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Integration;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Kreyu\Bundle\DataTableBundle\Action\ActionBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
+use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\LinkDropdownItemActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\ExpressionFactory\ExpressionFactory;
@@ -17,6 +23,7 @@ use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Paginator\PaginatorFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolver;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\AliasResolverInterface;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactory;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmResultSetFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
@@ -27,16 +34,21 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
+use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
+use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
+use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationColumnData;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Article;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -51,6 +63,13 @@ use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Twig\Environment;
 
 class DataTableBundleIntegrationTest extends KernelTestCase
@@ -318,6 +337,38 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         );
     }
 
+    public function testOnlyTheConfirmLinkOfAConfirmableBootstrapLinkHasTheUrl(): void
+    {
+        $builder = $this->createProductsBuilder(['themes' => ['@KreyuDataTable/theme/bootstrap_5.html.twig']]);
+        $builder->addRowAction('archive', ButtonActionType::class, [
+            'href' => '/products/archive',
+            'confirmation' => true,
+        ]);
+
+        $html = $this->renderDataTable($builder->getDataTable()->createView());
+
+        $document = new \DOMDocument();
+        $document->loadHTML($html, LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+
+        $linkTexts = [];
+
+        foreach ($xpath->query('//*[@href="/products/archive"]') ?: [] as $link) {
+            $linkTexts[] = trim($link->textContent);
+        }
+
+        $trigger = $xpath->query(
+            '//*[@data-testid="kreyu-products--row-action--archive--0--confirmation-trigger"]',
+        ) ?: null;
+        $triggerElement = $trigger?->item(0);
+
+        $this->assertInstanceOf(\DOMElement::class, $triggerElement);
+        $this->assertSame('button', $triggerElement->tagName);
+        $this->assertFalse($triggerElement->hasAttribute('href'));
+        $this->assertSame('#products--row-action--archive--0', $triggerElement->getAttribute('data-bs-target'));
+        $this->assertSame(['Confirm'], $linkTexts);
+    }
+
     public function testThemeListWithoutBaseRendersBaseBlocksAndFormBlocks(): void
     {
         $builder = $this->createProductsBuilder([
@@ -353,6 +404,263 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         ]);
 
         $this->assertSame('xl', $actionViews[0]->vars['size']);
+    }
+
+    public function testBatchActionsAskForConfirmationByDefault(): void
+    {
+        $builder = $this->createProductsBuilder([]);
+        $builder
+            ->addAction('create', ButtonActionType::class, ['href' => '/products/create'])
+            ->addBatchAction('delete', ButtonActionType::class, ['href' => '/products/delete'])
+            ->addBatchAction('print', ButtonActionType::class, ['href' => '/products/print', 'confirmation' => false])
+            ->addBatchAction('edit', ModalActionType::class, ['href' => '/products/edit'])
+            ->addBatchAction('more', DropdownActionType::class, [
+                'actions' => [
+                    $builder->createAction('archive', LinkDropdownItemActionType::class, ['href' => '/archive']),
+                ],
+            ])
+        ;
+
+        $view = $builder->getDataTable()->createView();
+
+        /** @var array<string, ActionView> $batchActions */
+        $batchActions = $view->vars['batch_actions'];
+
+        /** @var list<ActionView> $dropdownItems */
+        $dropdownItems = $batchActions['more']->vars['actions'];
+
+        $this->assertIsArray($batchActions['delete']->vars['confirmation']);
+        $this->assertIsArray($dropdownItems[0]->vars['confirmation']);
+        $this->assertFalse($batchActions['print']->vars['confirmation']);
+        $this->assertFalse($batchActions['edit']->vars['confirmation']);
+        $this->assertFalse($batchActions['more']->vars['confirmation']);
+        $this->assertFalse($view->actions['create']->vars['confirmation']);
+
+        $rowActions = $this->createRowActionViews('delete', FormActionType::class, ['action' => '/products/delete']);
+
+        $this->assertFalse($rowActions[0]->vars['confirmation']);
+    }
+
+    public function testSelectAllRequestLoadsEveryMatchingRowWithoutSavingAnything(): void
+    {
+        $entityManager = $this->createEntityManagerWithArticles(count: 1100);
+
+        $defaultFilterIds = $this->getSelectAllRowIds($entityManager, new Request(), defaultMaximumId: '500');
+        $sentFilterIds = $this->getSelectAllRowIds(
+            $entityManager,
+            new Request(['filter_articles' => ['maximumId' => ['value' => '700']], 'page_articles' => '3']),
+            defaultMaximumId: '500',
+        );
+        $cappedIds = $this->getSelectAllRowIds($entityManager, new Request(), defaultMaximumId: null);
+
+        $selectionLimit = (int) ini_get('max_input_vars') - 50;
+
+        $this->assertSame(range(11, end: 500), $defaultFilterIds);
+        $this->assertSame(range(11, end: 700), $sentFilterIds);
+        $this->assertCount($selectionLimit + 1, $cappedIds);
+    }
+
+    public function testBatchSelectionKeyDiffersPerUserPathAndStartingQuery(): void
+    {
+        $entityManager = $this->createEntityManagerWithArticles(count: 30);
+        $key = $this->generateBatchSelectionKey($entityManager, 'ann', '/articles', minimumId: 10);
+
+        $filteredUrl = '/articles?page_articles=2&sort_articles[id]=desc&filter_articles[maximumId][value]=20&tab=new';
+        $filteredKey = $this->generateBatchSelectionKey($entityManager, 'ann', $filteredUrl, minimumId: 10);
+        $this->assertSame($key, $filteredKey);
+
+        $otherUserKey = $this->generateBatchSelectionKey($entityManager, 'bob', '/articles', minimumId: 10);
+        $this->assertNotSame($key, $otherUserKey);
+
+        $otherPathKey = $this->generateBatchSelectionKey($entityManager, 'ann', '/archive', minimumId: 10);
+        $this->assertNotSame($key, $otherPathKey);
+
+        $otherQueryKey = $this->generateBatchSelectionKey($entityManager, 'ann', '/articles', minimumId: 11);
+        $this->assertNotSame($key, $otherQueryKey);
+    }
+
+    public function testSameNamedConfirmableActionsRunTheirOwnUrl(): void
+    {
+        $builder = $this->createProductsBuilder(['themes' => ['@KreyuDataTable/theme/bootstrap_5.html.twig']]);
+        $createForm = static fn (string $url): ActionBuilderInterface => $builder->createAction(
+            'archive',
+            FormActionType::class,
+            ['action' => $url, 'method' => 'POST'],
+        );
+
+        $builder
+            ->setAutoAddingBatchCheckboxColumn(false)
+            ->addAction('archive', FormActionType::class, ['action' => '/archive-everything', 'method' => 'POST'])
+            ->addBatchAction('archive', FormActionType::class, ['action' => '/archive-selected', 'method' => 'POST'])
+            ->addBatchAction('assign', DropdownActionType::class, ['actions' => [$createForm('/assign')]])
+            ->addBatchAction('unassign', DropdownActionType::class, ['actions' => [$createForm('/unassign')]])
+        ;
+
+        $document = new \DOMDocument();
+        $document->loadHTML($this->renderDataTable($builder->getDataTable()->createView()), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+
+        $confirmedUrls = [];
+
+        foreach ($xpath->query('//*[@data-bs-toggle="modal"][contains(@data-bs-target, "archive")]') ?: [] as $trigger) {
+            $this->assertInstanceOf(\DOMElement::class, $trigger);
+            $modalId = substr($trigger->getAttribute('data-bs-target'), offset: 1);
+
+            // like the browser, uses the first element with the id
+            $formId = $xpath->evaluate(sprintf('string((//*[@id="%s"])[1]//button[@form]/@form)', $modalId));
+            $this->assertIsString($formId);
+            $confirmedUrls[] = $xpath->evaluate(sprintf('string((//*[@id="%s"])[1]/@action)', $formId));
+        }
+
+        $this->assertSame(['/archive-selected', '/assign', '/unassign'], $confirmedUrls);
+    }
+
+    private function generateBatchSelectionKey(
+        EntityManagerInterface $entityManager,
+        string $userIdentifier,
+        string $url,
+        int $minimumId,
+    ): string {
+        $request = Request::create($url);
+        $requestStack = new RequestStack();
+        $requestStack->push($request);
+
+        $dataTable = $this->createArticlesDataTable(
+            $entityManager,
+            $this->createStub(PersistenceAdapterInterface::class),
+            defaultMaximumId: null,
+            minimumId: $minimumId,
+        );
+        $dataTable->handleRequest($request);
+
+        $token = $this->createStub(TokenInterface::class);
+        $token->method('getUserIdentifier')->willReturn($userIdentifier);
+
+        $tokenStorage = new TokenStorage();
+        $tokenStorage->setToken($token);
+
+        $urlGenerator = new BatchSelectionUrlGenerator(
+            $requestStack,
+            $this->createStub(UrlGeneratorInterface::class),
+            $tokenStorage,
+        );
+
+        return $urlGenerator->generateKey($dataTable->createView());
+    }
+
+    private function createEntityManagerWithArticles(int $count): EntityManagerInterface
+    {
+        $entityManager = TestEntityManagerFactory::create();
+
+        (new SchemaTool($entityManager))->createSchema([$entityManager->getClassMetadata(Article::class)]);
+
+        for ($id = 1; $id <= $count; ++$id) {
+            $entityManager->persist(new Article($id, new \DateTimeImmutable('2026-01-01')));
+        }
+
+        $entityManager->flush();
+        $entityManager->clear();
+
+        return $entityManager;
+    }
+
+    /**
+     * Opens the page with the given request, then follows its "Select all" URL.
+     *
+     * @return list<int>
+     */
+    private function getSelectAllRowIds(
+        EntityManagerInterface $entityManager,
+        Request $pageRequest,
+        ?string $defaultMaximumId,
+    ): array {
+        $pageRequest->attributes->set('_route', 'articles_index');
+
+        $requestStack = new RequestStack();
+        $requestStack->push($pageRequest);
+
+        $routes = new RouteCollection();
+        $routes->add('articles_index', new Route('/articles'));
+
+        $selectAllUrlGenerator = new BatchSelectionUrlGenerator(
+            $requestStack,
+            new UrlGenerator($routes, new RequestContext()),
+        );
+
+        $pageAdapter = $this->createStub(PersistenceAdapterInterface::class);
+        $pageDataTable = $this->createArticlesDataTable($entityManager, $pageAdapter, $defaultMaximumId);
+        $pageDataTable->handleRequest($pageRequest);
+
+        $selectAllUrl = $selectAllUrlGenerator->generate($pageDataTable->createView());
+        $this->assertNotNull($selectAllUrl);
+
+        $selectAllAdapter = $this->createMock(PersistenceAdapterInterface::class);
+        $selectAllAdapter->expects($this->never())->method('write');
+
+        $dataTable = $this->createArticlesDataTable($entityManager, $selectAllAdapter, $defaultMaximumId);
+        $dataTable->handleRequest(Request::create($selectAllUrl.'&sort_articles[id]=asc'));
+
+        $ids = [];
+
+        foreach ($dataTable->createView()->valueRows as $valueRow) {
+            $this->assertInstanceOf(Article::class, $valueRow->data);
+            $ids[] = $valueRow->data->getId();
+        }
+
+        return $ids;
+    }
+
+    private function createArticlesDataTable(
+        EntityManagerInterface $entityManager,
+        PersistenceAdapterInterface $persistenceAdapter,
+        ?string $defaultMaximumId,
+        int $minimumId = 10,
+    ): DataTableInterface {
+        self::bootKernel(['debug' => false]);
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $queryBuilder = $entityManager
+            ->createQueryBuilder()
+            ->select('article')
+            ->from(Article::class, 'article')
+            ->where('article.id > :minimumId')
+            ->setParameter('minimumId', $minimumId)
+        ;
+
+        $subjectProvider = new StaticPersistenceSubjectProvider();
+
+        $builder = $factory->createNamedBuilder('articles', DataTableType::class, $queryBuilder, [
+            'filtration_persistence_enabled' => true,
+            'filtration_persistence_adapter' => $persistenceAdapter,
+            'filtration_persistence_subject_provider' => $subjectProvider,
+            'pagination_persistence_enabled' => true,
+            'pagination_persistence_adapter' => $persistenceAdapter,
+            'pagination_persistence_subject_provider' => $subjectProvider,
+            'sorting_persistence_enabled' => true,
+            'sorting_persistence_adapter' => $persistenceAdapter,
+            'sorting_persistence_subject_provider' => $subjectProvider,
+        ]);
+        $builder
+            ->addColumn('id', options: ['sort' => true])
+            ->addFilter('maximumId', CallbackFilterType::class, [
+                'callback' => static function (DoctrineOrmProxyQuery $query, FilterData $data): void {
+                    $query
+                        ->getQueryBuilder()
+                        ->andWhere('article.id <= :maximumId')
+                        ->setParameter('maximumId', $data->getValue())
+                    ;
+                },
+            ])
+            ->addBatchAction('delete', ButtonActionType::class, ['href' => '/articles/delete'])
+        ;
+
+        if ($defaultMaximumId !== null) {
+            $builder->setDefaultFiltrationData(new FiltrationData(['maximumId' => new FilterData($defaultMaximumId)]));
+        }
+
+        return $builder->getDataTable();
     }
 
     /**

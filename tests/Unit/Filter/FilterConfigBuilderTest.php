@@ -7,7 +7,6 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Filter;
 use Kreyu\Bundle\DataTableBundle\Exception\BadMethodCallException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterConfigBuilder;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterConfigInterface;
-use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\Form\Type\OperatorType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
@@ -171,21 +170,6 @@ class FilterConfigBuilderTest extends TestCase
 
         $this->assertTrue($builder->setOperatorSelectable(true)->isOperatorSelectable());
         $this->assertFalse($builder->setOperatorSelectable(false)->isOperatorSelectable());
-    }
-
-    public function testGetEmptyDataDefault()
-    {
-        $this->assertEquals(new FilterData(), $this->createBuilder()->getEmptyData());
-    }
-
-    public function testGetEmptyData()
-    {
-        $emptyData = new FilterData('foo', Operator::Contains);
-
-        $builder = $this->createBuilder();
-        $builder->setEmptyData($emptyData);
-
-        $this->assertSame($emptyData, $builder->getEmptyData());
     }
 
     public function testGetColumnConfig()

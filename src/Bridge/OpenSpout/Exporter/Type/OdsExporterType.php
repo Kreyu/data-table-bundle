@@ -55,6 +55,8 @@ final class OdsExporterType extends AbstractOpenSpoutExporterType
             $writerOptions->SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY = $shouldCreateNewSheetsAutomatically;
             $writerOptions->DEFAULT_COLUMN_WIDTH = $defaultColumnWidth;
             $writerOptions->DEFAULT_ROW_HEIGHT = $defaultRowHeight;
+            // @mago-expect analysis:non-existent-method
+            $writerOptions->setTempFolder($this->getTempFolder($options));
 
             return $writerOptions;
         }
@@ -64,6 +66,7 @@ final class OdsExporterType extends AbstractOpenSpoutExporterType
             SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY: $shouldCreateNewSheetsAutomatically,
             DEFAULT_COLUMN_WIDTH: $defaultColumnWidth,
             DEFAULT_ROW_HEIGHT: $defaultRowHeight,
+            tempFolder: $this->getTempFolder($options),
         );
     }
 

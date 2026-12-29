@@ -18,6 +18,14 @@
             {% endif %}
 
             {% set root_attr = root_attr|default({}) %}
+
+            {% if has_batch_actions %}
+                {% set root_attr = root_attr|merge({
+                    'data-kreyu--data-table-bundle--batch-selection-key-value': data_table.vars.batch_remember_selection ? data_table_batch_selection_key(data_table) : false,
+                    'data-kreyu--data-table-bundle--batch-selection-limit-value': data_table.vars.batch_selection_limit,
+                }) %}
+            {% endif %}
+
             {% set root_attr = root_attr|merge({
                 'data-controller': (stimulus_controllers|join(' ') ~ ' ' ~ root_attr['data-controller']|default(''))|trim,
                 'data-kreyu--data-table-bundle--state-url-query-parameters-value': url_query_parameters|default({})|json_encode(constant('JSON_FORCE_OBJECT')),
@@ -75,7 +83,7 @@
 
 {% block action_bar_title %}
     <h2{{ _self.attributes(action_bar_title_attr|default({}), { 'data-testid': 'kreyu-data-table-title' }) }}>
-        {{- translation_domain is same as false ? title : title|trans(title_translation_parameters, translation_domain) -}}
+        {{- _self.translated_label(title, translation_domain, title_translation_parameters) -}}
     </h2>
 {% endblock %}
 
@@ -242,8 +250,74 @@
     {% set wrapper_tag = wrapper_tag|default('p') %}
 
     <{{ wrapper_tag }}{{ _self.attributes(wrapper_attr|default({})) }}>
-        {{ 'Selected'|trans }}: <span{{ _self.attributes(counter_attr|default({}), { 'data-kreyu--data-table-bundle--batch-target': 'selectedCounter' }) }}>0</span>
+        {{ block('batch_action_bar_selection') }}
     </{{ wrapper_tag }}>
+{% endblock %}
+
+{% block batch_action_bar_selection %}
+    {% set selection_limit_message = 'You can select up to %limit% rows at once.'|trans({ '%limit%': data_table.vars.batch_selection_limit|number_format(0, '', ' ') }) %}
+
+    <span aria-live="polite" data-testid="kreyu-batch-selected-count">
+        {{- 'Selected'|trans }}: {{ block('batch_selected_count') -}}
+    </span>
+
+    {{ block('batch_select_all_rows') }}
+
+    <button{{ _self.attributes(batch_clear_selection_attr|default({}), {
+        type: 'button',
+        'data-kreyu--data-table-bundle--batch-target': 'clearSelection',
+        'data-action': 'kreyu--data-table-bundle--batch#clearSelection',
+        'data-testid': 'kreyu-batch-clear-selection',
+    }) }}>{{ 'Clear selection'|trans }}</button>
+
+    <span{{ _self.attributes(batch_message_attr|default({}), {
+        'aria-live': 'polite',
+        'data-kreyu--data-table-bundle--batch-target': 'message',
+        'data-limit-text': selection_limit_message,
+        'data-url-text': 'Too many rows for this action. Select fewer rows.'|trans,
+        'data-failure-text': 'The rows could not be selected. Try again.'|trans,
+        'data-testid': 'kreyu-batch-message',
+    }) }}></span>
+{% endblock %}
+
+{% block batch_select_all_rows %}
+    {% set select_all_url = data_table_batch_select_all_url(data_table) %}
+
+    {% if select_all_url is not null %}
+        {% set total_item_count = data_table.vars.pagination.vars.total_item_count %}
+
+        {% if total_item_count is not null and total_item_count > data_table.vars.batch_selection_limit %}
+            <span hidden data-kreyu--data-table-bundle--batch-target="selectAllRows">{{ selection_limit_message }}</span>
+        {% else %}
+            <button{{ _self.attributes(batch_select_all_attr|default({}), {
+                type: 'button',
+                hidden: true,
+                'data-kreyu--data-table-bundle--batch-target': 'selectAllRows',
+                'data-kreyu--data-table-bundle--batch-url-param': select_all_url,
+                'data-kreyu--data-table-bundle--batch-turbo-frame-param': data_table.vars.turbo_frame_id,
+                'data-action': 'kreyu--data-table-bundle--batch#selectAllRows',
+                'data-testid': 'kreyu-batch-select-all',
+            }) }}>
+                {%- if total_item_count is null -%}
+                    {{ 'Select all rows'|trans }}
+                {%- else -%}
+                    {{ 'Select all %total% rows'|trans({ '%total%': total_item_count|number_format(0, '', ' ') }) }}
+                {%- endif -%}
+            </button>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block batch_selected_count %}
+    <span{{ _self.attributes(counter_attr|default({}), { 'data-kreyu--data-table-bundle--batch-target': 'selectedCounter' }) }}>0</span> <span hidden data-kreyu--data-table-bundle--batch-target="hiddenCounter" data-text="({{ '%count% not shown here'|trans }})"></span>
+{%- endblock %}
+
+{% block batch_dialog_selection %}
+    {% if batch|default(false) %}
+        <p{{ _self.attributes(batch_dialog_selection_attr|default({}), { 'data-testid': 'kreyu-batch-dialog-selected-count' }) }}>
+            {{- 'Selected rows'|trans }}: {{ block('batch_selected_count') -}}
+        </p>
+    {% endif %}
 {% endblock %}
 
 {% block batch_action_bar_actions %}
@@ -259,7 +333,7 @@
             'aria-label': 'Column group'|trans,
         }|merge(select_attr|default({})),
         choices: column_visibility_groups|keys,
-        choice_labels: column_visibility_groups|map(label => translation_domain is same as false ? label : label|trans({}, translation_domain)),
+        choice_labels: column_visibility_groups|map(label => _self.translated_label(label, translation_domain)),
         selected_choice: column_visibility_group,
     } %}
         {{ block('select_form') }}
@@ -307,10 +381,10 @@
 {% endblock %}
 
 {% block table_body_row %}
-    {% if value_rows|length > 0 %}
-        {{ block('table_body_row_results') }}
-    {% else %}
+    {% if value_rows.isEmpty ?? (value_rows is empty) %}
         {{ block('table_body_row_no_results') }}
+    {% else %}
+        {{ block('table_body_row_results') }}
     {% endif %}
 {% endblock %}
 
@@ -381,7 +455,7 @@
 
 {% block value_row %}
     {% for column_value in row %}
-        <td{{ _self.attributes(column_value.vars.cell_attr) }}>
+        <td{{ column_value.vars.cell_attr ? _self.attributes(column_value.vars.cell_attr) }}>
             {{- data_table_column_value(column_value) -}}
         </td>
     {% endfor %}
@@ -487,7 +561,10 @@
 
     {% with {
         url_query_parameters: data_table.vars.url_query_parameters,
-        select_attr: { name: data_table.vars.per_page_parameter_name }|merge(select_attr|default({})),
+        select_attr: {
+            name: data_table.vars.per_page_parameter_name,
+            'aria-label': 'Items per page'|trans,
+        }|merge(select_attr|default({})),
         selected_choice: item_number_per_page,
     } %}
         {{ block('select_form') }}
@@ -652,16 +729,16 @@
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
-    {% set filter_label = translation_domain is same as false ? label : label|trans({}, translation_domain) %}
+    {% set filter_label = _self.translated_label(label, translation_domain, label_translation_parameters) %}
 
     <div>
         {{ form_label(form) }}
 
         {% if form.operator is defined %}
-            {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ 'aria-label': filter_label }) }) }}
+            {{ form_widget(form.operator, { attr: { 'aria-label': filter_label }|merge(form.operator.vars.attr) }) }}
         {% endif %}
 
-        {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ 'aria-label': filter_label }) }) }}
+        {{ form_widget(form.value, { attr: { 'aria-label': filter_label }|merge(form.value.vars.attr) }) }}
         {{ form_errors(form) }}
     </div>
 {% endblock %}
@@ -708,7 +785,7 @@
     }|merge(attr|default({})) %}
 
     <a{{ _self.attributes(attr) }}>
-        <strong>{{ filter.vars.label|trans({}, filter.vars.translation_domain) }}</strong>
+        <strong>{{ _self.translated_label(filter.vars.label, filter.vars.translation_domain, filter.vars.label_translation_parameters) }}</strong>
 
         {% if filter.vars.operator_selectable %}
             <span>{{ filter.vars.data.operator.label|trans({}, 'KreyuDataTable') }}</span>
@@ -724,12 +801,7 @@
     {%- set values = filter.vars.value is iterable ? filter.vars.value : [filter.vars.value] -%}
 
     {%- for value in values -%}
-        {%- if filter.vars.translation_domain is same as false -%}
-            {{ value }}
-        {%- else -%}
-            {{ value|trans({}, filter.vars.translation_domain) }}
-        {%- endif -%}
-
+        {{- _self.translated_label(value, filter.vars.translation_domain) -}}
         {{- not loop.last ? ', ' -}}
     {%- endfor -%}
 {% endblock %}
@@ -789,7 +861,7 @@
 
 {% block kreyu_data_table_personalization_column_data_row %}
     <li{{ _self.attributes(row_attr|default({}), { 'data-testid': 'kreyu-personalization-column-' ~ name }) }}>
-        {{- translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) -}}
+        {{- _self.translated_label(label, translation_domain, translation_parameters) -}}
         {{ form_widget(form.name) }}
         {{ form_widget(form.priority) }}
         {{ form_widget(form.visible) }}
@@ -816,8 +888,9 @@
 {% endblock %}
 
 {% block kreyu_data_table_date_range_widget %}
-    {{ form_widget(form.from) }}
-    {{ form_widget(form.to) }}
+    {% for child in form %}
+        {{ form_widget(child, { attr: { 'aria-label': _self.date_range_field_label(attr, child.vars.name) }|merge(child.vars.attr) }) }}
+    {% endfor %}
 {% endblock %}
 
 {% block column_header %}
@@ -832,6 +905,10 @@
         {% set attr = attr|merge(sorted_attr|merge({
             class: (sorted_attr.class|default('') ~ ' ' ~ attr.class|default(''))|trim
         })) %}
+
+        {% if sorted %}
+            {% set attr = { 'aria-sort': sort_direction == 'asc' ? 'ascending' : 'descending' }|merge(attr) %}
+        {% endif %}
 
         <th {{ block('attributes') }}>
             {% set label_attr = { href: data_table_column_sort_url(data_table, column) }|merge(label_attr) %}
@@ -868,7 +945,7 @@
     {% if filter_form %}
         {% form_theme filter_form with form_themes|default(data_table.vars.themes)|merge(data_table.vars.form_themes|default([])) %}
 
-        {% set filter_aria_label = translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) %}
+        {% set filter_aria_label = _self.translated_label(label, translation_domain, translation_parameters) %}
         {% set filter_value_attr = filter_form.value.vars.attr|merge(filter_value_attr|default({})) %}
         {% set filter_value_action = ('change->kreyu--data-table-bundle--state#submitOnChange ' ~ filter_value_attr['data-action']|default(''))|trim %}
 
@@ -887,10 +964,8 @@
 {% block column_header_label %}
     {% if column_template is defined and block('label', column_template) is defined %}
         {{- block('label', column_template) -}}
-    {% elseif translation_domain is not same as false %}
-        <span>{{- label|trans(translation_parameters, translation_domain) -}}</span>
     {% else %}
-        <span>{{- label -}}</span>
+        <span>{{- _self.translated_label(label, translation_domain, translation_parameters) -}}</span>
     {% endif %}
 {% endblock %}
 
@@ -923,6 +998,7 @@
             <p{{ _self.attributes(modal_description_attr|default({})) }}>
                 {{ confirmation.label_description|trans({}, confirmation.translation_domain) }}
             </p>
+            {{ block('batch_dialog_selection') }}
         {% endblock %}
         {% block action_confirmation_modal_footer %}
             {% block action_confirmation_modal_cancel_button %}
@@ -943,21 +1019,23 @@
 {% endblock %}
 
 {% block action_confirmable_control %}
-    {% set confirm_attribute_keys = ['href', 'target', 'data-kreyu--data-table-bundle--batch-target'] %}
-    {% set confirm_button_attr = attr|filter((value, key) => key in confirm_attribute_keys)|merge(confirm_button_attr|default({})) %}
+    {% set confirm_attr = data_table_confirm_button_attributes(attr) %}
+    {% set confirm_button_attr = confirm_attr|merge(confirm_button_attr|default({})) %}
 
     {% if confirm_button_attr.href is defined %}
-        {% set confirm_button_attr = { 'data-turbo-prefetch': 'false' }|merge(confirm_button_attr) %}
+        {% set confirm_button_attr = confirm_button_attr|merge({ 'data-turbo-prefetch': 'false' }) %}
     {% endif %}
 
     {% set attr = {
-        type: 'button',
-        'data-action': 'kreyu--data-table-bundle--dialog#open',
         'data-testid': 'kreyu-' ~ identifier ~ '--confirmation-trigger',
-    }|merge(attr|filter((value, key) => key not in confirm_attribute_keys and key != 'type')) %}
+    }|merge(attr|filter((value, key) => key not in confirm_attr|keys))|merge({ type: 'button' }) %}
 
+    {{ block('action_confirmation') }}
+{% endblock %}
+
+{% block action_confirmation %}
     <div data-controller="kreyu--data-table-bundle--dialog">
-        <button{{ _self.attributes(attr) }}>
+        <button{{ _self.attributes({ 'data-action': 'kreyu--data-table-bundle--dialog#open' }|merge(attr)) }}>
             {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
         </button>
         {{ block('action_confirmation_modal') }}
@@ -1021,7 +1099,7 @@
             {%- endif -%}
 
             {% if csrf_token is not null -%}
-                <input type="hidden" name="_token" value="{{ csrf_token }}" />
+                <input type="hidden" name="_token" value="{{ csrf_token }}" data-controller="csrf-protection" />
             {%- endif -%}
 
             {% if confirmation %}
@@ -1052,6 +1130,7 @@
 
     {% set tag = tag ?? 'a' %}
     {% set modal_box_attr = modal_box_attr|default({}) %}
+    {% set modal_label = label|trans(translation_parameters, translation_domain) %}
 
     {% if disabled %}
         {{ block('action_disabled_control') }}
@@ -1060,8 +1139,9 @@
             <{{ tag }}{{ _self.attributes(attr) }}>
                 {{- data_table_theme_block(data_table, 'action_control', resetAttr = true) -}}
             </{{ tag }}>
-            <dialog{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'dialog' }|merge(modal_attr|default({}))) }}>
+            <dialog{{ _self.attributes({ 'aria-label': modal_label ?: false, 'data-kreyu--data-table-bundle--dialog-target': 'dialog' }|merge(modal_attr|default({}))) }}>
                 {% if modal_box_attr is not empty %}<div{{ _self.attributes(modal_box_attr) }}>{% endif %}
+                {{ block('batch_dialog_selection') }}
                 <div{{ _self.attributes({ 'data-kreyu--data-table-bundle--dialog-target': 'content' }|merge(modal_content_attr|default({}))) }}>
                     {%- block action_modal_loading %}{{ 'Loading'|trans({}, 'KreyuDataTable') }}{% endblock -%}
                 </div>
@@ -1118,6 +1198,21 @@
 {% macro attributes(attr, default_attr = {}) -%}
     {%- set attr = attr|default({})|merge(default_attr|merge(attr|default({}))) -%}
     {{- block('attributes') -}}
+{%- endmacro %}
+
+{% macro translated_label(label, translation_domain, translation_parameters = {}) -%}
+    {%- set is_translatable_object = label.trans is defined -%}
+
+    {%- if is_translatable_object -%}
+        {{- label|trans -}}
+    {%- else -%}
+        {{- translation_domain is same as false ? label : label|trans(translation_parameters, translation_domain) -}}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro date_range_field_label(attr, field_name) -%}
+    {%- if attr['aria-label'] is defined %}{{ attr['aria-label'] }} {% endif -%}
+    {{- field_name == 'from' ? 'From'|trans : 'Until'|trans -}}
 {%- endmacro %}
 
 {% macro array_to_form_inputs(input, attr = [], parent = null) %}

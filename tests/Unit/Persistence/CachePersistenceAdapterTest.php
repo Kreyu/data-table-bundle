@@ -33,7 +33,7 @@ class CachePersistenceAdapterTest extends TestCase
         $cache
             ->expects($this->exactly(2))
             ->method('get')
-            ->with('products_%7B%7D%28%29%2F%5C%40%25_foo_%7B%7D%28%29%2F%5C%40%25_id_%7B%7D%28%29%2F%5C%40%25')
+            ->with('products_%7B%7D%28%29%2F%5C%40%25_foo_%7B%7D%28%29%2F%5C%40%25_v1_id_%7B%7D%28%29%2F%5C%40%25')
         ;
 
         $dataTable = $this->createStub(DataTableInterface::class);

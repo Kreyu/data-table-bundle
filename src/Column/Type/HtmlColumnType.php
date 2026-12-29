@@ -22,6 +22,24 @@ final class HtmlColumnType extends AbstractColumnType
         ]);
     }
 
+    public function buildExportValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
+    {
+        $isStrippingTags = is_array($options['export']) && ($options['export']['strip_tags'] ?? false) === true;
+        $isText = is_string($view->value) || $view->value instanceof \Stringable;
+
+        if (!$isStrippingTags || !$isText) {
+            return;
+        }
+
+        /** @var string|list<string>|null $allowedTags */
+        $allowedTags = $options['export']['allowed_tags'] ?? $options['allowed_tags'];
+
+        $value = strip_tags((string) $view->value, $allowedTags);
+
+        $view->value = $value;
+        $view->vars['value'] = $value;
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefault('template', '@KreyuDataTable/column/html.html.twig');

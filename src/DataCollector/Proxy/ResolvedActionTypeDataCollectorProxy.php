@@ -69,7 +69,12 @@ class ResolvedActionTypeDataCollectorProxy implements ResolvedActionTypeInterfac
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $this->proxiedType->buildView($view, $action, $options);
-        $this->dataCollector->collectActionView($action, $view);
+
+        $isOutermostType = $action->getConfig()->getType() === $this;
+
+        if ($isOutermostType) {
+            $this->dataCollector->collectActionView($action, $view);
+        }
     }
 
     public function getOptionsResolver(): OptionsResolver

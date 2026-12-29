@@ -22,6 +22,8 @@ use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQueryFactory;
+use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGenerator;
+use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolver;
@@ -30,6 +32,7 @@ use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeFactoryInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\abstract_arg;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -98,6 +101,16 @@ return static function (ContainerConfigurator $configurator) {
         ->set('kreyu_data_table.request.url_query_parameters_resolver', UrlQueryParametersResolver::class)
         ->args([service('request_stack')])
         ->alias(UrlQueryParametersResolverInterface::class, 'kreyu_data_table.request.url_query_parameters_resolver')
+    ;
+
+    $services
+        ->set('kreyu_data_table.request.data_table_url_generator', DataTableUrlGenerator::class)
+        ->args([
+            service('request_stack'),
+            service(UrlGeneratorInterface::class),
+            service(DataTableFactoryInterface::class),
+        ])
+        ->alias(DataTableUrlGeneratorInterface::class, 'kreyu_data_table.request.data_table_url_generator')
     ;
 
     $services

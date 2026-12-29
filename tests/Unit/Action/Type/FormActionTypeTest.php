@@ -99,7 +99,7 @@ class FormActionTypeTest extends TestCase
         $action = $this->createStub(ActionInterface::class);
         $action->method('getName')->willReturn('delete');
 
-        $view->vars['data_table'] = $view->getDataTable();
+        $view->vars['identifier'] = 'products--row-action--delete';
 
         $type->buildView($view, $action, $resolver->resolve($options));
     }

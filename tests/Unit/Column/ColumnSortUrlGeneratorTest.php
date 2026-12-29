@@ -10,15 +10,18 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGenerator;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 
 class ColumnSortUrlGeneratorTest extends TestCase
 {
     private const ROUTE_NAME = 'users_index';
+    private const CATEGORY_ROUTE_NAME = 'categories_show';
     private const DATA_TABLE_NAME = 'users';
     private const PAGE_PARAMETER_NAME = 'page_'.self::DATA_TABLE_NAME;
     private const SORT_PARAMETER_NAME = 'sort_'.self::DATA_TABLE_NAME;
@@ -26,7 +29,7 @@ class ColumnSortUrlGeneratorTest extends TestCase
 
     private Request $request;
     private RequestStack $requestStack;
-    private MockObject&UrlGeneratorInterface $urlGenerator;
+    private UrlGenerator $urlGenerator;
 
     protected function setUp(): void
     {
@@ -36,66 +39,52 @@ class ColumnSortUrlGeneratorTest extends TestCase
         $this->requestStack = new RequestStack();
         $this->requestStack->push($this->request);
 
-        $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $this->urlGenerator->method('generate')->willReturn('');
+        $routes = new RouteCollection();
+        $routes->add(self::ROUTE_NAME, new Route('/users'));
+        $routes->add(self::CATEGORY_ROUTE_NAME, new Route('/categories/{id}', ['tab' => 'products']));
+
+        $this->urlGenerator = new UrlGenerator($routes, new RequestContext());
     }
 
     public function testItPreservesRouteParams()
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'id' => 1,
-            ])
-        ;
+        $this->assertSame('/categories/1', $this->generate());
+    }
 
-        $this->generate();
+    public function testItKeepsThePathWhenQueryParamsShareRouteParamNames(): void
+    {
+        $this->openCategoryPage();
+        $this->request->query->add([
+            'id' => '5',
+            '_locale' => 'xx',
+            '_query' => '1',
+            '_fragment' => ['x'],
+            'tab' => 'reviews',
+            '7' => 'a',
+        ]);
+
+        $this->assertSame('/categories/1?id=5&_locale=xx&_query=1&tab=reviews&7=a', $this->generate());
     }
 
     public function testItPreservesQueryParams()
     {
         $this->request->query->set('action', 'list');
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'action' => 'list',
-            ])
-        ;
-
-        $this->generate();
+        $this->assertSame('/users?action=list', $this->generate());
     }
 
     public function testItPreservesDataTableUrlQueryParameters()
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'foo' => 'bar',
-            ])
-        ;
+        $url = $this->generate($this->createDataTableView(['foo' => 'bar']));
 
-        $this->generate($this->createDataTableView(['foo' => 'bar']));
+        $this->assertSame('/users?foo=bar', $url);
     }
 
     public function testItRemovesOtherSortParameters()
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::SORT_PARAMETER_NAME => [
-                    'firstName' => 'asc',
-                ],
-            ])
-        ;
-
-        $this->generate(
+        $url = $this->generate(
             $this->createDataTableView([
                 self::SORT_PARAMETER_NAME => [
                     'middleName' => 'asc',
@@ -104,30 +93,25 @@ class ColumnSortUrlGeneratorTest extends TestCase
             ]),
             $this->createColumnHeaderView($this->createDataTableView(), 'firstName', null),
         );
+
+        $this->assertSame('/users?sort_users[firstName]=asc', $url);
     }
 
     public function testItGeneratesWithOppositeDirectionsWhenSortingNotClearable(): void
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::SORT_PARAMETER_NAME => [
-                    'firstName' => 'asc',
-                    'middleName' => 'desc',
-                    'lastName' => 'asc',
-                ],
-            ])
-        ;
-
         $dataTableView = $this->createDataTableView();
         $dataTableView->vars['sorting_clearable'] = false;
 
-        $this->generate(
+        $url = $this->generate(
             $dataTableView,
             $this->createColumnHeaderView($dataTableView, 'firstName', null),
             $this->createColumnHeaderView($dataTableView, 'middleName', 'asc'),
             $this->createColumnHeaderView($dataTableView, 'lastName', 'desc'),
+        );
+
+        $this->assertSame(
+            '/users?sort_users[firstName]=asc&sort_users[middleName]=desc&sort_users[lastName]=asc',
+            $url,
         );
     }
 
@@ -135,26 +119,19 @@ class ColumnSortUrlGeneratorTest extends TestCase
     #[TestWith([null])] // Tests behavior when sorting_clearable is somehow null or not set (should default to true)
     public function testItCyclesBetweenAscDescNoneWhenSortingClearable(?bool $sortingClearable): void
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::SORT_PARAMETER_NAME => [
-                    'firstName' => 'asc',
-                    'middleName' => 'desc',
-                    'lastName' => 'none',
-                ],
-            ])
-        ;
-
         $dataTableView = $this->createDataTableView();
         $dataTableView->vars['sorting_clearable'] = $sortingClearable;
 
-        $this->generate(
+        $url = $this->generate(
             $dataTableView,
             $this->createColumnHeaderView($dataTableView, 'firstName', null),
             $this->createColumnHeaderView($dataTableView, 'middleName', 'asc'),
             $this->createColumnHeaderView($dataTableView, 'lastName', 'desc'),
+        );
+
+        $this->assertSame(
+            '/users?sort_users[firstName]=asc&sort_users[middleName]=desc&sort_users[lastName]=none',
+            $url,
         );
     }
 
@@ -165,15 +142,7 @@ class ColumnSortUrlGeneratorTest extends TestCase
         $dataTableView = $this->createDataTableView([self::PAGE_PARAMETER_NAME => 2]);
         $dataTableView->vars['pagination_enabled'] = true;
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 1,
-            ])
-        ;
-
-        $this->generate($dataTableView);
+        $this->assertSame('/users?page_users=1', $this->generate($dataTableView));
     }
 
     public function testItDropsCursorAndSignatureParameters(): void
@@ -188,56 +157,46 @@ class ColumnSortUrlGeneratorTest extends TestCase
         $dataTableView = $this->createDataTableView();
         $dataTableView->vars['cursor_parameter_name'] = self::CURSOR_PARAMETER_NAME;
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'action' => 'list',
-            ])
-        ;
-
-        $this->generate($dataTableView);
+        $this->assertSame('/users?action=list', $this->generate($dataTableView));
     }
 
     public function testItMergesEverythingTogether(): void
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
         $this->request->query->set('action', 'list');
-
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                'id' => 1,
-                'action' => 'list',
-                'foo' => 'bar',
-                self::PAGE_PARAMETER_NAME => 1,
-                self::SORT_PARAMETER_NAME => [
-                    'firstName' => 'asc',
-                    'middleName' => 'desc',
-                    'lastName' => 'none',
-                ],
-            ])
-        ;
 
         $dataTableView = $this->createDataTableView(['foo' => 'bar']);
         $dataTableView->vars['sorting_clearable'] = true;
         $dataTableView->vars['pagination_enabled'] = true;
 
-        $this->generate(
+        $url = $this->generate(
             $dataTableView,
             $this->createColumnHeaderView($dataTableView, 'firstName', null),
             $this->createColumnHeaderView($dataTableView, 'middleName', 'asc'),
             $this->createColumnHeaderView($dataTableView, 'lastName', 'desc'),
         );
+
+        $this->assertSame(
+            '/categories/1?action=list&foo=bar'
+            .'&sort_users[firstName]=asc&sort_users[middleName]=desc&sort_users[lastName]=none'
+            .'&page_users=1',
+            $url,
+        );
     }
 
-    private function generate(?DataTableView $dataTableView = null, ColumnHeaderView ...$columnHeaderViews): void
+    private function openCategoryPage(): void
+    {
+        $this->request->attributes->set('_route', self::CATEGORY_ROUTE_NAME);
+        $this->request->attributes->set('_route_params', ['id' => 1, 'tab' => 'products']);
+    }
+
+    private function generate(?DataTableView $dataTableView = null, ColumnHeaderView ...$columnHeaderViews): string
     {
         $dataTableView ??= $this->createDataTableView();
 
         $columnSortUrlGenerator = new ColumnSortUrlGenerator($this->requestStack, $this->urlGenerator);
-        $columnSortUrlGenerator->generate($dataTableView, ...$columnHeaderViews);
+
+        return urldecode($columnSortUrlGenerator->generate($dataTableView, ...$columnHeaderViews));
     }
 
     private function createDataTableView(array $urlQueryParameters = []): DataTableView

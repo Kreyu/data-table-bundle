@@ -17,6 +17,8 @@ No: Ne
 
 From %date%: od %date%
 Until %date%: do %date%
+From: od
+Until: do
 
 Personalization: Personalizace
 Personalize: Přizpůsobit
@@ -43,6 +45,14 @@ Actions: Akce
 Selected: Vybráno
 Select all: Vybrat vše
 Select row: Vybrat řádek
+Selected rows: Vybrané řádky
+"%count% not shown here": "mimo zobrazené: %count%"
+Select all rows: Vybrat všechny řádky
+Select all %total% rows: Vybrat všechny řádky (%total%)
+Clear selection: Zrušit výběr
+You can select up to %limit% rows at once.: "Najednou lze vybrat nejvýše tento počet řádků: %limit%."
+Too many rows for this action. Select fewer rows.: Pro tuto akci je vybráno příliš mnoho řádků. Vyberte jich méně.
+The rows could not be selected. Try again.: Řádky se nepodařilo vybrat. Zkuste to znovu.
 Filter: Filtrovat
 Filters: Filtry
 Search: Hledat

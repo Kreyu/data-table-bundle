@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle\Type;
 use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
+use Kreyu\Bundle\DataTableBundle\Action\ResolvesBatchSelectionTrait;
 use Kreyu\Bundle\DataTableBundle\AsyncLoading;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
@@ -22,14 +23,16 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
+use Kreyu\Bundle\DataTableBundle\Request\ResolvesTableStateTrait;
 use Kreyu\Bundle\DataTableBundle\RowIterator;
 use Kreyu\Bundle\DataTableBundle\Twig\BaseTheme;
-use Kreyu\Bundle\DataTableBundle\Util\FormUtil;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -46,6 +49,9 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  */
 final class DataTableType implements DataTableTypeInterface
 {
+    use ResolvesBatchSelectionTrait;
+    use ResolvesTableStateTrait;
+
     private const MIDNIGHT = '00:00:00.000000';
 
     public function __construct(
@@ -126,28 +132,30 @@ final class DataTableType implements DataTableTypeInterface
             : new RowIterator(fn () => $this->createGroupedValueRowsViews($view, $dataTable, $visibleColumns));
         $view->pagination = $deferred ? null : $this->createPaginationView($view, $dataTable);
         $view->filters = $this->createFilterViews($view, $dataTable);
-        $view->actions = $this->createActionViews($view, $dataTable);
 
         $view->vars = array_replace($view->vars, [
             'header_row' => $headerRow,
             'value_rows' => $view->valueRows,
             'pagination' => $view->pagination,
             'filters' => $view->filters,
-            'actions' => $view->actions,
-            'batch_actions' => $this->createBatchActionViews($view, $dataTable),
             'column_count' => count($headerRow),
+            'url_query_parameters' => [],
         ]);
 
-        if ($deferred) {
-            $view->vars['url_query_parameters'] = [];
+        if (!$deferred) {
+            $formViews = $this->createFormViews($view, $dataTable);
 
-            return;
+            $view->vars = array_replace($view->vars, $formViews);
+            $view->vars['url_query_parameters'] = $this->getTableStateParameters(
+                $dataTable,
+                $formViews['filtration_form'] ?? null,
+                $this->getShownPaginationData($dataTable),
+            );
         }
 
-        $formViews = $this->createFormViews($view, $dataTable);
-
-        $view->vars = array_replace($view->vars, $formViews);
-        $view->vars['url_query_parameters'] = $this->getUrlQueryParameters($view, $dataTable);
+        $view->actions = $this->createActionViews($view, $dataTable);
+        $view->vars['actions'] = $view->actions;
+        $view->vars['batch_actions'] = $this->createBatchActionViews($view, $dataTable);
     }
 
     public function buildExportView(DataTableView $view, DataTableInterface $dataTable, array $options): void
@@ -204,6 +212,7 @@ final class DataTableType implements DataTableTypeInterface
                 'async_loading' => $this->defaults['async_loading'] ?? AsyncLoading::Lazy,
                 'parameter_names' => $this->defaults['parameter_names'] ?? [],
                 'group_by' => null,
+                'batch_remember_selection' => $this->defaults['batch']['remember_selection'] ?? true,
             ])
             ->setAllowedTypes('title', ['null', 'string', TranslatableInterface::class])
             ->setAllowedTypes('title_translation_parameters', ['array'])
@@ -229,6 +238,7 @@ final class DataTableType implements DataTableTypeInterface
             ->setAllowedTypes('parameter_names', 'string[]')
             ->setNormalizer('parameter_names', $this->normalizeParameterNames(...))
             ->setAllowedTypes('group_by', ['null', 'string', 'callable'])
+            ->setAllowedTypes('batch_remember_selection', 'bool')
         ;
     }
 
@@ -444,6 +454,7 @@ final class DataTableType implements DataTableTypeInterface
             'title_translation_parameters' => $options['title_translation_parameters'],
             'translation_domain' => $options['translation_domain'],
             'per_page_choices' => $options['per_page_choices'],
+            'batch_remember_selection' => $options['batch_remember_selection'],
         ];
     }
 
@@ -459,6 +470,7 @@ final class DataTableType implements DataTableTypeInterface
             'themes' => BaseTheme::prependTo($themes),
             'form_themes' => $config->getFormThemes(),
             'name' => $config->getName(),
+            'data_table_type' => $config->getType()->getInnerType()::class,
             'is_async' => $config->isAsync(),
             'async_loading' => $config->getAsyncLoading()->value,
             'pagination_enabled' => $config->isPaginationEnabled(),
@@ -475,6 +487,7 @@ final class DataTableType implements DataTableTypeInterface
             'export_parameter_name' => $config->getExportParameterName(),
             'column_visibility_group_parameter_name' => $config->getColumnVisibilityGroupParameterName(),
             'cursor_parameter_name' => $config->getCursorParameterName(),
+            'select_all_parameter_name' => $config->getSelectAllParameterName(),
             'column_visibility_groups' => $config->getColumnVisibilityGroups(),
         ];
     }
@@ -498,6 +511,11 @@ final class DataTableType implements DataTableTypeInterface
             'filtration_data' => $dataTable->getFiltrationData(),
             'sorting_data' => $dataTable->getSortingData(),
             'has_batch_actions' => $dataTable->getBatchActions() !== [],
+            'batch_selection_limit' => $this->getBatchSelectionLimit(),
+            'batch_select_all_enabled' => $this->isBatchSelectAllEnabled($dataTable),
+            'batch_selection_scope' => $this->isBatchSelectionRemembered($dataTable)
+                ? $dataTable->getBatchSelectionScope()
+                : null,
         ];
     }
 
@@ -613,13 +631,8 @@ final class DataTableType implements DataTableTypeInterface
         DataTableInterface $dataTable,
         array $columns,
     ): \Generator {
-        $items = $dataTable->getItems();
-
-        /**
-         * @var int $index
-         * @var mixed $data
-         */
-        foreach ($items as $index => $data) {
+        /** @var mixed $data */
+        foreach ($this->getIndexedItems($dataTable) as $index => $data) {
             $valueRowView = new ValueRowView($view, $index, $data);
             $valueRowView->vars['row'] = $valueRowView;
             $valueRowView->vars['attr'] = $this->getValueRowAttributes($dataTable, $data);
@@ -636,12 +649,30 @@ final class DataTableType implements DataTableTypeInterface
     }
 
     /**
+     * @return \Generator<int, mixed>
+     */
+    private function getIndexedItems(DataTableInterface $dataTable): \Generator
+    {
+        $position = 0;
+
+        /**
+         * @var mixed $key
+         * @var mixed $data
+         */
+        foreach ($dataTable->getItems() as $key => $data) {
+            $index = is_int($key) ? $key : $position++;
+
+            yield $index => $data;
+        }
+    }
+
+    /**
      * @return array<array-key, mixed>
      */
     private function getValueRowAttributes(DataTableInterface $dataTable, mixed $data): array
     {
         return array_map(
-            static fn (mixed $value): mixed => is_callable($value) ? $value($data, $dataTable) : $value,
+            static fn (mixed $value): mixed => CallbackUtil::isCallback($value) ? $value($data, $dataTable) : $value,
             $dataTable->getConfig()->getValueRowAttributes(),
         );
     }
@@ -846,13 +877,12 @@ final class DataTableType implements DataTableTypeInterface
         DataTableInterface $dataTable,
         array $columns,
     ): \Generator {
-        $items = $dataTable->getItems();
+        if ($columns === []) {
+            return;
+        }
 
-        /**
-         * @var int $index
-         * @var mixed $data
-         */
-        foreach ($items as $index => $data) {
+        /** @var mixed $data */
+        foreach ($this->getIndexedItems($dataTable) as $index => $data) {
             $valueRowView = new ValueRowView($view, $index, $data);
 
             foreach ($columns as $column) {
@@ -937,7 +967,19 @@ final class DataTableType implements DataTableTypeInterface
 
             $filterView = $view->filters[$filterName];
 
-            $filterFormView->vars['label'] = $filterView->vars['label'];
+            /** @var bool|string|TranslatableInterface $label */
+            $label = $filterView->vars['label'];
+
+            $filterFormView->vars['label'] = $label;
+
+            if ($label instanceof TranslatableInterface) {
+                $filterFormView->vars['label_translation_parameters'] = [];
+                $filterFormView->vars['translation_domain'] = null;
+
+                continue;
+            }
+
+            $filterFormView->vars['label_translation_parameters'] = $filterView->vars['label_translation_parameters'];
             $filterFormView->vars['translation_domain'] = $filterView->vars['translation_domain'];
         }
     }
@@ -1017,136 +1059,16 @@ final class DataTableType implements DataTableTypeInterface
         return $formView;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function getUrlQueryParameters(DataTableView $view, DataTableInterface $dataTable): array
+    private function getShownPaginationData(DataTableInterface $dataTable): ?PaginationData
     {
-        $config = $dataTable->getConfig();
-        $parameters = [];
+        $isPaginationEnabled = $dataTable->getConfig()->isPaginationEnabled();
 
-        $filtrationParameters = $this->getFiltrationQueryParameters($view, $dataTable);
-
-        if ($filtrationParameters !== []) {
-            $parameters[$config->getFiltrationParameterName()] = $filtrationParameters;
-        }
-
-        $isPaginationEnabled = $config->isPaginationEnabled();
-
-        if ($isPaginationEnabled) {
-            $pagination = $dataTable->getPagination();
-
-            $parameters[$config->getPageParameterName()] = $pagination->getCurrentPageNumber();
-            $parameters[$config->getPerPageParameterName()] = $pagination->getItemNumberPerPage();
-        }
-
-        $sortingParameters = $this->getSortingQueryParameters($dataTable);
-
-        if ($sortingParameters !== []) {
-            $parameters[$config->getSortParameterName()] = $sortingParameters;
-        }
-
-        $columnVisibilityGroup = $dataTable->getColumnVisibilityGroup();
-
-        if ($columnVisibilityGroup !== null) {
-            $parameters[$config->getColumnVisibilityGroupParameterName()] = $columnVisibilityGroup;
-        }
-
-        return $parameters;
-    }
-
-    /**
-     * @return array<string, array{value: mixed, operator?: string|null}>
-     */
-    private function getFiltrationQueryParameters(DataTableView $view, DataTableInterface $dataTable): array
-    {
-        $isFiltrationEnabled = $dataTable->getConfig()->isFiltrationEnabled();
-
-        if (!$isFiltrationEnabled) {
-            return [];
-        }
-
-        /** @var FormView $filtrationFormView */
-        $filtrationFormView = $view->vars['filtration_form'];
-
-        /** @var array<string, FormView> $searchFields */
-        $searchFields = $filtrationFormView->vars['search_fields'];
-
-        /** @var array<string, FormView> $headerFields */
-        $headerFields = $filtrationFormView->vars['header_fields'];
-
-        $parameters = [];
-
-        foreach ($view->filters as $filterView) {
-            /** @var string $formName */
-            $formName = $filterView->vars['form_name'];
-            $panelFormView = $filtrationFormView[$formName] ?? null;
-            $searchFormView = $searchFields[$formName] ?? null;
-            $headerFormView = $headerFields[$formName] ?? null;
-            $filterFormView = $panelFormView ?? $searchFormView ?? $headerFormView;
-            $filterParameter = $this->getFilterQueryParameter($filterView, $filterFormView);
-
-            if ($filterParameter === null) {
-                continue;
-            }
-
-            $parameters[$formName] = $filterParameter;
-        }
-
-        return $parameters;
-    }
-
-    /**
-     * @return array{value: mixed, operator?: string|null}|null
-     */
-    private function getFilterQueryParameter(FilterView $filterView, ?FormView $filterFormView): ?array
-    {
-        $valueFormView = $filterFormView['value'] ?? null;
-
-        if ($valueFormView === null) {
+        if (!$isPaginationEnabled) {
             return null;
         }
 
-        /** @var mixed $value */
-        $value = FormUtil::getFormViewValueRecursive($valueFormView);
-        $isEmptyValue = in_array($value, [null, '', []], strict: true);
+        $pagination = $dataTable->getPagination();
 
-        if ($isEmptyValue) {
-            return null;
-        }
-
-        $filterParameter = ['value' => $value];
-
-        if ($filterView->vars['operator_selectable']) {
-            $filterParameter['operator'] = $filterView->data?->getOperator()?->value;
-        }
-
-        return $filterParameter;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function getSortingQueryParameters(DataTableInterface $dataTable): array
-    {
-        $isSortingEnabled = $dataTable->getConfig()->isSortingEnabled();
-
-        if (!$isSortingEnabled) {
-            return [];
-        }
-
-        $sortingData = $dataTable->getSortingData();
-
-        if ($sortingData === null) {
-            return [];
-        }
-
-        $parameters = [];
-
-        foreach ($sortingData->getColumns() as $sortingColumnData) {
-            $parameters[$sortingColumnData->getName()] = $sortingColumnData->getDirectionValue();
-        }
-
-        return $parameters;
+        return new PaginationData($pagination->getCurrentPageNumber(), $pagination->getItemNumberPerPage());
     }
 }

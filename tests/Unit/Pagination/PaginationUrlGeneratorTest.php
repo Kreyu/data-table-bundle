@@ -6,21 +6,24 @@ namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Pagination;
 
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationUrlGenerator;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 
 class PaginationUrlGeneratorTest extends TestCase
 {
     private const ROUTE_NAME = 'users_index';
+    private const CATEGORY_ROUTE_NAME = 'categories_show';
     private const DATA_TABLE_NAME = 'users';
     private const PAGE_PARAMETER_NAME = 'page_'.self::DATA_TABLE_NAME;
 
     private Request $request;
     private RequestStack $requestStack;
-    private MockObject&UrlGeneratorInterface $urlGenerator;
+    private UrlGenerator $urlGenerator;
 
     protected function setUp(): void
     {
@@ -30,96 +33,66 @@ class PaginationUrlGeneratorTest extends TestCase
         $this->requestStack = new RequestStack();
         $this->requestStack->push($this->request);
 
-        $this->urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $this->urlGenerator->method('generate')->willReturn('');
+        $routes = new RouteCollection();
+        $routes->add(self::ROUTE_NAME, new Route('/users'));
+        $routes->add(self::CATEGORY_ROUTE_NAME, new Route('/categories/{id}'));
+
+        $this->urlGenerator = new UrlGenerator($routes, new RequestContext());
     }
 
     public function testItPreservesRouteParams()
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 1,
-                'id' => 1,
-            ])
-        ;
-
-        $this->generate();
+        $this->assertSame('/categories/1?page_users=1', $this->generate());
     }
 
     public function testItPreservesQueryParams()
     {
         $this->request->query->set('action', 'list');
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 1,
-                'action' => 'list',
-            ])
-        ;
-
-        $this->generate();
+        $this->assertSame('/users?action=list&page_users=1', $this->generate());
     }
 
     public function testItPreservesDataTableUrlQueryParameters()
     {
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 1,
-                'foo' => 'bar',
-            ])
-        ;
+        $url = $this->generate($this->createDataTableView(['foo' => 'bar']));
 
-        $this->generate($this->createDataTableView(['foo' => 'bar']));
+        $this->assertSame('/users?foo=bar&page_users=1', $url);
     }
 
     public function testItIncludesGivenPage()
     {
         $this->request->query->set(self::PAGE_PARAMETER_NAME, 3);
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 5,
-            ])
-        ;
+        $url = $this->generate($this->createDataTableView([self::PAGE_PARAMETER_NAME => 2]), page: 5);
 
-        $this->generate($this->createDataTableView([self::PAGE_PARAMETER_NAME => 2]), page: 5);
+        $this->assertSame('/users?page_users=5', $url);
     }
 
     public function testItMergesEverythingTogether(): void
     {
-        $this->request->attributes->set('_route_params', ['id' => 1]);
+        $this->openCategoryPage();
         $this->request->query->set('action', 'list');
 
-        $this->urlGenerator
-            ->expects($this->once())
-            ->method('generate')
-            ->with(self::ROUTE_NAME, [
-                self::PAGE_PARAMETER_NAME => 5,
-                'id' => 1,
-                'action' => 'list',
-                'foo' => 'bar',
-            ])
-        ;
+        $url = $this->generate($this->createDataTableView(['foo' => 'bar']), page: 5);
 
-        $this->generate($this->createDataTableView(['foo' => 'bar']), page: 5);
+        $this->assertSame('/categories/1?action=list&foo=bar&page_users=5', $url);
     }
 
-    private function generate(?DataTableView $dataTableView = null, int $page = 1): void
+    private function openCategoryPage(): void
+    {
+        $this->request->attributes->set('_route', self::CATEGORY_ROUTE_NAME);
+        $this->request->attributes->set('_route_params', ['id' => 1]);
+    }
+
+    private function generate(?DataTableView $dataTableView = null, int $page = 1): string
     {
         $dataTableView ??= $this->createDataTableView();
 
         $paginationUrlGenerator = new PaginationUrlGenerator($this->requestStack, $this->urlGenerator);
-        $paginationUrlGenerator->generate($dataTableView, $page);
+
+        return urldecode($paginationUrlGenerator->generate($dataTableView, $page));
     }
 
     /**

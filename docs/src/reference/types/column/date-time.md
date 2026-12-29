@@ -6,6 +6,8 @@
 
 The [`DateTimeColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/DateTimeColumnType.php) represents a column with value displayed as a date and time.
 
+Besides date objects, it accepts timestamps and text that PHP can read as a date (`'2025-03-05 14:30'`), in the table and in exports.
+
 ## Options
 
 ### `format`

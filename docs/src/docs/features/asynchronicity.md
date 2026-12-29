@@ -53,6 +53,7 @@ Example controller usage:
 
 ```php
 use App\DataTable\Type\ProductDataTableType;
+use App\Repository\ProductRepository;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\DataTableTurboResponseTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -214,9 +215,9 @@ $config->getAsyncLoading(); // AsyncLoading::Eager
 
 In `buildDataTable()`, the builder sets them with `setAsync(true)` and `setAsyncLoading(AsyncLoading::Eager)`.
 
-::: warning `lazy` tables inside an initially hidden element (e.g. a `display: none` container or an
-inactive tab) never enter the viewport, so they never load. Use `async_loading: eager` for those, or
-trigger the load when the element is shown.
+::: warning Hidden tables
+`lazy` tables inside an initially hidden element (e.g. a `display: none` container or an
+inactive tab) don't load until the element is shown. Use `async_loading: eager` to load them with the page.
 :::
 
 ### Customizing the placeholder

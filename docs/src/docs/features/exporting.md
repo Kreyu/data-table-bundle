@@ -144,6 +144,8 @@ class ProductDataTableType extends AbstractDataTableType
 }
 ```
 
+If a column's value is an array, PhpSpreadsheet and OpenSpout exporters join its items with a comma (`red, blue`).
+
 ## Default export configuration
 
 The default export data, such as filename, exporter, strategy and a flag whether the personalization should be included,
@@ -227,7 +229,7 @@ class ProductController extends AbstractController
         $file = $dataTable->export();
         
         // For example, save it manually:
-        $file->move(__DIR__);
+        $file->move(__DIR__, $file->getFilename());
         
         // Or return a BinaryFileResponse to download it in browser, and delete the file once it's sent:
         return $this->file($file)->deleteFileAfterSend();
@@ -467,6 +469,117 @@ To change the batch size, call `setBatchSize()` on the query in a `PRE_EXPORT` l
 $event->getDataTable()->getQuery()->setBatchSize(1000);
 ```
 
+## Showing the progress
+
+If an export takes long, show your users how far it is. `DataTableEvents::EXPORT_PROGRESS` fires after each exported row,
+with a [`DataTableExportProgressEvent`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableExportProgressEvent.php):
+
+| Method                   | Returns                                                                     |
+|--------------------------|-----------------------------------------------------------------------------|
+| `getExportedItemCount()` | Number of rows exported so far.                                             |
+| `getTotalItemCount()`    | Number of rows in this export, or `null` if the data source doesn't count them. |
+| `getExportData()`        | Export data, e.g. the filename and the strategy.                            |
+
+The total is `null` when a table with [keyset pagination](pagination.md#keyset-pagination) exports all pages, and when
+a custom result set has no `currentPageItemCount`. Show a progress bar without a value then.
+
+The event only tells you the numbers. Send them wherever your application needs them: to the browser, a cache, a database or Mercure.
+For example, stream them as the response to the export form, one JSON object per line:
+
+```php
+// src/Controller/ProductController.php
+namespace App\Controller;
+
+use App\DataTable\Type\ProductDataTableType;
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableExportProgressEvent;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ProductController extends AbstractController
+{
+    public function index(Request $request, DataTableFactoryInterface $dataTableFactory): Response
+    {
+        $builder = $dataTableFactory->createBuilder(ProductDataTableType::class);
+
+        $builder->addEventListener(
+            DataTableEvents::EXPORT_PROGRESS,
+            function (DataTableExportProgressEvent $event): void {
+                $this->sendLine([
+                    'exported' => $event->getExportedItemCount(),
+                    'total' => $event->getTotalItemCount(),
+                ]);
+            },
+        );
+
+        $dataTable = $builder->getDataTable();
+        $dataTable->handleRequest($request);
+
+        if ($dataTable->isExporting()) {
+            return new StreamedResponse(function () use ($dataTable): void {
+                $file = $dataTable->export();
+
+                // store the file, then send the URL to download it
+                $this->sendLine(['downloadUrl' => /* the URL of the stored file */]);
+            }, headers: ['Content-Type' => 'application/x-ndjson', 'X-Accel-Buffering' => 'no']);
+        }
+
+        // ...
+    }
+
+    private function sendLine(array $data): void
+    {
+        echo json_encode($data)."\n";
+        flush();
+    }
+}
+```
+
+In the browser, submit the export form with `fetch()` and read the lines as they arrive.
+To connect the form to your Stimulus controller, set its attributes in the data table type:
+
+```php
+use Kreyu\Bundle\DataTableBundle\DataTableInterface;
+use Kreyu\Bundle\DataTableBundle\DataTableView;
+
+public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void
+{
+    $view->vars['export_form']->vars['attr'] = [
+        'data-controller' => 'export-progress',
+        'data-action' => 'export-progress#start',
+    ];
+}
+```
+
+For the complete code, see the demo app's [controller][demo-progress-controller], [Stimulus controller][demo-progress-stimulus] and [download][demo-progress-download].
+
+::: tip Many rows?
+Every row fires the event. If sending is slow, send only some of them:
+
+```php
+if ($event->getExportedItemCount() % 100 !== 0) {
+    return;
+}
+```
+:::
+
+::: warning All rows exported doesn't mean that the file is ready
+PhpSpreadsheet exporters write the file after the last row. Offer the download once `export()` returns, or in a `POST_EXPORT` listener.
+:::
+
+::: warning Don't read the session while streaming
+It opens the session again and locks it, so the user's other pages wait until the export ends.
+:::
+
+Your own exporters fire the event too, as long as they loop over `$view->valueRows`.
+
+[demo-progress-controller]: https://github.com/Kreyu/data-table-bundle/blob/main/demo/src/Controller/SlowExportController.php
+[demo-progress-stimulus]: https://github.com/Kreyu/data-table-bundle/blob/main/demo/assets/controllers/export_progress_controller.js
+[demo-progress-download]: https://github.com/Kreyu/data-table-bundle/blob/main/demo/src/Controller/DownloadExportController.php
+
 ## Events
 
 The following events are dispatched when `export()` method of the [`DataTableInterface`](https://github.com/Kreyu/data-table-bundle/blob/main/src/DataTableInterface.php) is called:
@@ -476,6 +589,13 @@ Dispatched before the exporter is called.
 Can be used to modify the exporting data (configuration), e.g. to force an export strategy or change the filename.
 
 **See**: [`DataTableEvents::PRE_EXPORT`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
+:::
+
+::: info EXPORT_PROGRESS
+Dispatched after each exported row.
+Can be used to show the progress of a long export. See [Showing the progress](#showing-the-progress).
+
+**See**: [`DataTableEvents::EXPORT_PROGRESS`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Event/DataTableEvents.php)
 :::
 
 ::: info POST_EXPORT

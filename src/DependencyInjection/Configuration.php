@@ -38,7 +38,6 @@ class Configuration implements ConfigurationInterface
 
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        /** @var TreeBuilder<'array'> $treeBuilder */
         $treeBuilder = new TreeBuilder('kreyu_data_table');
 
         $rootNode = $treeBuilder->getRootNode();
@@ -46,24 +45,11 @@ class Configuration implements ConfigurationInterface
         $rootNode
             ->validate()
             ->always()
-            ->then(self::moveDeprecatedThemesToDefaults(...))
-            ->end()
-            ->validate()
-            ->always()
             ->then(self::expandDefaultTheme(...))
         ;
 
         $rootNode
             ->children()
-            ->arrayNode('themes')
-            ->scalarPrototype()
-            ->end()
-            ->setDeprecated(
-                'kreyu/data-table-bundle',
-                '0.12.0',
-                'The child node "%node%" at path "%path%" is deprecated, use "defaults.themes" instead.',
-            )
-            ->end()
             ->arrayNode('defaults')
             ->addDefaultsIfNotSet()
             ->children()
@@ -133,6 +119,17 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->scalarNode('cursor')
             ->cannotBeEmpty()
+            ->end()
+            ->scalarNode('select_all')
+            ->cannotBeEmpty()
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('batch')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->booleanNode('remember_selection')
+            ->defaultTrue()
             ->end()
             ->end()
             ->end()
@@ -261,36 +258,6 @@ class Configuration implements ConfigurationInterface
         ;
 
         return $treeBuilder;
-    }
-
-    /**
-     * @param array<string, mixed> $config
-     *
-     * @return array<string, mixed>
-     */
-    private static function moveDeprecatedThemesToDefaults(array $config): array
-    {
-        /** @var array<string, mixed> $defaults */
-        $defaults = $config['defaults'];
-
-        /** @var list<string> $defaultThemes */
-        $defaultThemes = $defaults['themes'] ?? [];
-
-        /** @var list<string> $deprecatedThemes */
-        $deprecatedThemes = $config['themes'] ?? [];
-
-        if ($defaultThemes !== []) {
-            return $config;
-        }
-
-        if ($deprecatedThemes === []) {
-            return $config;
-        }
-
-        $defaults['themes'] = $deprecatedThemes;
-        $config['defaults'] = $defaults;
-
-        return $config;
     }
 
     /**

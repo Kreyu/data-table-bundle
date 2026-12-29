@@ -17,6 +17,8 @@ No: No
 
 From %date%: des de %date%
 Until %date%: fins a %date%
+From: des de
+Until: fins a
 
 Personalization: Personalització
 Personalize: Personalitzar
@@ -43,6 +45,14 @@ Actions: Accions
 Selected: Seleccionat
 Select all: Selecciona-ho tot
 Select row: Selecciona la fila
+Selected rows: Files seleccionades
+"%count% not shown here": "%count% fora d'aquesta pàgina"
+Select all rows: Selecciona totes les files
+Select all %total% rows: Selecciona les %total% files
+Clear selection: Esborra la selecció
+You can select up to %limit% rows at once.: Pots seleccionar fins a %limit% files alhora.
+Too many rows for this action. Select fewer rows.: Massa files per a aquesta acció. Selecciona menys files.
+The rows could not be selected. Try again.: No s'han pogut seleccionar les files. Torna-ho a provar.
 Filter: Filtrar
 Filters: Filtres
 Search: Cerca

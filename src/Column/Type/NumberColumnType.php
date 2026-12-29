@@ -15,9 +15,13 @@ final class NumberColumnType extends AbstractColumnType
 {
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
+        $hasFormatter = is_callable($options['formatter']);
+        $isNumeric = is_numeric($view->value);
+
         $view->vars = array_merge($view->vars, [
             'use_intl_formatter' => $options['use_intl_formatter'],
             'intl_formatter_options' => $options['intl_formatter_options'],
+            'formatted' => !$isNumeric && ($hasFormatter || is_string($view->value)),
         ]);
     }
 

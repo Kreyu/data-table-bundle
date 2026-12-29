@@ -1,7 +1,7 @@
 # Profiler
 
 The bundle has a built-in integration with the [Symfony Profiler](https://symfony.com/doc/current/profiler.html).
-It works in debug mode, with nothing to set up.
+It works in debug mode when the profiler is enabled, with nothing to set up.
 
 ## Usage
 
@@ -29,8 +29,7 @@ See [Profiler warnings](./theming.md#profiler-warnings) for what it shows and ho
 
 ## Configuration
 
-Because the amount of data collected for this integration can be massive,
-the maximum depth of serialization can be adjusted in the bundle configuration:
+To change how deep the profiler shows nested objects and arrays, set `max_depth` in the bundle configuration:
 
 ```yaml
 kreyu_data_table:
@@ -38,8 +37,8 @@ kreyu_data_table:
     max_depth: 3
 ```
 
-Increasing the `max_depth` value will result in collecting and displaying deeper objects.
-If you wish to disable this limitation completely, set this value to `-1`.
+`max_depth` limits what the profiler shows, not what it collects: a lower value doesn't make the request itself faster.
+To remove the limit, set it to `-1`.
 
 ::: warning
 Increasing the depth **will** result in the browser freezes after opening the profiler tab.

@@ -6,7 +6,7 @@
 
 The [`DateColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/DateColumnType.php) represents a column with value displayed as a date.
 
-This column type works exactly like `DateTimeColumnType`, but has a different default format.
+This column type works exactly like [`DateTimeColumnType`](date-time.md), but has a different default format.
 
 ## Options
 

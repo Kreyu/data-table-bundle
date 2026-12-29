@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Tests\Unit\Twig;
 
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnHeaderView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
@@ -495,6 +496,7 @@ class DataTableRendererTest extends TestCase
             $this->createRenderer($resolver),
             new UrlQueryParametersResolver(new RequestStack()),
             $resolver,
+            $this->createStub(BatchSelectionUrlGeneratorInterface::class),
         ));
 
         return $environment;

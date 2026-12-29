@@ -28,11 +28,14 @@ class FilterDataType extends AbstractType
 
         $builder->add('value', $formType, $formOptions + ['error_bubbling' => true]);
 
-        $builder->get('value')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) {
+        /** @invariant Runs before the listener of a multiple choice, which rejects text. */
+        $clearEmptyText = static function (FormEvent $event): void {
             if ('' === $event->getData()) {
                 $event->setData(null);
             }
-        });
+        };
+
+        $builder->get('value')->addEventListener(FormEvents::PRE_SUBMIT, $clearEmptyText, priority: 1);
 
         if ($options['operator_selectable']) {
             /** @var class-string<FormTypeInterface> $operatorFormType */

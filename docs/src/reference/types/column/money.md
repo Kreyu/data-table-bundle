@@ -55,6 +55,7 @@ rounding errors, you can transform values in cents automatically:
 ```php
 $builder
     ->addColumn('price', MoneyColumnType::class, [
+        'currency' => 'EUR',
         'divisor' => 100,
     ])
 ;
@@ -80,6 +81,9 @@ For example, value `123456.78` will be rendered differently:
 - `123 456,78` when using `pl` locale;
 - etc.
 
+Text that isn't a number is rendered as is, without the currency, for example `Free` returned by the [`formatter`](#formatter) option.
+Numbers and numeric text (`'12.50'`) that a `formatter` returns are still formatted.
+
 ### `intl_formatter_options`
 
 - **type**: `array`
@@ -91,6 +95,7 @@ For example, to limit decimal places to two:
 ```php
 $builder
     ->addColumn('price', MoneyColumnType::class, [
+        'currency' => 'EUR',
         'intl_formatter_options' => [
             'attrs' => [
                 // https://www.php.net/manual/en/class.numberformatter.php#numberformatter.constants.max-fraction-digits
@@ -105,6 +110,6 @@ Money columns format with the `format_currency` filter, which has no `style` arg
 
 For more details, see:
 - [Intl number formatter documentation](https://www.php.net/manual/en/class.numberformatter.php)
-- [Twig `format_currency` filter documentation](https://twig.symfony.com/doc/2.x/filters/format_currency.html)
+- [Twig `format_currency` filter documentation](https://twig.symfony.com/doc/3.x/filters/format_currency.html)
 
 <ColumnTypeOptions/>

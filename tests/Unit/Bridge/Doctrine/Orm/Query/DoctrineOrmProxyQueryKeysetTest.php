@@ -15,6 +15,7 @@ use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Article;
+use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Car;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Document;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\TestEntityManagerFactory;
 use PHPUnit\Framework\TestCase;
@@ -111,6 +112,37 @@ class DoctrineOrmProxyQueryKeysetTest extends TestCase
 
         $this->assertSame([1, 2], $this->getArticleIds($firstPage));
         $this->assertSame([3, 4], $this->getArticleIds($secondPage));
+    }
+
+    public function testKeysetOnCompositeIdentifierReturnsEveryRowOnce(): void
+    {
+        $this->persistCars();
+
+        $carNames = [];
+        $cursor = null;
+
+        for ($page = 1; $page <= 3; ++$page) {
+            $proxyQuery = $this->createCarProxyQuery($page, $cursor, keyset: ['name', 'year']);
+            $proxyQuery->sort(new SortingData([new SortingColumnData('car.name')]));
+
+            $resultSet = $proxyQuery->getResult();
+            $cursor = $resultSet->getNextCursor();
+
+            foreach ($resultSet->getIterator() as $car) {
+                $carNames[] = $car->getName().' '.$car->getYear();
+            }
+        }
+
+        $this->assertSame(['Fabia 2020', 'Fabia 2021', 'Fabia 2022', 'Octavia 2020', 'Octavia 2021'], $carNames);
+        $this->assertNull($cursor);
+    }
+
+    public function testKeysetOnPartOfCompositeIdentifierThrows(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('it\'s composite');
+
+        $this->createCarProxyQuery(page: 1, cursor: null, keyset: ['name'])->getResult();
     }
 
     public function testKeysetOnPlainUuidIdentifierThrows(): void
@@ -250,6 +282,36 @@ class DoctrineOrmProxyQueryKeysetTest extends TestCase
         $proxyQuery->paginate($paginationData);
 
         return $proxyQuery;
+    }
+
+    /**
+     * @param list<string> $keyset
+     */
+    private function createCarProxyQuery(int $page, ?string $cursor, array $keyset): DoctrineOrmProxyQuery
+    {
+        $paginationData = new PaginationData($page, 2);
+        $paginationData->setCursor($cursor);
+        $paginationData->setKeyset($keyset);
+
+        $proxyQuery = new DoctrineOrmProxyQuery(
+            $this->entityManager->createQueryBuilder()->select('car')->from(Car::class, 'car'),
+        );
+
+        $proxyQuery->paginate($paginationData);
+
+        return $proxyQuery;
+    }
+
+    private function persistCars(): void
+    {
+        (new SchemaTool($this->entityManager))->createSchema([$this->entityManager->getClassMetadata(Car::class)]);
+
+        $this->entityManager->persist(new Car('Octavia', 2021));
+        $this->entityManager->persist(new Car('Fabia', 2022));
+        $this->entityManager->persist(new Car('Fabia', 2020));
+        $this->entityManager->persist(new Car('Octavia', 2020));
+        $this->entityManager->persist(new Car('Fabia', 2021));
+        $this->entityManager->flush();
     }
 
     /**

@@ -40,6 +40,7 @@ Sets the label of the exporter, visible in the export action modal.
 - **default**: the value returned by the `sys_get_temp_dir()` function
 
 Sets the directory used to store temporary file during the export process.
+OpenSpout XLSX and ODS exporters also keep their working files there. If the directory isn't local and writable, those files go to the system's temporary directory.
 
 ### `tempnam_prefix`
 

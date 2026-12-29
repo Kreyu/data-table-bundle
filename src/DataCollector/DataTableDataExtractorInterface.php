@@ -7,7 +7,6 @@ namespace Kreyu\Bundle\DataTableBundle\DataCollector;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
-use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 
@@ -22,6 +21,4 @@ interface DataTableDataExtractorInterface
     public function extractActionConfiguration(ActionInterface $action): array;
 
     public function extractExporterConfiguration(ExporterInterface $exporter): array;
-
-    public function extractValueRows(DataTableView $view): array;
 }

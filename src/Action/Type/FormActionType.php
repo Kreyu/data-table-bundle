@@ -6,8 +6,6 @@ namespace Kreyu\Bundle\DataTableBundle\Action\Type;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
-use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
-use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -56,7 +54,7 @@ final class FormActionType extends AbstractActionType
             'html_friendly_method' => $htmlFriendlyMethod,
             'action' => $actionUrl ?? '#',
             'button_attr' => $options['button_attr'],
-            'form_id' => $this->getFormId($view, $action),
+            'form_id' => $this->getFormId($view),
             'csrf_token' => $this->getCsrfToken($options['csrf_token_id']),
         ]);
     }
@@ -103,20 +101,11 @@ final class FormActionType extends AbstractActionType
         return $this->csrfTokenManager->getToken($csrfTokenId)->getValue();
     }
 
-    private function getFormId(ActionView $view, ActionInterface $action): string
+    private function getFormId(ActionView $view): string
     {
-        /** @var DataTableView $dataTable */
-        $dataTable = $view->vars['data_table'];
+        /** @var string $identifier */
+        $identifier = $view->vars['identifier'];
 
-        /** @var string $dataTableName */
-        $dataTableName = $dataTable->vars['name'];
-
-        $formId = $dataTableName.'-action-'.$action->getName().'-form';
-
-        if ($view->parent instanceof ColumnValueView) {
-            $formId .= '-'.$view->parent->parent->index;
-        }
-
-        return $formId;
+        return $identifier.'--form';
     }
 }

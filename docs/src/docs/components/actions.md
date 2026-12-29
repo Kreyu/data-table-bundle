@@ -96,13 +96,9 @@ $builder->addRowAction('edit', LinkActionType::class, [
 ]);
 ```
 
-The edit page gets the parameters in its URL. Pass them on when you redirect back to the list:
+The edit page gets the parameters in its URL. See [Going back to the table](#going-back-to-the-table).
 
-```php
-return $this->redirectToRoute('app_product_index', $request->query->all());
-```
-
-Closures that take only the row data keep working.
+Closures can also take only the row data. Leave the second parameter without a default value, or the closure doesn't get the table's parameters.
 
 Link, button, form and modal actions also take `route` and `route_params`, so you don't need the URL generator:
 
@@ -113,6 +109,67 @@ $builder->addRowAction('edit', LinkActionType::class, [
     'route' => 'app_product_edit',
     'route_params' => fn (Product $product, array $query) => [...$query, 'id' => $product->getId()],
 ]);
+```
+
+### Keeping the table state in batch and global actions
+
+Set `route_params` to `true` to pass the table's query parameters:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+
+$builder->addBatchAction('archive', FormActionType::class, [
+    'method' => 'POST',
+    'route' => 'app_product_batch_archive',
+    'route_params' => true,
+]);
+```
+
+To add your own parameters, use a closure. It gets the table's query parameters:
+
+```php
+'route_params' => fn (array $query) => [...$query, 'reason' => 'discontinued'],
+```
+
+### Going back to the table
+
+Use `DataTableUrlGeneratorInterface` to redirect back to the same filters, sorting and page:
+
+```php
+use App\DataTable\Type\ProductDataTableType;
+use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGeneratorInterface;
+
+#[Route('/products/archive', name: 'app_product_batch_archive', methods: ['POST'])]
+public function batchArchive(Request $request, DataTableUrlGeneratorInterface $dataTableUrlGenerator): Response
+{
+    $productIds = $request->request->all('id');
+
+    // ...
+
+    return $this->redirect($dataTableUrlGenerator->generate(ProductDataTableType::class, 'app_product_index'));
+}
+```
+
+The URL contains only the table's own parameters from the current request. Other query parameters, such as `reason` above, are left out.
+Pass the route parameters and query parameters you want to add as the third argument. They win over the table's:
+
+```php
+$dataTableUrlGenerator->generate(ProductDataTableType::class, 'app_product_index', ['tab' => 'archived']);
+```
+
+If the type has required options, or the table was created with `createNamedDataTable()`, pass the data table instead of the type:
+
+```php
+$dataTable = $this->createNamedDataTable('products_'.$warehouse->getId(), ProductDataTableType::class, $queryBuilder);
+$dataTable->handleRequest($request);
+
+$dataTableUrl = $dataTableUrlGenerator->generate($dataTable, 'app_product_index');
+```
+
+To keep every query parameter of the request, yours included, use Symfony's `redirectToRoute()`:
+
+```php
+return $this->redirectToRoute('app_product_index', $request->query->all());
 ```
 
 ## Creating action types
@@ -481,10 +538,11 @@ Actions without an `icon` keep showing their label.
 ## Adding action confirmation
 
 Actions can be configured to require confirmation (by the user) before being executed.
+[Batch actions](#batch-action-specifics) ask by default, and their dialog shows how many rows are selected.
 
 ![Action confirmation modal with the Tabler theme](/action_confirmation_modal.png)
 
-To enable action confirmation, set its `confirmation` option to `true`:
+To enable action confirmation, set its `confirmation` option to `true`. To turn it off for a batch action, set it to `false`:
 
 ```php
 $builder->addRowAction('remove', ButtonActionType::class, [
@@ -494,7 +552,11 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 
 **Works in every theme.** Base, Tailwind and daisyUI open a native `<dialog>` through the `dialog` Stimulus controller ([enable it](../installation.md#enable-the-stimulus-controllers)). Bootstrap 5 and Tabler use their own Bootstrap modal.
 
-Turbo doesn't prefetch the confirm link, so the action's URL is requested only after the user confirms.
+The action itself renders as a `<button>` without a URL. Only the confirm link has the URL, and Turbo doesn't prefetch it, so the URL is requested only after the user confirms.
+
+The button keeps `class`, `id`, `style`, `title`, `data-testid` and the `aria-*` attributes from `attr` (`button_attr` for form actions). All other attributes, such as `data-action`, `data-turbo-frame` or `download`, go to the confirm control, so your scripts also run after the user confirms.
+
+Modal, dropdown and row details actions don't support `confirmation`. For a dropdown, set it on the dropdown's items.
 
 To configure the confirmation modal, pass the array as the `confirmation` option. These are the defaults:
 
@@ -515,7 +577,7 @@ For details, see the [`confirmation`](../../reference/types/action/action.md#con
 
 Form actions send a CSRF token, and default to `POST`, once you set [`csrf_token_id`](../../reference/types/action/form.md#csrf-token-id).
 
-The button that opens the confirmation has `data-testid="kreyu-[identifier]--confirmation-trigger"`, e.g. `kreyu-products--row-action--delete--3--confirmation-trigger`. Use it in browser tests.
+The button that opens the confirmation has `data-testid="kreyu-[identifier]--confirmation-trigger"`, e.g. `kreyu-products--row-action--delete--3--confirmation-trigger`. The number is the row's position on the page, starting at 0. Use it in browser tests.
 
 ## Disabling an action
 
@@ -541,20 +603,38 @@ Configure action visibility with its [`visible`](../../reference/types/action/ac
 
 ```php
 $builder->addRowAction('remove', ButtonActionType::class, [
-    'visible' => $this->isGranted('ROLE_ADMIN'),
+    'visible' => $this->security->isGranted('ROLE_ADMIN'),
 ]);
 ```
 
 Another approach would be simply not adding the action at all:
 
 ```php
-if ($this->isGranted('ROLE_ADMIN')) {
+if ($this->security->isGranted('ROLE_ADMIN')) {
     $builder->addRowAction('remove', ButtonActionType::class);
 }
 ```
 
 What differentiates those two methods, is that by using the `visible` option, the action is still defined in the data table, but is not rendered in the view.
 It may be useful in some cases, for example, when the actions can be modified outside the data table builder.
+
+## Configuring the actions column
+
+The bundle adds a column named `__actions` for your row actions. The `DataTableBuilderInterface::ACTIONS_COLUMN_NAME` constant holds this name.
+
+To change its label or position, add the column yourself after the row actions. The bundle then doesn't add its own:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
+
+$builder->addColumn('__actions', ActionsColumnType::class, [
+    'actions' => $builder->getRowActions(),
+    'label' => 'Options',
+    'priority' => 10, // renders before columns with a lower priority
+]);
+```
+
+To leave the column out, call `$builder->setAutoAddingActionsColumn(false)`.
 
 ## Batch action specifics
 
@@ -575,6 +655,83 @@ This behavior can be disabled (or enabled back again) using the builder's method
 ```php
 $builder->setAutoAddingBatchCheckboxColumn(false);
 ```
+
+### Selecting rows across pages
+
+Selected rows stay selected when the user changes the page, sorts or filters. The bar above the table shows how many rows are selected, how many of them aren't on the current page, and a **Clear selection** button.
+Once every row on the page is selected, the bar also offers **Select all rows**, which selects every row that matches the current filters.
+The button is missing if all rows fit on one page, if the page wasn't loaded with `GET`, or if an `ArrayProxyQuery` [holds only the current page](../usage.md#using-array-as-data-source).
+
+Your controller needs no change. It gets the identifiers of all selected rows:
+
+```php
+#[Route('/products/delete', name: 'app_product_batch_delete', methods: ['POST'])]
+public function batchDelete(Request $request): Response
+{
+    $productIds = $request->request->all('id');
+
+    // ...
+}
+```
+
+The browser tab remembers the selection until the action is sent or the user clears it. Every user, page and data table has its own selection.
+
+With Doctrine ORM, the query you pass to the table separates selections too. If it starts with `product.warehouse = 5`, its rows never mix with those of warehouse 6. It doesn't matter if the value comes from the URL, the session or a Doctrine SQL filter. Conditions added in `PRE_INITIALIZE` and `PRE_FILTER` listeners count too.
+The table's own filters, sorting and paging don't count.
+
+::: warning Other data sources
+Arrays and custom proxy queries can't tell their rows apart. Put the value in the table name, e.g. `createNamedDataTable('products_'.$warehouseId, ...)`. Custom proxy queries can also [implement an interface](../features/data-sources.md#selection-scope).
+:::
+
+::: tip Values that change on every request
+Dates in the query count by day, so `product.publishedAt <= :now` keeps the selection. Another value that changes on every request, such as `time()`, ends the selection with the page.
+
+If one page shows different hours of the same day, put the hours in the table name.
+:::
+
+The selection can contain rows that no longer exist (e.g. a row deleted with its row action), so skip identifiers your controller doesn't find.
+If your own script runs the action, clear the selection when it's done:
+
+```js
+dataTable.querySelector('[data-kreyu--data-table-bundle--batch-target="clearSelection"]').click();
+```
+
+If you want the selection to end with the page, turn it off:
+
+```php
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+public function configureOptions(OptionsResolver $resolver): void
+{
+    $resolver->setDefault('batch_remember_selection', false);
+}
+```
+
+This also removes **Select all rows**. To change the default for all data tables, use the [`defaults.batch.remember_selection`](../../reference/configuration.md#data-table-builder-defaults) configuration.
+
+**Two limits apply to long selections:**
+
+- Users can select up to PHP's `max_input_vars` minus 50 rows, so 950 by default. PHP drops the form fields above `max_input_vars`. If more rows match the filters, the bar shows this limit instead of **Select all rows**. To allow more rows, raise `max_input_vars` in `php.ini`.
+- Links, modals and `GET` forms carry the identifiers in the URL. Links with `data-turbo-method="post"` don't. The table stops an action whose URL is longer than 8,000 bytes and asks the user to select fewer rows.
+
+If users select hundreds of rows, use a `FormActionType` with the `POST` method, which has no URL limit:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
+
+$builder->addBatchAction('delete', FormActionType::class, [
+    'route' => 'app_product_batch_delete',
+    'csrf_token_id' => 'delete-products',
+]);
+```
+
+::: warning
+Selected identifiers come from the browser. Check in your controller that the user is allowed to change each row.
+:::
+
+::: tip
+The selection ends with the page in tables with [several checkbox columns](#multiple-checkbox-columns), in browsers that block `sessionStorage`, and in themes that don't render the [`batch_action_bar_selection`](../../reference/twig.md#action-bar-blocks) block.
+:::
 
 ### Changing identifier parameter name
 
@@ -631,6 +788,14 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType;
 
 $builder->addColumn('__batch', CheckboxColumnType::class, [
     'getter' => fn (Product $product) => $product->getUuid(),
+]);
+```
+
+If database ids must not reach the browser, return an encoded value from `getter`. The controller that handles the action then decodes it:
+
+```php
+$builder->addColumn('__batch', CheckboxColumnType::class, [
+    'getter' => fn (Product $product) => $this->productIdEncoder->encode($product->getId()),
 ]);
 ```
 
@@ -712,6 +877,8 @@ $builder
 ;
 ```
 
+To create the items on demand, pass a callable instead of an array. See the [`actions` option](../../reference/types/action/dropdown.md#actions).
+
 > [!TIP]
 > Although any action type can be used, rendering forms and buttons inside a dropdown may look weird.
 > Therefore, it is recommended to use [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md) for dropdown items,
@@ -723,10 +890,6 @@ You can define an action to open a modal with contents loaded from given URL.
 For example, let's define a modal that displays a post details.
 
 **Base, Tailwind and daisyUI open a native `<dialog>`; Bootstrap 5 and Tabler open a Bootstrap modal.** Both need the `dialog` Stimulus controller — [enable it](../installation.md#enable-the-stimulus-controllers).
-
-::: warning
-`bootstrap-modal` is deprecated. Enable the `dialog` controller instead.
-:::
 
 Add a row action with `ModalActionType`:
 
@@ -817,7 +980,7 @@ In Bootstrap 5 and Tabler, the action gets the `btn-danger` class.
 
 There are no limitations on the variant name, you can use any string you like, as long as the theme can support it.
 
-You can still use `attr` to add custom attributes to the action. Classes will get concatenated:
+You can still use `attr` to add custom attributes to the action. Form actions take the button's attributes in `button_attr`, because their `attr` goes to the `<form>`. Classes will get concatenated:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -825,8 +988,8 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 $builder->addRowAction('delete', FormActionType::class, [
     'method' => 'DELETE',
     'variant' => 'destructive',
-    'attr' => [
-        'class' => 'px-3', // btn btn-danger [...] px-3
+    'button_attr' => [
+        'class' => 'px-3', // btn [...] btn-danger px-3
     ],
 ]);
 ```
@@ -846,7 +1009,7 @@ $builder->addRowAction('toggle', FormActionType::class, [
 
 ### Variants in built-in themes
 
-The tables below list Bootstrap 5 and Tabler classes. Without a variant, actions use `primary`.
+The tables below list Bootstrap 5 and Tabler classes. Without a variant, actions use `primary`, except `LinkDropdownItemActionType`, which gets no variant class. `base` ignores variants.
 
 Link-based actions, [`LinkActionType`](../../reference/types/action/link.md) and [`LinkDropdownItemActionType`](../../reference/types/action/link-dropdown-item.md), support the following variants:
 
@@ -898,6 +1061,9 @@ daisyUI and Tailwind buttons support `primary`, `secondary`, `accent`, `neutral`
 Prefix one with `outline-` for an outlined button; Tailwind outlines only `primary`, `error`, `danger` and `destructive`.
 Without a variant, row actions use `ghost` and other actions use `primary`.
 
+Links in daisyUI and Tailwind support `primary`, `secondary`, `accent`, `neutral`, `info`, `success`, `warning`, `error`, `danger` and `destructive`. Without a variant, they use `primary`.
+Dropdown items support the same variants in daisyUI. Tailwind colors them only for `primary`, `error`, `danger` and `destructive`.
+
 ### Variants in custom themes
 
 There are multiple ways to support the variants, however, this is how built-in themes do it:
@@ -911,7 +1077,7 @@ There are multiple ways to support the variants, however, this is how built-in t
     }|merge(variants ?? {})|filter(e => e is not same as false) -%}
     
     {% set base_classes = base_classes ?? 'btn' %}
-    {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] %}
+    {% set variant_classes = variant_classes ?? variants[variant ?? default_variant ?? 'primary'] ?? '' %}
     
     {% set attr = attr|merge({ 
         class: (base_classes ~ ' ' ~ variant_classes ~ ' ' ~ attr.class|default(''))|trim 

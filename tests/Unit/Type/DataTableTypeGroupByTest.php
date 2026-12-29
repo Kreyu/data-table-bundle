@@ -71,7 +71,7 @@ class DataTableTypeGroupByTest extends DataTableIntegrationTestCase
         $builder = $this->dataTableFactory->createBuilder(DataTableType::class, [], ['group_by' => '[date]']);
         $builder->setQuery(new ArrayProxyQuery($items));
         $builder->setDefaultPaginationData(new PaginationData(perPage: $perPage));
-        $builder->addColumn('id', options: ['property_path' => '[id]']);
+        $builder->addColumn('id', options: ['property_path' => '[id]', 'export' => true]);
 
         return $builder->getDataTable();
     }

@@ -41,6 +41,15 @@ final class ModalActionType extends AbstractActionType
         $this->defineRouteOptions($resolver);
 
         $resolver
+            ->setDefault('confirmation', false)
+            ->setAllowedValues('confirmation', false)
+            ->setInfo(
+                'confirmation',
+                'Modal actions open their modal without a confirmation, remove the option and ask for the confirmation in the modal contents',
+            )
+        ;
+
+        $resolver
             ->define('href')
             ->default(null)
             ->allowedTypes('null', 'string', \Closure::class)

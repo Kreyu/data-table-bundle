@@ -7,6 +7,7 @@ namespace Kreyu\Bundle\DataTableBundle\Sorting;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Exception\UnexpectedTypeException;
 use Symfony\Component\OptionsResolver\Exception\ExceptionInterface as OptionsResolverExceptionInterface;
+use Symfony\Component\PropertyAccess\Exception\InvalidPropertyPathException;
 
 /**
  * @see https://data-table-bundle.swroblewski.pl/docs/features/sorting
@@ -155,7 +156,7 @@ class SortingData
     {
         try {
             return SortingColumnData::fromArray($data);
-        } catch (OptionsResolverExceptionInterface) {
+        } catch (OptionsResolverExceptionInterface|InvalidPropertyPathException) {
             return null;
         }
     }

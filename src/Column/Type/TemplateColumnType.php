@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Util\CallbackUtil;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -18,7 +19,7 @@ final class TemplateColumnType extends AbstractColumnType
         /** @var string|callable $templatePath */
         $templatePath = $options['template_path'];
 
-        if (is_callable($templatePath)) {
+        if (CallbackUtil::isCallback($templatePath)) {
             /** @var string $templatePath */
             $templatePath = $templatePath($view->data, $column);
         }
@@ -26,7 +27,7 @@ final class TemplateColumnType extends AbstractColumnType
         /** @var array<array-key, mixed>|callable $templateVars */
         $templateVars = $options['template_vars'];
 
-        if (is_callable($templateVars)) {
+        if (CallbackUtil::isCallback($templateVars)) {
             /** @var array<array-key, mixed> $templateVars */
             $templateVars = $templateVars($view->data, $column);
         }

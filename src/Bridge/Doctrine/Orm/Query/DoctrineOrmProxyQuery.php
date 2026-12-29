@@ -23,6 +23,7 @@ use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
+use Kreyu\Bundle\DataTableBundle\Query\SelectionScopeProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Uid\UuidV6;
@@ -37,7 +38,7 @@ use Symfony\Component\Uid\UuidV7;
  *
  * @see https://data-table-bundle.swroblewski.pl/docs/features/data-sources
  */
-class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
+class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface, SelectionScopeProviderInterface
 {
     private const KEYSET_IDENTIFIER_TYPES = [Types::INTEGER, Types::SMALLINT, Types::BIGINT, 'ulid'];
     private const KEYSET_IDENTIFIER_CLASSES = [UuidV7::class, UuidV6::class, Ulid::class];
@@ -113,15 +114,45 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
     public function getResult(): ResultSetInterface
     {
         if ($this->keyset === false) {
-            $query = $this->queryBuilder->getQuery();
+            $isBatched = $this->queryBuilder->getMaxResults() === null;
+            $queryBuilder = $isBatched ? $this->createBatchedQueryBuilder() : $this->queryBuilder;
+
+            $query = $queryBuilder->getQuery();
             $query->setHydrationMode($this->hydrationMode);
 
-            $paginator = $this->getPaginatorFactory()->create($this->queryBuilder, $query, $this->hints);
+            $paginator = $this->getPaginatorFactory()->create($queryBuilder, $query, $this->hints);
 
             return $this->getResultSetFactory()->create($paginator, $query, $this->batchSize);
         }
 
         return $this->getKeysetResult();
+    }
+
+    /**
+     * @invariant Dates count by day, or a condition such as "publishedAt <= now" would end the selection on each reload.
+     */
+    public function getSelectionScope(): string
+    {
+        $queryBuilder = clone $this->queryBuilder;
+        $queryBuilder->resetDQLParts(['select', 'orderBy']);
+
+        $query = $queryBuilder->getQuery();
+        $parameterValues = [];
+
+        foreach ($queryBuilder->getParameters() as $parameter) {
+            /** @var mixed $value */
+            $value = $parameter->getValue();
+
+            $parameterValues[$parameter->getName()] = $value instanceof \DateTimeInterface
+                ? $value->format('Y-m-d')
+                : $query->processParameterValue($value);
+        }
+
+        return serialize([
+            $queryBuilder->getDQL(),
+            $parameterValues,
+            $queryBuilder->getEntityManager()->getFilters()->getHash(),
+        ]);
     }
 
     public function getQueryBuilder(): QueryBuilder
@@ -257,6 +288,76 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
         return $this->getResultSetFactory()->create($paginator, $query, $this->batchSize, !$this->withoutCount);
     }
 
+    /**
+     * Orders the rows by the root identifier last, so a row can't move between two batches.
+     */
+    private function createBatchedQueryBuilder(): QueryBuilder
+    {
+        $rootAliases = $this->queryBuilder->getRootAliases();
+        $rootEntities = $this->queryBuilder->getRootEntities();
+
+        if (\count($rootAliases) !== 1) {
+            return $this->queryBuilder;
+        }
+
+        $rootAlias = $rootAliases[0];
+        $metadata = $this->queryBuilder->getEntityManager()->getClassMetadata($rootEntities[0]);
+        $identifierFieldNames = $metadata->getIdentifierFieldNames();
+
+        if (\count($identifierFieldNames) !== 1) {
+            return $this->queryBuilder;
+        }
+
+        $query = $this->queryBuilder->getQuery();
+        $returnsRootRows = $this->returnsRootRows($query);
+
+        if (!$returnsRootRows) {
+            return $this->queryBuilder;
+        }
+
+        $orderedFieldNames = $this->getOrderedFieldNames($query, $rootAlias);
+        $isTotalOrder = $this->isTotalOrder($metadata, $orderedFieldNames);
+
+        if ($isTotalOrder) {
+            return $this->queryBuilder;
+        }
+
+        $queryBuilder = clone $this->queryBuilder;
+        $queryBuilder->addOrderBy($rootAlias.'.'.$identifierFieldNames[0], \SortDirection::Ascending);
+
+        return $queryBuilder;
+    }
+
+    /**
+     * @invariant GROUP BY, DISTINCT and aggregates reject an ORDER BY on a column they don't return.
+     */
+    private function returnsRootRows(Query $query): bool
+    {
+        $ast = $query->getAST();
+
+        if (!$ast instanceof SelectStatement) {
+            return false;
+        }
+
+        if ($ast->selectClause->isDistinct || $ast->groupByClause !== null) {
+            return false;
+        }
+
+        /** @var list<SelectExpression> $selectExpressions */
+        $selectExpressions = $ast->selectClause->selectExpressions;
+
+        foreach ($selectExpressions as $selectExpression) {
+            $isEntity = \is_string($selectExpression->expression);
+            $isField = $selectExpression->expression instanceof PathExpression;
+
+            if ($isEntity || $isField) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function createKeysetQueryBuilder(): QueryBuilder
     {
         $queryBuilder = clone $this->queryBuilder;
@@ -274,10 +375,8 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 
         $metadata = $queryBuilder->getEntityManager()->getClassMetadata($rootEntity);
         $orderedFieldNames = $this->getOrderedFieldNames($queryBuilder->getQuery(), $rootAlias);
-        $lastOrderedIndex = array_key_last($orderedFieldNames);
-        $lastOrderedFieldName = $lastOrderedIndex === null ? null : $orderedFieldNames[$lastOrderedIndex];
         $keysetColumns = $this->getKeysetColumns($metadata);
-        $isTotalOrder = $this->containsUniqueNonNullableField($metadata, $orderedFieldNames);
+        $isTotalOrder = $this->isTotalOrder($metadata, $orderedFieldNames);
 
         if ($isTotalOrder) {
             return $queryBuilder;
@@ -291,12 +390,12 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
             }
 
             $queryBuilder->addOrderBy($rootAlias.'.'.$column, \SortDirection::Ascending);
-            $lastOrderedFieldName = $column;
+            $orderedFieldNames[] = $column;
         }
 
-        $isLastOrderedFieldUnique = $this->isUniqueField($metadata, $lastOrderedFieldName);
+        $isKeysetTotalOrder = $this->isTotalOrder($metadata, $orderedFieldNames);
 
-        if ($isLastOrderedFieldUnique) {
+        if ($isKeysetTotalOrder) {
             return $queryBuilder;
         }
 
@@ -399,7 +498,7 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
 
         if ($identifierFieldCount !== 1) {
             throw new LogicException(sprintf(
-                'Keyset pagination can\'t order by the identifier of "%s": it\'s composite. Set "keyset" to columns that end with a unique one, e.g. ["createdAt", "id"].',
+                'Keyset pagination can\'t order by the identifier of "%s": it\'s composite. Set "keyset" to columns that include all its fields or a unique one, e.g. ["brand", "model"].',
                 $metadata->getName(),
             ));
         }
@@ -453,12 +552,6 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
             return false;
         }
 
-        $isIdentifier = $metadata->isIdentifier($fieldName);
-
-        if ($isIdentifier) {
-            return true;
-        }
-
         return $metadata->isUniqueField($fieldName);
     }
 
@@ -466,8 +559,14 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface
      * @param ClassMetadata<object> $metadata
      * @param list<string|null>     $fieldNames
      */
-    private function containsUniqueNonNullableField(ClassMetadata $metadata, array $fieldNames): bool
+    private function isTotalOrder(ClassMetadata $metadata, array $fieldNames): bool
     {
+        $unorderedIdentifierFieldNames = array_diff($metadata->getIdentifierFieldNames(), $fieldNames);
+
+        if ($unorderedIdentifierFieldNames === []) {
+            return true;
+        }
+
         foreach ($fieldNames as $fieldName) {
             $isUniqueField = $this->isUniqueField($metadata, $fieldName);
             $isNonNullableField = $this->isNonNullableField($metadata, $fieldName);

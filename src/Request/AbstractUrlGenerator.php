@@ -8,31 +8,21 @@ use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 abstract class AbstractUrlGenerator
 {
-    private readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver;
+    protected readonly UrlQueryParametersResolverInterface $urlQueryParametersResolver;
 
     public function __construct(
-        private readonly RequestStack $requestStack,
-        private readonly UrlGeneratorInterface $urlGenerator,
+        protected readonly RequestStack $requestStack,
+        protected readonly UrlGeneratorInterface $urlGenerator,
         ?UrlQueryParametersResolverInterface $urlQueryParametersResolver = null,
     ) {
         $this->urlQueryParametersResolver = $urlQueryParametersResolver ?? new UrlQueryParametersResolver(
             $requestStack,
         );
-    }
-
-    /**
-     * @return array<array-key, mixed>
-     */
-    protected function getUrlParameters(DataTableView $dataTableView): array
-    {
-        /** @var array<string, mixed> $routeParameters */
-        $routeParameters = $this->getCurrentRequest()->attributes->get('_route_params', []);
-
-        return [...$routeParameters, ...$this->urlQueryParametersResolver->resolve($dataTableView)];
     }
 
     /**
@@ -54,23 +44,56 @@ abstract class AbstractUrlGenerator
     }
 
     /**
-     * @param array<array-key, mixed>          $parameters
+     * @invariant Query parameters stay apart from route parameters, or "?id=5" would change the path.
+     *            The router takes them in "_query" since Symfony 7.4 and reads "_fragment" as the part after "#".
+     *
+     * @param array<array-key, mixed>           $queryParameters
      * @param UrlGeneratorInterface::ABSOLUTE_* $referenceType
      */
     protected function generateUrl(
-        array $parameters,
+        array $queryParameters,
         int $referenceType = UrlGeneratorInterface::ABSOLUTE_PATH,
     ): string {
+        $route = $this->getCurrentRoute();
+        $routeParameters = $this->getCurrentRouteParameters();
+        $isQueryParameterSupported = Kernel::VERSION_ID >= 70_400;
+
+        unset($queryParameters['_fragment']);
+
+        // @mago-expect analysis:redundant-condition
+        if ($isQueryParameterSupported) {
+            $parameters = [...$routeParameters, '_query' => $queryParameters];
+
+            return $this->urlGenerator->generate($route, $parameters, $referenceType);
+        }
+
+        $url = $this->urlGenerator->generate($route, [...$routeParameters, '_fragment' => ''], $referenceType);
+        $queryString = http_build_query($queryParameters, arg_separator: '&', encoding_type: \PHP_QUERY_RFC3986);
+
+        return $queryString === '' ? $url : $url.'?'.$queryString;
+    }
+
+    protected function getCurrentRoute(): string
+    {
         $route = $this->getCurrentRequest()->attributes->getString('_route');
 
         if ($route === '') {
             throw new LogicException('Unable to generate URL, the current request has no "_route" attribute.');
         }
 
-        return $this->urlGenerator->generate($route, $parameters, $referenceType);
+        return $route;
     }
 
-    private function getCurrentRequest(): Request
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getCurrentRouteParameters(): array
+    {
+        /** @var array<string, mixed> */
+        return $this->getCurrentRequest()->attributes->get('_route_params', []);
+    }
+
+    protected function getCurrentRequest(): Request
     {
         $request = $this->requestStack->getCurrentRequest();
 

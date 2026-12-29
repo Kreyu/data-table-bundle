@@ -132,10 +132,11 @@
             <path d="M12 9v2m0 4v.01"></path>
             <path d="M5 19h14a2 2 0 0 0 1.84 -2.75l-7.1 -12.25a2 2 0 0 0 -3.5 0l-7.1 12.25a2 2 0 0 0 1.75 2.75"></path>
         </svg>
-        <h3>{{ confirmation.label_title|trans({}, confirmation.translation_domain) }}</h3>
+        <h3 id="{{ confirmation.identifier ~ '--title' }}">{{ confirmation.label_title|trans({}, confirmation.translation_domain) }}</h3>
         <div class="text-muted">
             {{ confirmation.label_description|trans({}, confirmation.translation_domain) }}
         </div>
+        {{ block('batch_dialog_selection') }}
     </div>
 {% endblock %}
 
@@ -146,7 +147,7 @@
 {% endblock %}
 
 {% block batch_action_bar_title %}
-    {% with { wrapper_attr: { class: 'card-title fs-4 fw-normal text-muted text-nowrap mb-0' } } %}
+    {% with { wrapper_attr: { class: 'card-title fs-4 fw-normal text-muted d-flex flex-wrap align-items-center gap-2 mb-0' }|merge(wrapper_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

@@ -9,7 +9,7 @@
         {%- set separator = separator|trans -%}
     {%- endif -%}
 
-    <span{{ base.attributes(attr) }}>
+    <span{{ attr ? base.attributes(attr) }}>
         {%- for child in children -%}
             {%- if not loop.first -%}
                 <span>{{ separator_html ? separator|raw : separator }}</span>

@@ -63,6 +63,32 @@ This method accepts _three_ arguments:
 In above example, we're passing an instance of Doctrine ORM query builder as data, not results.
 This allows the bundle to paginate the results, apply filtration, and more.
 
+### Showing the same type twice
+
+**Each data table has a name**, by default the snake cased class name without the `DataTableType` suffix, e.g. `product`.
+The name is part of the query parameters (e.g. `page_product`) and of the element ids.
+If one page shows two tables of the same type, give each one its own name with `createNamedDataTable()`:
+
+```php
+$activeProducts = $this->createNamedDataTable('active_products', ProductDataTableType::class, $activeQueryBuilder);
+$archivedProducts = $this->createNamedDataTable('archived_products', ProductDataTableType::class, $archivedQueryBuilder);
+```
+
+### Building a data table without a type class
+
+For a table you use only once, add its columns in the controller with `createDataTableBuilder()`:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+
+$dataTable = $this->createDataTableBuilder($queryBuilder, ['title' => 'Products'])
+    ->addColumn('id', TextColumnType::class)
+    ->addColumn('name', TextColumnType::class)
+    ->getDataTable();
+```
+
+This table is named `data_table`. To choose the name, use `createNamedDataTableBuilder('products', $queryBuilder)`.
+
 ## Typing rows
 
 **Name the row class once, in the `@extends` line of your type.** PhpStorm, PHPStan, Psalm and Mago then know that every row is a `Product`:
@@ -84,7 +110,7 @@ The row type reaches:
 Closures in options and in `setGroupBy()`, such as `formatter`, `route_params` or `group_by`, don't get the row type.
 Type their parameter yourself: `fn (Product $product) => $product->getName()`.
 
-Types without the `@extends` line keep `mixed` rows, as before.
+Types without the `@extends` line have `mixed` rows.
 
 ::: tip PhpStorm
 PhpStorm follows the row type through the builder, query results and `createView()` rows.
@@ -109,7 +135,7 @@ bin/console make:data-table ProductDataTableType Product
 - Text, number, boolean, date and date-time fields also get a Doctrine ORM filter. Enum fields don't.
 - The table shows 25 rows per page.
 - The class gets `@extends AbstractDataTableType<Product>`, so its [rows are typed](#typing-rows).
-- Leave out the entity for an empty type. Leave out both arguments and the command asks for them.
+- The command asks for arguments you leave out. Leave the entity empty for a type without columns and filters.
 
 The command lists the fields it skipped, such as associations, JSON fields and fields without a getter, and prints the controller code that renders the table.
 
@@ -321,6 +347,68 @@ Now, in the template, render the data table using the `data_table` function:
 
 By default, the data table will look somewhat _ugly_, because we haven't configured the theme yet, so it renders the unstyled `base` markup - see [theming](features/theming.md) documentation section.
 
+## Linking to a data table
+
+To open a data table with preset filters, sorting or a page from another place (e.g. a dashboard or an email), set them on the table and pass it to `DataTableUrlGeneratorInterface`:
+
+```php
+use App\DataTable\Type\ProductDataTableType;
+use App\Repository\ProductRepository;
+use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
+use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGeneratorInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+
+class DashboardController extends AbstractController
+{
+    use DataTableFactoryAwareTrait;
+
+    public function index(
+        ProductRepository $productRepository,
+        DataTableUrlGeneratorInterface $dataTableUrlGenerator,
+    ): Response {
+        $queryBuilder = $productRepository->createQueryBuilder('product');
+        $dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
+
+        // "false" keeps the filters out of the user's saved ones
+        $dataTable->filter(FiltrationData::fromArray([
+            'status' => ['value' => 'draft'],
+        ]), false);
+
+        return $this->render('dashboard/index.html.twig', [
+            'draftProductsUrl' => $dataTableUrlGenerator->generate($dataTable, 'app_product_index'),
+        ]);
+    }
+}
+```
+
+The second argument is the route that shows the table. Leave it out to use the current one.
+The third argument adds route and query parameters. For absolute URLs, pass `UrlGeneratorInterface::ABSOLUTE_URL` as the fourth.
+
+To redirect back to the table after an action, see [Going back to the table](components/actions.md#going-back-to-the-table).
+
+## Changing a built data table
+
+If one page needs an extra column or action, add it to the data table that `createDataTable()` returns:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
+
+$dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
+
+$dataTable->addColumn('supplier', TextColumnType::class);
+$dataTable->addRowAction('archive', ButtonActionType::class);
+$dataTable->addBatchAction('export', ButtonActionType::class);
+```
+
+The column with row actions and the checkbox column follow these changes: the first row or batch action adds its column and removing the last one removes it.
+
+::: tip Pass the type
+Without a type, a built data table adds columns as `ColumnType` and actions as `ActionType`. The builder uses `TextColumnType` and `ButtonActionType` instead, so the same name can render differently.
+:::
+
 ## Using array as data source
 
 :::warning In most cases, using array as data source is used only for fast prototyping!
@@ -388,7 +476,7 @@ class ProductController extends AbstractController
 }
 ```
 
-Sorting runs `usort` on the array. With a total item count, that sorts the current page only.
+Sorting reorders the array in memory. With a total item count, that sorts the current page only.
 Paginating slices the array, unless you passed a total item count.
 However, **there are no built-in filters** for this proxy query, but you can implement 
 your own filter types - see [creating filter types](components/filters#creating-filter-types).

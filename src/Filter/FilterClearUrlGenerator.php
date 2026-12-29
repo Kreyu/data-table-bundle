@@ -11,15 +11,18 @@ class FilterClearUrlGenerator extends AbstractUrlGenerator implements FilterClea
 {
     public function generate(DataTableView $dataTableView, FilterView ...$filterViews): string
     {
-        $parameters = $this->getUrlParameters($dataTableView);
+        $queryParameters = $this->urlQueryParametersResolver->resolve($dataTableView);
 
         foreach ($filterViews as $filterView) {
-            $parameters = array_replace_recursive($parameters, $this->getFilterClearQueryParameters($filterView));
+            $queryParameters = array_replace_recursive(
+                $queryParameters,
+                $this->getFilterClearQueryParameters($filterView),
+            );
         }
 
-        $parameters = [...$parameters, ...$this->getFirstPageParameters($dataTableView)];
+        $queryParameters = array_replace($queryParameters, $this->getFirstPageParameters($dataTableView));
 
-        return $this->generateUrl($parameters);
+        return $this->generateUrl($queryParameters);
     }
 
     /**
@@ -27,7 +30,7 @@ class FilterClearUrlGenerator extends AbstractUrlGenerator implements FilterClea
      */
     private function getFilterClearQueryParameters(FilterView $filterView): array
     {
-        $parameters = ['value' => $this->getClearedValue($filterView->data?->getValue())];
+        $parameters = ['value' => ''];
 
         /** @var bool $operatorSelectable */
         $operatorSelectable = $filterView->vars['operator_selectable'];
@@ -47,17 +50,5 @@ class FilterClearUrlGenerator extends AbstractUrlGenerator implements FilterClea
                 $formName => $parameters,
             ],
         ];
-    }
-
-    /**
-     * @return string|array<array-key, string>
-     */
-    private function getClearedValue(mixed $value): string|array
-    {
-        if (!is_array($value)) {
-            return '';
-        }
-
-        return array_map(static fn (): string => '', $value);
     }
 }

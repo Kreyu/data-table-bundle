@@ -155,28 +155,6 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->name;
     }
 
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use {@see DataTableFactoryInterface::createNamedBuilder()} instead.
-     */
-    public function setName(string $name): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use "%s::createNamedBuilder()" instead.',
-                __METHOD__,
-                DataTableFactoryInterface::class,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->name = $name;
-
-        return $this;
-    }
-
     public function getType(): ResolvedDataTableTypeInterface
     {
         return $this->type;
@@ -207,50 +185,6 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
     public function getOption(string $name, mixed $default = null): mixed
     {
         return array_key_exists($name, $this->options) ? $this->options[$name] : $default;
-    }
-
-    /**
-     * @param array<string, mixed> $options
-     *
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOptions(array $options): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options = $options;
-
-        return $this;
-    }
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOption(string $name, mixed $value): static
-    {
-        trigger_deprecation(
-            package: 'kreyu/data-table-bundle',
-            version: '0.14',
-            message: sprintf(
-                'Method "%s()" is deprecated, use the options passed when the builder is created instead.',
-                __METHOD__,
-            ),
-        );
-
-        $this->ensureNotLocked();
-
-        $this->options[$name] = $value;
-
-        return $this;
     }
 
     public function getColumnFactory(): ColumnFactoryInterface
@@ -1035,6 +969,11 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
         return $this->getParameterName('cursor');
     }
 
+    public function getSelectAllParameterName(): string
+    {
+        return $this->getParameterName('select_all');
+    }
+
     public function getDataTableConfig(): DataTableConfigInterface
     {
         $this->ensureNotLocked();
@@ -1067,6 +1006,7 @@ class DataTableConfigBuilder implements DataTableConfigBuilderInterface
             'export' => static::EXPORT_PARAMETER,
             'column_visibility_group' => static::COLUMN_VISIBILITY_GROUP_PARAMETER,
             'cursor' => static::CURSOR_PARAMETER,
+            'select_all' => static::SELECT_ALL_PARAMETER,
         ];
     }
 

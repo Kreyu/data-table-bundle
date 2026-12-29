@@ -7,7 +7,6 @@ namespace Kreyu\Bundle\DataTableBundle\DataCollector;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
-use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Exporter\ExporterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Symfony\Component\VarDumper\Caster\ClassStub;
@@ -121,21 +120,6 @@ class DataTableDataExtractor implements DataTableDataExtractorInterface
 
         ksort($data['passed_options']);
         ksort($data['resolved_options']);
-
-        return $data;
-    }
-
-    public function extractValueRows(DataTableView $view): array
-    {
-        $data = [];
-
-        foreach ($view->valueRows as $valueRow) {
-            if ($valueRow->vars['row_type'] !== 'value') {
-                continue;
-            }
-
-            $data[] = $valueRow->data;
-        }
 
         return $data;
     }

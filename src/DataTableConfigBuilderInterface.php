@@ -43,24 +43,7 @@ interface DataTableConfigBuilderInterface extends DataTableConfigInterface
 
     public function addEventSubscriber(EventSubscriberInterface $subscriber): static;
 
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use {@see DataTableFactoryInterface::createNamedBuilder()} instead.
-     */
-    public function setName(string $name): static;
-
     public function setType(ResolvedDataTableTypeInterface $type): static;
-
-    /**
-     * @param array<string, mixed> $options
-     *
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOptions(array $options): static;
-
-    /**
-     * @deprecated since kreyu/data-table-bundle 0.14, use the options passed when the builder is created instead.
-     */
-    public function setOption(string $name, mixed $value): static;
 
     public function setColumnFactory(ColumnFactoryInterface $columnFactory): static;
 

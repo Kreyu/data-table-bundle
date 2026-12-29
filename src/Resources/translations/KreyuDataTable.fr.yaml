@@ -17,6 +17,8 @@ No: Non
 
 From %date%: à partir du %date%
 Until %date%: jusqu'au %date%
+From: à partir du
+Until: jusqu'au
 
 Personalization: Personnalisation
 Personalize: Personnaliser
@@ -43,6 +45,14 @@ Actions: Actions
 Selected: Sélectionné
 Select all: Tout sélectionner
 Select row: Sélectionner la ligne
+Selected rows: Lignes sélectionnées
+"%count% not shown here": "dont hors de cette page : %count%"
+Select all rows: Sélectionner toutes les lignes
+Select all %total% rows: Sélectionner les %total% lignes
+Clear selection: Effacer la sélection
+You can select up to %limit% rows at once.: Vous pouvez sélectionner jusqu'à %limit% lignes à la fois.
+Too many rows for this action. Select fewer rows.: Trop de lignes pour cette action. Sélectionnez moins de lignes.
+The rows could not be selected. Try again.: Les lignes n'ont pas pu être sélectionnées. Réessayez.
 Filter: Filtrer
 Filters: Filtres
 Search: Rechercher

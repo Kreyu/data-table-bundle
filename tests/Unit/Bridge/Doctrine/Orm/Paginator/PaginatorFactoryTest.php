@@ -70,7 +70,7 @@ class PaginatorFactoryTest extends TestCase
 
         $paginator = $this->paginatorFactory->create($queryBuilder, $queryBuilder->getQuery());
 
-        $this->assertTrue($paginator->getFetchJoinCollection());
+        $this->assertFalse($paginator->getFetchJoinCollection());
         $this->assertFalse($this->getUseOutputWalkers($paginator));
         $this->assertTrue($this->paginatorFactory->canDisableOutputWalkers($queryBuilder));
     }

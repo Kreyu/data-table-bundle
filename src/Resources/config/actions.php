@@ -6,6 +6,8 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionFactory;
 use Kreyu\Bundle\DataTableBundle\Action\ActionFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Action\ActionRegistry;
 use Kreyu\Bundle\DataTableBundle\Action\ActionRegistryInterface;
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGenerator;
+use Kreyu\Bundle\DataTableBundle\Action\BatchSelectionUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ButtonActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\Dropdown\DropdownActionType;
@@ -16,6 +18,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeFactory;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ResolvedActionTypeFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\RowDetailsActionType;
+use Kreyu\Bundle\DataTableBundle\Request\UrlQueryParametersResolverInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -44,6 +47,20 @@ return static function (ContainerConfigurator $configurator) {
         ->set('kreyu_data_table.action.factory', ActionFactory::class)
         ->args([service('kreyu_data_table.action.registry')])
         ->alias(ActionFactoryInterface::class, 'kreyu_data_table.action.factory')
+    ;
+
+    $services
+        ->set('kreyu_data_table.action.batch_selection_url_generator', BatchSelectionUrlGenerator::class)
+        ->args([
+            service('request_stack'),
+            service(UrlGeneratorInterface::class),
+            service('security.token_storage')->nullOnInvalid(),
+            service(UrlQueryParametersResolverInterface::class),
+        ])
+        ->alias(
+            BatchSelectionUrlGeneratorInterface::class,
+            'kreyu_data_table.action.batch_selection_url_generator',
+        )
     ;
 
     $services

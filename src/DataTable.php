@@ -8,11 +8,15 @@ use Kreyu\Bundle\DataTableBundle\Action\ActionContext;
 use Kreyu\Bundle\DataTableBundle\Action\ActionInterface;
 use Kreyu\Bundle\DataTableBundle\Action\Type\ActionType;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
+use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\ColumnTypeInterface;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableBatchEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableEvents;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableExportEvent;
+use Kreyu\Bundle\DataTableBundle\Event\DataTableExportProgressEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTableFiltrationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePaginationEvent;
 use Kreyu\Bundle\DataTableBundle\Event\DataTablePersonalizationEvent;
@@ -45,6 +49,7 @@ use Kreyu\Bundle\DataTableBundle\Personalization\Form\Type\PersonalizationDataTy
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
+use Kreyu\Bundle\DataTableBundle\Query\SelectionScopeProviderInterface;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingColumnData;
 use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
 use Kreyu\Bundle\DataTableBundle\Util\RewindableGeneratorIterator;
@@ -107,15 +112,26 @@ class DataTable implements DataTableInterface
     private ?PaginationInterface $pagination = null;
 
     /**
-     * @var ProxyQueryInterface<TData>
+     * @var array<string, ColumnInterface>
      */
-    private ProxyQueryInterface $originalQuery;
+    private array $automaticColumns = [];
+
+    /**
+     * @var ProxyQueryInterface<TData>|null
+     */
+    private ?ProxyQueryInterface $unfilteredQuery = null;
 
     /**
      * @var ResultSetInterface<TData>|null
      */
     private ?ResultSetInterface $resultSet = null;
 
+    /**
+     * @invariant Copied after the PRE_FILTER listeners and before the filters, which must not change the scope.
+     */
+    private ?SelectionScopeProviderInterface $selectionScopeProvider = null;
+
+    private bool $preInitialized = false;
     private bool $initialized = false;
     private ?string $turboFrameId = null;
 
@@ -125,15 +141,18 @@ class DataTable implements DataTableInterface
     public function __construct(
         private ProxyQueryInterface $query,
         private DataTableConfigInterface $config,
-    ) {
-        $this->originalQuery = clone $this->query;
-    }
+        private readonly bool $autoAddingActionsColumn = false,
+        private readonly bool $autoAddingBatchCheckboxColumn = false,
+    ) {}
 
     public function __clone(): void
     {
         $this->config = clone $this->config;
         $this->query = clone $this->query;
-        $this->originalQuery = clone $this->originalQuery;
+
+        if ($this->unfilteredQuery !== null) {
+            $this->unfilteredQuery = clone $this->unfilteredQuery;
+        }
     }
 
     public function initialize(): void
@@ -142,15 +161,13 @@ class DataTable implements DataTableInterface
             return;
         }
 
-        $this->dispatch(DataTableEvents::PRE_INITIALIZE, new DataTableEvent($this));
+        $this->preInitialize();
 
         if (null === $this->paginationData && ($paginationData = $this->getInitialPaginationData())) {
             $this->paginate($paginationData, false);
         }
 
-        if (null === $this->sortingData && ($sortingData = $this->getInitialSortingData())) {
-            $this->sort($sortingData, false);
-        }
+        $this->applyInitialSorting();
 
         if (null === $this->filtrationData && ($filtrationData = $this->getInitialFiltrationData())) {
             $this->applyFiltration($filtrationData, false);
@@ -402,12 +419,16 @@ class DataTable implements DataTableInterface
 
         $action->setDataTable($this);
 
+        $this->refreshAutomaticBatchCheckboxColumn();
+
         return $this;
     }
 
     public function removeBatchAction(string $name): static
     {
         unset($this->batchActions[$name]);
+
+        $this->refreshAutomaticBatchCheckboxColumn();
 
         return $this;
     }
@@ -447,12 +468,16 @@ class DataTable implements DataTableInterface
 
         $action->setDataTable($this);
 
+        $this->refreshAutomaticActionsColumn();
+
         return $this;
     }
 
     public function removeRowAction(string $name): static
     {
         unset($this->rowActions[$name]);
+
+        $this->refreshAutomaticActionsColumn();
 
         return $this;
     }
@@ -516,7 +541,7 @@ class DataTable implements DataTableInterface
         $data->setWithoutCount($this->isCountSkipped());
 
         $this->query->paginate($data);
-        $this->originalQuery->paginate($data);
+        $this->unfilteredQuery?->paginate($data);
 
         if ($persistence && $this->config->isPaginationPersistenceEnabled()) {
             $persistedData = clone $data;
@@ -542,14 +567,22 @@ class DataTable implements DataTableInterface
         $data = $event->getSortingData();
 
         $columns = $this->getColumns();
+        $hasRequestedColumns = $data->getColumns() !== [];
 
         $data->removeRedundantColumns($columns);
+
+        $hasSortableColumns = $data->getColumns() !== [];
+
+        if ($hasRequestedColumns && !$hasSortableColumns) {
+            return;
+        }
+
         $data->ensureValidPropertyPaths($columns);
 
         $querySortingData = $this->createQuerySortingData($data);
 
         $this->query->sort($querySortingData);
-        $this->originalQuery->sort($querySortingData);
+        $this->unfilteredQuery?->sort($querySortingData);
 
         if ($persistence && $this->config->isSortingPersistenceEnabled()) {
             $this->setPersistenceData(PersistenceContext::Sorting, $data);
@@ -616,8 +649,6 @@ class DataTable implements DataTableInterface
             $data ?? $this->exportData ?? $this->config->getDefaultExportData() ?? ExportData::fromDataTable($this)
         );
 
-        $data->strategy = $data->strategy->getNonDeprecatedCase();
-
         $this->dispatch(DataTableEvents::PRE_EXPORT, $event = new DataTableExportEvent($dataTable, $data));
 
         $data = $event->getExportData();
@@ -634,7 +665,17 @@ class DataTable implements DataTableInterface
         $exporter->setDataTable($dataTable);
         $filename = $data->filename ?? $this->getName();
 
-        $exportFile = $exporter->export($dataTable->createExportView(), $filename);
+        $view = $dataTable->createExportView();
+        $hasProgressListeners = $this->config->getEventDispatcher()->hasListeners(DataTableEvents::EXPORT_PROGRESS);
+
+        if ($hasProgressListeners) {
+            $valueRows = $view->valueRows;
+            $view->valueRows = new RowIterator(
+                static fn (): \Generator => $dataTable->iterateWithExportProgress($valueRows, $data),
+            );
+        }
+
+        $exportFile = $exporter->export($view, $filename);
 
         $this->dispatch(
             DataTableEvents::POST_EXPORT,
@@ -646,6 +687,12 @@ class DataTable implements DataTableInterface
 
     public function getItems(): iterable
     {
+        $isBeyondLastPage = $this->isBeyondLastPage();
+
+        if ($isBeyondLastPage) {
+            $this->getPagination();
+        }
+
         $resultSet = $this->getResultSet();
 
         return new RewindableGeneratorIterator(fn (): \Generator => $this->getBatchedItems($resultSet));
@@ -658,6 +705,74 @@ class DataTable implements DataTableInterface
         }
 
         return $this->pagination ??= $this->createPagination();
+    }
+
+    private function refreshAutomaticActionsColumn(): void
+    {
+        if (!$this->autoAddingActionsColumn) {
+            return;
+        }
+
+        $this->refreshAutomaticColumn(
+            DataTableBuilderInterface::ACTIONS_COLUMN_NAME,
+            ActionsColumnType::class,
+            ['actions' => $this->rowActions],
+            $this->rowActions !== [],
+        );
+    }
+
+    private function refreshAutomaticBatchCheckboxColumn(): void
+    {
+        if (!$this->autoAddingBatchCheckboxColumn) {
+            return;
+        }
+
+        $this->refreshAutomaticColumn(
+            DataTableBuilderInterface::BATCH_CHECKBOX_COLUMN_NAME,
+            CheckboxColumnType::class,
+            ['priority' => DataTableBuilderInterface::BATCH_CHECKBOX_COLUMN_PRIORITY],
+            $this->batchActions !== [],
+        );
+    }
+
+    /**
+     * @param class-string<ColumnTypeInterface> $type
+     * @param array<string, mixed>              $options
+     */
+    private function refreshAutomaticColumn(string $name, string $type, array $options, bool $isNeeded): void
+    {
+        $currentColumn = $this->columns[$name] ?? null;
+        $automaticColumn = $this->automaticColumns[$name] ?? null;
+
+        if ($currentColumn !== $automaticColumn) {
+            return;
+        }
+
+        if (!$isNeeded) {
+            $this->removeColumn($name);
+            unset($this->automaticColumns[$name]);
+
+            return;
+        }
+
+        $this->addColumn($name, $type, $options);
+        $this->automaticColumns[$name] = $this->columns[$name];
+    }
+
+    private function isBeyondLastPage(): bool
+    {
+        if (!$this->config->isPaginationEnabled()) {
+            return false;
+        }
+
+        $isFirstPage = ($this->paginationData?->getPage() ?? 1) <= 1;
+        $isLimited = $this->paginationData?->getPerPage() !== null;
+
+        if ($isFirstPage || !$isLimited) {
+            return false;
+        }
+
+        return $this->getResultSet()->getCurrentPageItemCount() === 0;
     }
 
     /**
@@ -681,6 +796,28 @@ class DataTable implements DataTableInterface
             yield from $items;
 
             $this->dispatch(DataTableEvents::POST_BATCH, new DataTableBatchEvent($this, $items));
+        }
+    }
+
+    /**
+     * @param iterable<ValueRowView<TData>> $valueRows
+     *
+     * @return \Generator<int, ValueRowView<TData>>
+     */
+    private function iterateWithExportProgress(iterable $valueRows, ExportData $exportData): \Generator
+    {
+        $exportedItemCount = 0;
+
+        foreach ($valueRows as $valueRow) {
+            yield $valueRow;
+
+            ++$exportedItemCount;
+            $totalItemCount = $this->getResultSet()->getCurrentPageItemCount();
+
+            $this->dispatch(
+                DataTableEvents::EXPORT_PROGRESS,
+                new DataTableExportProgressEvent($this, $exportData, $exportedItemCount, $totalItemCount),
+            );
         }
     }
 
@@ -865,7 +1002,7 @@ class DataTable implements DataTableInterface
             throw new RuntimeException('The data table has no configured export form factory.');
         }
 
-        $data = $this->config->getDefaultExportData() ?? ExportData::fromDataTable($this);
+        $data = clone ($this->config->getDefaultExportData() ?? ExportData::fromDataTable($this));
         $data->filename ??= $this->getName();
 
         return $formFactory->createNamedBuilder(
@@ -956,15 +1093,39 @@ class DataTable implements DataTableInterface
         return $async && !$requestFromTurboFrame;
     }
 
+    public function getBatchSelectionScope(): ?string
+    {
+        $provider = $this->selectionScopeProvider ?? $this->query;
+
+        return $provider instanceof SelectionScopeProviderInterface ? $provider->getSelectionScope() : null;
+    }
+
+    /**
+     * @invariant Runs before the first filtering, so query changes made by its listeners stay in every filtering.
+     */
+    private function preInitialize(): void
+    {
+        if ($this->preInitialized) {
+            return;
+        }
+
+        $this->preInitialized = true;
+
+        $this->dispatch(DataTableEvents::PRE_INITIALIZE, new DataTableEvent($this));
+    }
+
     private function applyFiltration(FiltrationData $data, bool $persistence): void
     {
         if (!$this->config->isFiltrationEnabled()) {
             return;
         }
 
-        $this->query = clone $this->originalQuery;
+        $this->preInitialize();
+        $this->restoreUnfilteredQuery();
 
         $this->dispatch(DataTableEvents::PRE_FILTER, $event = new DataTableFiltrationEvent($this, $data));
+
+        $this->copySelectionScopeProvider();
 
         $data = $event->getFiltrationData();
 
@@ -973,13 +1134,7 @@ class DataTable implements DataTableInterface
         $data->appendMissingFilters($filters);
         $data->removeRedundantFilters($filters);
 
-        foreach ($filters as $filter) {
-            $filterData = $data->getFilterData($filter->getName());
-
-            if ($filterData && $filterData->hasValue()) {
-                $filter->handle($this->query, $filterData);
-            }
-        }
+        $this->handleFilters($data);
 
         if ($persistence && $this->config->isFiltrationPersistenceEnabled()) {
             $this->setPersistenceData(PersistenceContext::Filtration, $data);
@@ -989,6 +1144,30 @@ class DataTable implements DataTableInterface
         $this->resetPagination();
 
         $this->dispatch(DataTableEvents::POST_FILTER, new DataTableFiltrationEvent($this, $data));
+    }
+
+    private function restoreUnfilteredQuery(): void
+    {
+        $this->unfilteredQuery ??= clone $this->query;
+        $this->query = clone $this->unfilteredQuery;
+    }
+
+    private function copySelectionScopeProvider(): void
+    {
+        $query = $this->query;
+
+        $this->selectionScopeProvider = $query instanceof SelectionScopeProviderInterface ? clone $query : null;
+    }
+
+    private function handleFilters(FiltrationData $data): void
+    {
+        foreach ($this->getFilters() as $filter) {
+            $filterData = $data->getFilterData($filter->getName());
+
+            if ($filterData && $filterData->hasValue()) {
+                $filter->handle($this->query, $filterData);
+            }
+        }
     }
 
     private function dispatch(string $eventName, DataTableEvent $event): void
@@ -1139,19 +1318,39 @@ class DataTable implements DataTableInterface
         return $data ?? $this->config->getDefaultPaginationData() ?? new PaginationData();
     }
 
-    private function getInitialSortingData(): ?SortingData
+    private function applyInitialSorting(): void
     {
-        if (!$this->config->isSortingEnabled()) {
-            return null;
+        foreach ($this->getInitialSortingCandidates() as $sortingData) {
+            if ($this->sortingData !== null) {
+                return;
+            }
+
+            $this->sort($sortingData, false);
+        }
+    }
+
+    /**
+     * @return list<SortingData>
+     */
+    private function getInitialSortingCandidates(): array
+    {
+        $isSortingNeeded = $this->config->isSortingEnabled() && $this->sortingData === null;
+
+        if (!$isSortingNeeded) {
+            return [];
         }
 
-        $data = null;
+        $persistedData = null;
 
         if ($this->config->isSortingPersistenceEnabled()) {
-            $data = $this->getPersistenceData(PersistenceContext::Sorting, SortingData::class);
+            $persistedData = $this->getPersistenceData(PersistenceContext::Sorting, SortingData::class);
         }
 
-        return $data ?? $this->config->getDefaultSortingData() ?? $this->getGroupSortingData();
+        $defaultData = $this->config->getDefaultSortingData();
+        $groupData = $this->getGroupSortingData();
+        $candidates = array_filter([$persistedData, $defaultData, $groupData]);
+
+        return array_values($candidates);
     }
 
     private function getGroupSortingData(): ?SortingData

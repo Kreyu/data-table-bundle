@@ -17,6 +17,8 @@ No: No
 
 From %date%: from %date%
 Until %date%: until %date%
+From: from
+Until: until
 
 Personalization: Personalization
 Personalize: Personalize
@@ -43,6 +45,14 @@ Actions: Actions
 Selected: Selected
 Select all: Select all
 Select row: Select row
+Selected rows: Selected rows
+"%count% not shown here": "%count% not shown here"
+Select all rows: Select all rows
+Select all %total% rows: Select all %total% rows
+Clear selection: Clear selection
+You can select up to %limit% rows at once.: You can select up to %limit% rows at once.
+Too many rows for this action. Select fewer rows.: Too many rows for this action. Select fewer rows.
+The rows could not be selected. Try again.: The rows could not be selected. Try again.
 Filter: Filter
 Filters: Filters
 Search: Search

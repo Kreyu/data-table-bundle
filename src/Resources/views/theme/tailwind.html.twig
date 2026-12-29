@@ -60,9 +60,27 @@
 {% block batch_action_bar_title %}
     {% with {
         wrapper_tag: 'span',
-        wrapper_attr: { class: 'me-auto text-sm text-neutral-600 dark:text-neutral-400' }|merge(wrapper_attr|default({})),
+        wrapper_attr: { class: 'me-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600 dark:text-neutral-400' }|merge(wrapper_attr|default({})),
         counter_attr: { class: 'font-medium text-neutral-900 dark:text-neutral-100' }|merge(counter_attr|default({})),
     } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block batch_action_bar_selection %}
+    {% set selection_link_class = _self.link_class('primary', {}) ~ ' cursor-pointer' %}
+
+    {% with {
+        batch_select_all_attr: { class: selection_link_class }|merge(batch_select_all_attr|default({})),
+        batch_clear_selection_attr: { class: selection_link_class }|merge(batch_clear_selection_attr|default({})),
+        batch_message_attr: { class: 'text-red-700 dark:text-red-400' }|merge(batch_message_attr|default({})),
+    } %}
+        {{ parent() }}
+    {% endwith %}
+{% endblock %}
+
+{% block batch_dialog_selection %}
+    {% with { batch_dialog_selection_attr: { class: 'col-span-2 mb-2 pe-10 text-sm font-medium' }|merge(batch_dialog_selection_attr|default({})) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}
@@ -151,6 +169,7 @@
 {% endblock %}
 
 {% block kreyu_data_table_filter_data_row %}
+    {% set filter_label = _self.translated_label(label, translation_domain, label_translation_parameters) %}
     {% set value_class = _self.field_class_for(form.value) %}
 
     {% if 'checkbox' not in form.value.vars.block_prefixes and not form.value.vars.expanded|default(false) %}
@@ -162,10 +181,10 @@
 
         <div class="flex gap-2">
             {% if form.operator is defined %}
-                {{ form_widget(form.operator, { attr: form.operator.vars.attr|merge({ class: (_self.field_class() ~ ' w-auto shrink-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
+                {{ form_widget(form.operator, { attr: { 'aria-label': filter_label }|merge(form.operator.vars.attr)|merge({ class: (_self.field_class() ~ ' w-auto shrink-0 ' ~ form.operator.vars.attr.class|default(''))|trim }) }) }}
             {% endif %}
 
-            {{ form_widget(form.value, { attr: form.value.vars.attr|merge({ class: (value_class ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
+            {{ form_widget(form.value, { attr: { 'aria-label': filter_label }|merge(form.value.vars.attr)|merge({ class: (value_class ~ ' ' ~ form.value.vars.attr.class|default(''))|trim }) }) }}
         </div>
 
         {{ form_errors(form) }}
@@ -181,7 +200,7 @@
 {% block kreyu_data_table_date_range_widget %}
     <div class="flex gap-1">
         {% for child in form %}
-            {{ form_widget(child, { attr: child.vars.attr|merge({ class: (attr.class|default(_self.field_class()) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
+            {{ form_widget(child, { attr: { 'aria-label': _self.date_range_field_label(attr, child.vars.name) }|merge(child.vars.attr)|merge({ class: (attr.class|default(_self.field_class()) ~ ' ' ~ child.vars.attr.class|default(''))|trim }) }) }}
         {% endfor %}
     </div>
 {% endblock %}
@@ -342,7 +361,7 @@
 {% block action_control -%}
     {% with {
         icon_attr: icon_attr|merge({ class: ('size-[1.2em] ' ~ icon_attr.class|default(''))|trim }),
-        icon_only_label_attr: { class: 'sr-only' }|merge(icon_only_label_attr|default({})),
+        icon_only_label_attr: { class: 'sr-only left-0' }|merge(icon_only_label_attr|default({})),
     } %}
         {{- parent() -}}
     {% endwith %}

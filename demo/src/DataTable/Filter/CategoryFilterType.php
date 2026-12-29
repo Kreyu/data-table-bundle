@@ -11,16 +11,11 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class CategoryFilterType extends AbstractFilterType
 {
-    private const string CHOICE_LABEL = 'name';
-
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults([
-            'form_options' => [
-                'class' => Category::class,
-                'choice_label' => self::CHOICE_LABEL,
-            ],
-            'choice_label' => self::CHOICE_LABEL,
+        $resolver->setDefault('form_options', [
+            'class' => Category::class,
+            'choice_label' => 'name',
         ]);
     }
 

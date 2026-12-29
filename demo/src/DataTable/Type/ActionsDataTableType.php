@@ -85,18 +85,21 @@ class ActionsDataTableType extends AbstractDataTableType
      */
     private function addBatchActions(DataTableBuilderInterface $builder, Theme $theme, array $pageRouteParams): void
     {
+        $createRouteParams = static fn (array $query): array => [...$query, ...$pageRouteParams];
+
         $builder
             ->addBatchAction('compare', ModalActionType::class, [
                 'label' => 'product.action.compare_selected',
                 'icon' => $theme->getIconName('layout-split', 'layout-columns'),
                 'route' => 'product_compare',
                 'route_params' => ['theme' => $theme->value],
+                'size' => 'lg',
             ])
             ->addBatchAction('archive', FormActionType::class, [
                 'label' => 'product.action.archive_selected',
                 'icon' => $theme->getIconName('archive', 'archive'),
                 'route' => 'products_archive',
-                'route_params' => $pageRouteParams,
+                'route_params' => $createRouteParams,
                 'csrf_token_id' => 'archive-products',
                 'variant' => 'destructive',
                 'confirmation' => [
@@ -105,6 +108,26 @@ class ActionsDataTableType extends AbstractDataTableType
                     'label_confirm' => new TranslatableMessage('product.confirmation.archive_selected.confirm'),
                     'type' => 'danger',
                 ],
+            ])
+            ->addBatchAction('more', DropdownActionType::class, [
+                'label' => 'product.action.more',
+                'icon' => $theme->getIconName('three-dots', 'dots'),
+                'actions' => static function () use ($builder, $createRouteParams): iterable {
+                    yield $builder->createBatchAction('listByLink', LinkDropdownItemActionType::class, [
+                        'label' => 'product.action.list_selected',
+                        'route' => 'products_selected',
+                        'route_params' => $createRouteParams,
+                    ]);
+
+                    yield $builder->createBatchAction('listByForm', FormActionType::class, [
+                        'label' => 'product.action.list_selected_by_post',
+                        'route' => 'products_selected',
+                        'route_params' => $createRouteParams,
+                        'method' => 'POST',
+                        'attr' => ['data-turbo' => 'false'],
+                        'variant' => 'link',
+                    ]);
+                },
             ])
         ;
     }
@@ -119,6 +142,7 @@ class ActionsDataTableType extends AbstractDataTableType
                 'label' => 'product.action.details',
                 'icon' => $theme->getIconName('eye', 'eye'),
                 'icon_only' => true,
+                'size' => 'lg',
                 'route' => 'product_details',
                 'route_params' => static fn (Product $product): array => [
                     'theme' => $theme->value,

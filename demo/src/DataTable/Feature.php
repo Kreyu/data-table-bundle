@@ -18,6 +18,8 @@ use App\DataTable\Type\LabelsDataTableType;
 use App\DataTable\Type\PaginationDataTableType;
 use App\DataTable\Type\PersonalizationDataTableType;
 use App\DataTable\Type\RowDetailsDataTableType;
+use App\DataTable\Type\SlowExportDataTableType;
+use App\DataTable\Type\SlowExportWithoutTotalDataTableType;
 use App\DataTable\Type\SortingDataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -31,6 +33,8 @@ enum Feature: string
     case KeysetPagination = 'keyset-pagination';
     case KeysetWithoutCount = 'keyset-without-count';
     case Exporting = 'exporting';
+    case SlowExport = 'slow-export';
+    case SlowExportWithoutTotal = 'slow-export-without-total';
     case Grouping = 'grouping';
     case RowDetails = 'row-details';
     case Actions = 'actions';
@@ -65,6 +69,8 @@ enum Feature: string
             self::KeysetPagination => KeysetPaginationDataTableType::class,
             self::KeysetWithoutCount => KeysetWithoutCountDataTableType::class,
             self::Exporting => ExportingDataTableType::class,
+            self::SlowExport => SlowExportDataTableType::class,
+            self::SlowExportWithoutTotal => SlowExportWithoutTotalDataTableType::class,
             self::Grouping => GroupingDataTableType::class,
             self::RowDetails => RowDetailsDataTableType::class,
             self::Actions => ActionsDataTableType::class,
@@ -86,6 +92,7 @@ enum Feature: string
             self::KeysetPagination => '/docs/features/pagination#keyset-pagination',
             self::KeysetWithoutCount => '/docs/features/pagination#skipping-the-count',
             self::Exporting => '/docs/features/exporting',
+            self::SlowExport, self::SlowExportWithoutTotal => '/docs/features/exporting#showing-the-progress',
             self::Grouping => '/docs/features/grouping',
             self::RowDetails => '/docs/features/row-details',
             self::Actions => '/docs/components/actions',

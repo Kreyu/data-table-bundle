@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'product.selected.title'|trans }} · {{ theme.label }}{% endblock %}
+
+{% block body %}
+    {{ include('_page_header.html.twig', {
+        title: 'product.selected.title'|trans,
+        description: 'product.selected.description'|trans({ '%count%': receivedIds|length, '%method%': method }),
+        documentationUrl: feature.documentationUrl,
+    }) }}
+
+    <section class="{{ theme.dataTableSectionClass }}" data-testid="kreyu-selected-products">
+        <p data-testid="kreyu-received-ids">{{ receivedIds|join(', ') }}</p>
+        <ul>
+            {% for product in products %}
+                <li data-testid="kreyu-selected-product-{{ product.id }}">{{ product.name }}</li>
+            {% endfor %}
+        </ul>
+        <a href="{{ dataTableUrl }}" data-testid="kreyu-back-to-table">{{ 'product.selected.back'|trans }}</a>
+    </section>
+{% endblock %}

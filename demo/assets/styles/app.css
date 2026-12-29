@@ -104,6 +104,19 @@
     -webkit-box-orient: vertical;
 }
 
+.demo-export-progress {
+    display: grid;
+    gap: 0.25rem;
+    margin-block-start: 1rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.demo-export-progress progress {
+    width: 100%;
+    border: revert;
+}
+
 .demo-preview {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

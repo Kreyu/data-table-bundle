@@ -16,7 +16,7 @@ class PrepareDemoType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('target', HiddenType::class);
+        $builder->add('target', HiddenType::class, ['empty_data' => '/']);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

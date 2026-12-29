@@ -9,10 +9,12 @@ use App\DataTable\Filter\CategoryFilterType;
 use App\DataTable\Filter\ProductStatusFilterType;
 use App\Repository\ProductRepository;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\BooleanFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\DateRangeFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\NumericFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\StringFilterType;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Query\DoctrineOrmProxyQueryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\BooleanColumnType;
+use Kreyu\Bundle\DataTableBundle\Column\Type\DateTimeColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\EnumColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\NumberColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
@@ -24,6 +26,8 @@ use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
 class FilteringDataTableType extends AbstractDataTableType
 {
+    private const string USER_TIMEZONE = 'America/New_York';
+
     public function __construct(
         private readonly ProductRepository $productRepository,
     ) {}
@@ -46,7 +50,16 @@ class FilteringDataTableType extends AbstractDataTableType
             ])
             ->addColumn('stock', NumberColumnType::class)
             ->addColumn('active', BooleanColumnType::class)
+            ->addColumn('updatedAt', DateTimeColumnType::class, [
+                'format' => 'Y-m-d H:i',
+                'timezone' => self::USER_TIMEZONE,
+            ])
             ->addFilter('category', CategoryFilterType::class)
+            ->addFilter('updatedAt', DateRangeFilterType::class, [
+                'form_options' => [
+                    'view_timezone' => self::USER_TIMEZONE,
+                ],
+            ])
             ->addFilter('active', BooleanFilterType::class)
             ->addFilter('stock', NumericFilterType::class, [
                 'operator_selectable' => true,

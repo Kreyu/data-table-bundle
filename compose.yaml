@@ -27,6 +27,9 @@ services:
     volumes:
       - .:/app
       - ./demo/php.ini:/usr/local/etc/php/conf.d/zz-demo.ini:ro
+    environment:
+      # Other pages load while a slow export keeps one worker busy.
+      PHP_CLI_SERVER_WORKERS: 4
     ports:
       - "${DEMO_PORT:-8090}:8000"
     command: php -S 0.0.0.0:8000 -t public public/index.php

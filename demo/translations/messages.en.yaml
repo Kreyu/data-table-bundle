@@ -22,7 +22,7 @@ feature:
         description: Click a column header to sort by it. The table starts sorted by name.
     filtering:
         title: Filtering
-        description: Open the filters dialog from the toolbar, or filter in the Name and Status headers or with the search box. The toolbar button counts the filters you set in the dialog. A negative stock reopens the dialog with an error.
+        description: Open the filters dialog from the toolbar, or filter in the Name and Status headers or with the search box. The toolbar button counts the filters you set in the dialog. A negative stock reopens the dialog with an error. The Updated at column and its date range use New York time.
     pagination:
         title: Pagination
         description: Pages load by offset, with page numbers and a per-page select.
@@ -35,6 +35,12 @@ feature:
     exporting:
         title: Exporting
         description: Export the current page or every page to CSV or Excel.
+    slow_export:
+        title: Slow export
+        description: Every exported row waits a moment here. The export form shows a progress bar meanwhile, then the download starts.
+    slow_export_without_total:
+        title: Slow export without total
+        description: Keyset pagination exports all pages without counting the rows first, so the bar only shows that the export is running. Export the current page and its total is known.
     grouping:
         title: Grouping
         description: Products are grouped by category. Each group's footer shows the category's product count and price total.
@@ -43,7 +49,7 @@ feature:
         description: Open a row to show its details below it. They load from the server on the first open.
     actions:
         title: Actions
-        description: Select rows for the batch actions, use the buttons on each row, or open the documentation from the toolbar. "More" filters this table by the row's category or status.
+        description: Select rows on several pages, or tick a whole page to select every product, then run a batch action on them. Use the buttons on each row, or open the documentation from the toolbar. "More" on a row filters this table by the row's category or status.
     form_fields:
         title: Form fields
         description: Change the stock of any product on the page, then save. You can page, sort, filter or delete a row first. Changes you haven't saved are lost when you change pages.
@@ -77,6 +83,12 @@ column_type:
     column: Column
     custom_template: Custom template
 
+export:
+    progress: '{1} %count% of %total% rows|]1,Inf[ %count% of %total% rows'
+    progress_without_total: '{1} %count% row|]1,Inf[ %count% rows'
+    finished: Your file is ready.
+    failed: The export failed. Reload the page and try again.
+
 grouping:
     total: '{1} Total: %count% product, %total%|]1,Inf[ Total: %count% products, %total%'
 
@@ -108,6 +120,8 @@ product:
         documentation: Documentation
         compare_selected: Compare selected
         archive_selected: Archive selected
+        list_selected: List selected
+        list_selected_by_post: List selected (POST)
         details: Details
         preview: Preview
         website: Website
@@ -136,5 +150,9 @@ product:
             confirm: Delete
     compare:
         title: Compare %count% products
+    selected:
+        title: Selected products
+        description: The batch action sent %count% ids with a %method% request.
+        back: Back to the table
     preview:
         period: '%start% to %end%'

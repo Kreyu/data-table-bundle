@@ -4,12 +4,100 @@
     "$defs": {
         "types": {
             "array": {
-                "type": "array"
+                "anyOf": [
+                    {
+                        "type": "array"
+                    },
+                    {
+                        "$ref": "#/$defs/types/param"
+                    }
+                ]
             },
             "array_null": {
-                "type": [
-                    "array",
-                    "null"
+                "anyOf": [
+                    {
+                        "type": [
+                            "array",
+                            "null"
+                        ]
+                    },
+                    {
+                        "$ref": "#/$defs/types/param"
+                    }
+                ]
+            },
+            "array_null_or_boolean": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ]
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "array_null_or_true": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ]
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "const": true
+                    }
+                ]
+            },
+            "array_or_boolean": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": "array"
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "array_or_true": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": "array"
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "const": true
+                    }
                 ]
             },
             "boolean": {
@@ -82,19 +170,119 @@
                 ]
             },
             "object": {
-                "type": [
-                    "object",
-                    "array"
-                ],
-                "maxItems": 0
+                "anyOf": [
+                    {
+                        "type": [
+                            "object",
+                            "array"
+                        ],
+                        "maxItems": 0
+                    },
+                    {
+                        "$ref": "#/$defs/types/param"
+                    }
+                ]
             },
             "object_null": {
-                "type": [
-                    "object",
-                    "array",
-                    "null"
-                ],
-                "maxItems": 0
+                "anyOf": [
+                    {
+                        "type": [
+                            "object",
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 0
+                    },
+                    {
+                        "$ref": "#/$defs/types/param"
+                    }
+                ]
+            },
+            "object_null_or_boolean": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "object",
+                                    "array",
+                                    "null"
+                                ],
+                                "maxItems": 0
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "object_null_or_true": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "object",
+                                    "array",
+                                    "null"
+                                ],
+                                "maxItems": 0
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "const": true
+                    }
+                ]
+            },
+            "object_or_boolean": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "object",
+                                    "array"
+                                ],
+                                "maxItems": 0
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "boolean"
+                    }
+                ]
+            },
+            "object_or_true": {
+                "anyOf": [
+                    {
+                        "anyOf": [
+                            {
+                                "type": [
+                                    "object",
+                                    "array"
+                                ],
+                                "maxItems": 0
+                            },
+                            {
+                                "$ref": "#/$defs/types/param"
+                            }
+                        ]
+                    },
+                    {
+                        "const": true
+                    }
+                ]
             },
             "param": {
                 "type": "string",
@@ -155,13 +343,13 @@
                             "paths": {
                                 "anyOf": [
                                     {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
@@ -180,10 +368,20 @@
                                 ]
                             },
                             "excluded_patterns": {
-                                "$ref": "#/$defs/types/array_null",
-                                "items": {
-                                    "$ref": "#/$defs/types/scalar"
-                                },
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                ],
                                 "description": "Array of glob patterns of asset file paths that should not be in the asset mapper.",
                                 "examples": [
                                     [
@@ -233,7 +431,7 @@
                                 "description": "Behavior if an asset cannot be found when imported from JavaScript or CSS files - e.g. \"import './non-existent.js'\". \"strict\" means an exception is thrown, \"warn\" means a warning is logged, \"ignore\" means the import is left as-is. Defaults to \"strict\" in debug mode and to \"warn\" otherwise."
                             },
                             "extensions": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 },
@@ -270,7 +468,7 @@
                                 "description": "Which entries end up in the rendered importmap: \"all\" of them, or only the ones \"reachable\" from the rendered entrypoints (their eager and lazy import chains) plus the polyfill."
                             },
                             "importmap_script_attributes": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 },
@@ -282,21 +480,42 @@
                                 ]
                             },
                             "importmap_integrity_algorithms": {
-                                "$ref": "#/$defs/types/array_null",
-                                "items": {
-                                    "anyOf": [
-                                        {
-                                            "enum": [
-                                                "sha256",
-                                                "sha384",
-                                                "sha512"
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "anyOf": [
+                                                {
+                                                    "enum": [
+                                                        "sha256",
+                                                        "sha384",
+                                                        "sha512"
+                                                    ]
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/param"
+                                                }
                                             ]
-                                        },
-                                        {
-                                            "$ref": "#/$defs/types/param"
                                         }
-                                    ]
-                                },
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "anyOf": [
+                                                {
+                                                    "enum": [
+                                                        "sha256",
+                                                        "sha384",
+                                                        "sha512"
+                                                    ]
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/param"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ],
                                 "description": "Algorithms used to compute the integrity of the importmap resources."
                             },
                             "vendor_dir": {
@@ -320,17 +539,37 @@
                                                 "default": false
                                             },
                                             "formats": {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ],
                                                 "description": "Array of formats to enable. \"brotli\", \"zstandard\" and \"gzip\" are supported. Defaults to all formats supported by the system. The entire list must be provided."
                                             },
                                             "extensions": {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ],
                                                 "default": [
                                                     "css",
                                                     "cur",
@@ -361,7 +600,7 @@
                                                         "$ref": "#/$defs/types/scalar"
                                                     },
                                                     {
-                                                        "$ref": "#/$defs/types/array_null",
+                                                        "$ref": "#/$defs/types/array_null_or_true",
                                                         "items": {
                                                             "$ref": "#/$defs/types/scalar"
                                                         },
@@ -375,7 +614,7 @@
                                                         "$ref": "#/$defs/types/scalar"
                                                     },
                                                     {
-                                                        "$ref": "#/$defs/types/array_null",
+                                                        "$ref": "#/$defs/types/array_null_or_true",
                                                         "items": {
                                                             "$ref": "#/$defs/types/scalar"
                                                         },
@@ -449,7 +688,7 @@
                                         "$ref": "#/$defs/types/scalar"
                                     },
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
@@ -486,7 +725,7 @@
                                         ]
                                     },
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
                                             "anyOf": [
                                                 {
@@ -558,7 +797,7 @@
                 }
             },
             "cache": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "prefix_seed": {
                         "$ref": "#/$defs/types/scalar",
@@ -617,15 +856,21 @@
                         "default": "mongodb://localhost/app"
                     },
                     "pools": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
-                            "$ref": "#/$defs/types/object_null",
+                            "$ref": "#/$defs/types/object_null_or_true",
                             "properties": {
                                 "adapters": {
                                     "anyOf": [
                                         {
-                                            "$ref": "#/$defs/types/array_null",
+                                            "$ref": "#/$defs/types/array_null_or_true",
                                             "items": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "additionalProperties": {
                                                 "$ref": "#/$defs/types/scalar"
                                             }
                                         },
@@ -679,7 +924,7 @@
                                         {
                                             "anyOf": [
                                                 {
-                                                    "$ref": "#/$defs/types/array_null",
+                                                    "$ref": "#/$defs/types/array_null_or_true",
                                                     "items": {
                                                         "$ref": "#/$defs/types/scalar"
                                                     }
@@ -707,22 +952,22 @@
                 "additionalProperties": false
             },
             "doctrine": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "dbal": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "default_connection": {
                                         "$ref": "#/$defs/types/scalar"
                                     },
                                     "types": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "anyOf": [
                                                 {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "class": {
                                                             "$ref": "#/$defs/types/scalar"
@@ -739,7 +984,7 @@
                                         }
                                     },
                                     "driver_schemes": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
@@ -768,17 +1013,17 @@
                                 "additionalProperties": false
                             },
                             {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "default_connection": {
                                         "$ref": "#/$defs/types/scalar"
                                     },
                                     "types": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "anyOf": [
                                                 {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "class": {
                                                             "$ref": "#/$defs/types/scalar"
@@ -795,7 +1040,7 @@
                                         }
                                     },
                                     "driver_schemes": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
@@ -953,19 +1198,19 @@
                                         "$ref": "#/$defs/types/boolean"
                                     },
                                     "options": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         }
                                     },
                                     "mapping_types": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
                                     "default_table_options": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
@@ -979,7 +1224,7 @@
                                         "$ref": "#/$defs/types/scalar"
                                     },
                                     "replicas": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         }
@@ -1012,7 +1257,7 @@
                     "orm": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "default_entity_manager": {
                                         "$ref": "#/$defs/types/scalar"
@@ -1061,12 +1306,12 @@
                                     "entity_managers": {
                                         "$ref": "#/$defs/types/object_null",
                                         "additionalProperties": {
-                                            "$ref": "#/$defs/types/object_null",
+                                            "$ref": "#/$defs/types/object_null_or_true",
                                             "properties": {
                                                 "query_cache_driver": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "properties": {
                                                                 "type": {
                                                                     "$ref": "#/$defs/types/scalar",
@@ -1094,7 +1339,7 @@
                                                 "metadata_cache_driver": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "properties": {
                                                                 "type": {
                                                                     "$ref": "#/$defs/types/scalar",
@@ -1119,7 +1364,7 @@
                                                 "result_cache_driver": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "properties": {
                                                                 "type": {
                                                                     "$ref": "#/$defs/types/scalar",
@@ -1196,10 +1441,20 @@
                                                     "default": "doctrine.orm.container_repository_factory"
                                                 },
                                                 "schema_ignore_classes": {
-                                                    "$ref": "#/$defs/types/array_null",
-                                                    "items": {
-                                                        "$ref": "#/$defs/types/scalar"
-                                                    }
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "items": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                            "additionalProperties": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        }
+                                                    ]
                                                 },
                                                 "validate_xml_mapping": {
                                                     "$ref": "#/$defs/types/boolean",
@@ -1207,12 +1462,12 @@
                                                     "description": "Set to \"true\" to opt-in to the new mapping driver mode that was added in Doctrine ORM 2.14 and will be mandatory in ORM 3.0. See https://github.com/doctrine/orm/pull/6728."
                                                 },
                                                 "second_level_cache": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "region_cache_driver": {
                                                             "anyOf": [
                                                                 {
-                                                                    "$ref": "#/$defs/types/object_null",
+                                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                                     "properties": {
                                                                         "type": {
                                                                             "$ref": "#/$defs/types/scalar",
@@ -1257,14 +1512,14 @@
                                                             "$ref": "#/$defs/types/scalar"
                                                         },
                                                         "regions": {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
-                                                                "$ref": "#/$defs/types/object_null",
+                                                                "$ref": "#/$defs/types/object_null_or_true",
                                                                 "properties": {
                                                                     "cache_driver": {
                                                                         "anyOf": [
                                                                             {
-                                                                                "$ref": "#/$defs/types/object_null",
+                                                                                "$ref": "#/$defs/types/object_null_or_true",
                                                                                 "properties": {
                                                                                     "type": {
                                                                                         "$ref": "#/$defs/types/scalar",
@@ -1316,9 +1571,9 @@
                                                             }
                                                         },
                                                         "loggers": {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
-                                                                "$ref": "#/$defs/types/object_null",
+                                                                "$ref": "#/$defs/types/object_null_or_true",
                                                                 "properties": {
                                                                     "name": {
                                                                         "$ref": "#/$defs/types/scalar"
@@ -1342,13 +1597,13 @@
                                                     "additionalProperties": false
                                                 },
                                                 "hydrators": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/scalar"
                                                     }
                                                 },
                                                 "mappings": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "anyOf": [
                                                             {
@@ -1388,22 +1643,22 @@
                                                     }
                                                 },
                                                 "dql": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "string_functions": {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         "numeric_functions": {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         "datetime_functions": {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
@@ -1423,14 +1678,14 @@
                                                     "additionalProperties": false
                                                 },
                                                 "filters": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/variable"
                                                     },
                                                     "description": "Register SQL Filters in the entity manager"
                                                 },
                                                 "identity_generation_preferences": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/scalar"
                                                     },
@@ -1444,7 +1699,7 @@
                                                             "$ref": "#/$defs/types/scalar"
                                                         },
                                                         {
-                                                            "$ref": "#/$defs/types/array_null",
+                                                            "$ref": "#/$defs/types/array_null_or_true",
                                                             "items": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
@@ -1494,7 +1749,7 @@
                                         "minItems": 1
                                     },
                                     "resolve_target_entities": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
@@ -1511,7 +1766,7 @@
                                 "additionalProperties": false
                             },
                             {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "default_entity_manager": {
                                         "$ref": "#/$defs/types/scalar"
@@ -1558,7 +1813,7 @@
                                         }
                                     },
                                     "resolve_target_entities": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
@@ -1566,7 +1821,7 @@
                                     "query_cache_driver": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "properties": {
                                                     "type": {
                                                         "$ref": "#/$defs/types/scalar",
@@ -1594,7 +1849,7 @@
                                     "metadata_cache_driver": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "properties": {
                                                     "type": {
                                                         "$ref": "#/$defs/types/scalar",
@@ -1619,7 +1874,7 @@
                                     "result_cache_driver": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "properties": {
                                                     "type": {
                                                         "$ref": "#/$defs/types/scalar",
@@ -1696,10 +1951,20 @@
                                         "default": "doctrine.orm.container_repository_factory"
                                     },
                                     "schema_ignore_classes": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
                                     },
                                     "validate_xml_mapping": {
                                         "$ref": "#/$defs/types/boolean",
@@ -1707,12 +1972,12 @@
                                         "description": "Set to \"true\" to opt-in to the new mapping driver mode that was added in Doctrine ORM 2.14 and will be mandatory in ORM 3.0. See https://github.com/doctrine/orm/pull/6728."
                                     },
                                     "second_level_cache": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "properties": {
                                             "region_cache_driver": {
                                                 "anyOf": [
                                                     {
-                                                        "$ref": "#/$defs/types/object_null",
+                                                        "$ref": "#/$defs/types/object_null_or_true",
                                                         "properties": {
                                                             "type": {
                                                                 "$ref": "#/$defs/types/scalar",
@@ -1757,14 +2022,14 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             "regions": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "cache_driver": {
                                                             "anyOf": [
                                                                 {
-                                                                    "$ref": "#/$defs/types/object_null",
+                                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                                     "properties": {
                                                                         "type": {
                                                                             "$ref": "#/$defs/types/scalar",
@@ -1816,9 +2081,9 @@
                                                 }
                                             },
                                             "loggers": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "name": {
                                                             "$ref": "#/$defs/types/scalar"
@@ -1842,13 +2107,13 @@
                                         "additionalProperties": false
                                     },
                                     "hydrators": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
                                     "mappings": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "anyOf": [
                                                 {
@@ -1888,22 +2153,22 @@
                                         }
                                     },
                                     "dql": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "properties": {
                                             "string_functions": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
                                             },
                                             "numeric_functions": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
                                             },
                                             "datetime_functions": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -1923,14 +2188,14 @@
                                         "additionalProperties": false
                                     },
                                     "filters": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         },
                                         "description": "Register SQL Filters in the entity manager"
                                     },
                                     "identity_generation_preferences": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
@@ -1947,7 +2212,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -1975,7 +2240,7 @@
                 "additionalProperties": false
             },
             "framework": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "secret": {
                         "$ref": "#/$defs/types/scalar",
@@ -1987,10 +2252,20 @@
                         "description": "Set true to enable support for the '_method' request parameter to determine the intended HTTP method on POST requests."
                     },
                     "allowed_http_method_override": {
-                        "$ref": "#/$defs/types/array_null",
-                        "items": {
-                            "$ref": "#/$defs/types/string_null"
-                        },
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/string_null"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/string_null"
+                                }
+                            }
+                        ],
                         "default": null,
                         "description": "Sets the list of HTTP methods that can be overridden. Set to null to allow all methods to be overridden (default). Set to an empty array to disallow overrides entirely. Otherwise, provide the list of uppercased method names that are allowed."
                     },
@@ -2023,17 +2298,33 @@
                         "description": "Whether to set the Content-Language HTTP header on the Response using the Request locale."
                     },
                     "enabled_locales": {
-                        "$ref": "#/$defs/types/array_null",
-                        "items": {
-                            "$ref": "#/$defs/types/scalar"
-                        },
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            }
+                        ],
                         "description": "Defines the possible locales for the application. This list is used for generating translations files, but also to restrict which locales are allowed when it is set from Accept-Language header (using \"set_locale_from_accept_language\")."
                     },
                     "trusted_hosts": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 }
                             },
@@ -2056,8 +2347,14 @@
                     "trusted_headers": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 }
                             },
@@ -2090,10 +2387,20 @@
                                         "default": null
                                     },
                                     "stateless_token_ids": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        },
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
                                         "description": "Enable headers/cookies-based CSRF validation for the listed token ids."
                                     },
                                     "check_header": {
@@ -2114,7 +2421,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 },
@@ -2165,7 +2472,7 @@
                                                         "default": "_token"
                                                     },
                                                     "field_attr": {
-                                                        "$ref": "#/$defs/types/object_null",
+                                                        "$ref": "#/$defs/types/object_null_or_true",
                                                         "additionalProperties": {
                                                             "$ref": "#/$defs/types/scalar"
                                                         },
@@ -2251,16 +2558,36 @@
                                         "$ref": "#/$defs/types/integer"
                                     },
                                     "private_headers": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
                                     },
                                     "skip_response_headers": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
                                     },
                                     "allow_reload": {
                                         "$ref": "#/$defs/types/boolean"
@@ -2287,7 +2614,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -2300,7 +2627,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -2406,13 +2733,19 @@
                         "description": "Fragments configuration"
                     },
                     "uri_signer": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "secret": {
                                 "anyOf": [
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
@@ -2466,8 +2799,14 @@
                                     "excluded_paths": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
                                             },
@@ -2488,8 +2827,8 @@
                                     "excluded_http_codes": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
                                                     "anyOf": [
                                                         {
                                                             "$ref": "#/$defs/types/array_null",
@@ -2498,12 +2837,28 @@
                                                             }
                                                         },
                                                         {
+                                                            "$ref": "#/$defs/types/object_null",
+                                                            "additionalProperties": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        },
+                                                        {
                                                             "type": [
-                                                                "string"
+                                                                "string",
+                                                                "boolean"
                                                             ]
                                                         }
                                                     ],
                                                     "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "type": [
+                                                        "integer",
+                                                        "string"
+                                                    ]
                                                 }
                                             },
                                             {
@@ -2553,7 +2908,7 @@
                                             {
                                                 "anyOf": [
                                                     {
-                                                        "$ref": "#/$defs/types/array_null",
+                                                        "$ref": "#/$defs/types/array_null_or_true",
                                                         "items": {
                                                             "$ref": "#/$defs/types/scalar"
                                                         }
@@ -2575,63 +2930,7 @@
                                         ]
                                     },
                                     "^excluded_http_code$": {
-                                        "anyOf": [
-                                            {
-                                                "anyOf": [
-                                                    {
-                                                        "$ref": "#/$defs/types/array_null",
-                                                        "items": {
-                                                            "$ref": "#/$defs/types/scalar"
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": [
-                                                            "string"
-                                                        ]
-                                                    }
-                                                ],
-                                                "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
-                                            },
-                                            {
-                                                "anyOf": [
-                                                    {
-                                                        "$ref": "#/$defs/types/array_null",
-                                                        "items": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "$ref": "#/$defs/types/array_null",
-                                                                    "items": {
-                                                                        "$ref": "#/$defs/types/scalar"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "type": [
-                                                                        "string"
-                                                                    ]
-                                                                }
-                                                            ],
-                                                            "description": "Regular expressions matched against the url-decoded path info that restrict the exclusion of this status code. When empty, every response having that status code is excluded."
-                                                        }
-                                                    },
-                                                    {
-                                                        "type": [
-                                                            "integer",
-                                                            "string"
-                                                        ]
-                                                    }
-                                                ],
-                                                "description": "Maps HTTP status codes whose responses must not be profiled to regular expressions restricting each exclusion to matching path infos.",
-                                                "examples": [
-                                                    {
-                                                        "404": null,
-                                                        "400": [
-                                                            "^/foo",
-                                                            "^/bar"
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
+                                        "$ref": "#/$defs/types/variable"
                                     }
                                 },
                                 "additionalProperties": false
@@ -2851,12 +3150,18 @@
                                         "default": false
                                     },
                                     "formats": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "anyOf": [
                                                 {
-                                                    "$ref": "#/$defs/types/array_null",
+                                                    "$ref": "#/$defs/types/array_null_or_true",
                                                     "items": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
                                                         "$ref": "#/$defs/types/scalar"
                                                     }
                                                 },
@@ -2895,7 +3200,7 @@
                         "description": "Request configuration"
                     },
                     "response": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "serializer": {
                                 "$ref": "#/$defs/types/scalar",
@@ -2910,7 +3215,7 @@
                         "description": "Response configuration"
                     },
                     "php_errors": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "log": {
                                 "$ref": "#/$defs/types/variable",
@@ -2934,9 +3239,9 @@
                         "description": "PHP errors handling configuration"
                     },
                     "exceptions": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
-                            "$ref": "#/$defs/types/object_null",
+                            "$ref": "#/$defs/types/object_null_or_true",
                             "properties": {
                                 "log_level": {
                                     "$ref": "#/$defs/types/scalar",
@@ -3008,7 +3313,7 @@
                                 "$ref": "#/$defs/types/scalar"
                             },
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
                                     "$ref": "#/$defs/types/scalar"
                                 },
@@ -3024,7 +3329,7 @@
                             {
                                 "anyOf": [
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
@@ -3076,17 +3381,37 @@
                                                 "description": "Service id of a RedactorInterface; when set, \"redact\" and \"redact_except\" are ignored."
                                             },
                                             "redact": {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ],
                                                 "description": "Header, query-string, form and JSON field names masked in recorded files, in addition to the built-in ones."
                                             },
                                             "redact_except": {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                },
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ],
                                                 "description": "Names never masked, removed from the built-in lists."
                                             }
                                         },
@@ -3107,17 +3432,17 @@
                                 "description": "Record HTTP exchanges into HAR files and replay them in tests (see RecorderHttpClient)."
                             },
                             "default_options": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "vars": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         },
                                         "description": "Associative array: the default vars used to expand the templated URI."
                                     },
                                     "headers": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         },
@@ -3134,13 +3459,13 @@
                                     "resolve": {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -3205,7 +3530,7 @@
                                         "description": "A list of TLS ciphers separated by colons, commas or spaces (e.g. \"RC3-SHA:TLS13-AES-128-GCM-SHA256\"...)."
                                     },
                                     "peer_fingerprint": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "properties": {
                                             "sha1": {
                                                 "$ref": "#/$defs/types/variable"
@@ -3225,7 +3550,7 @@
                                         "description": "The minimum version of TLS to accept; must be one of STREAM_CRYPTO_METHOD_TLSv*_CLIENT constants."
                                     },
                                     "extra": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "additionalProperties": {
                                             "$ref": "#/$defs/types/variable"
                                         },
@@ -3290,8 +3615,14 @@
                                                     "base_uris": {
                                                         "anyOf": [
                                                             {
-                                                                "$ref": "#/$defs/types/array_null",
+                                                                "$ref": "#/$defs/types/array_null_or_true",
                                                                 "items": {
+                                                                    "$ref": "#/$defs/types/string_null"
+                                                                }
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                                "additionalProperties": {
                                                                     "$ref": "#/$defs/types/string_null"
                                                                 }
                                                             },
@@ -3311,41 +3642,26 @@
                                                     "http_codes": {
                                                         "anyOf": [
                                                             {
-                                                                "$ref": "#/$defs/types/object_null",
+                                                                "$ref": "#/$defs/types/object_null_or_true",
                                                                 "additionalProperties": {
-                                                                    "$ref": "#/$defs/types/object_null",
-                                                                    "properties": {
-                                                                        "code": {
-                                                                            "$ref": "#/$defs/types/integer"
-                                                                        },
-                                                                        "methods": {
-                                                                            "anyOf": [
-                                                                                {
-                                                                                    "$ref": "#/$defs/types/array_null",
-                                                                                    "items": {
-                                                                                        "$ref": "#/$defs/types/string_null"
-                                                                                    }
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "$ref": "#/$defs/types/object_null",
+                                                                            "properties": {
+                                                                                "code": {
+                                                                                    "$ref": "#/$defs/types/integer"
                                                                                 },
-                                                                                {
-                                                                                    "type": [
-                                                                                        "string"
-                                                                                    ]
-                                                                                }
-                                                                            ],
-                                                                            "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
-                                                                        }
-                                                                    },
-                                                                    "patternProperties": {
-                                                                        "^method$": {
-                                                                            "anyOf": [
-                                                                                {
-                                                                                    "$ref": "#/$defs/types/string_null"
-                                                                                },
-                                                                                {
+                                                                                "methods": {
                                                                                     "anyOf": [
                                                                                         {
-                                                                                            "$ref": "#/$defs/types/array_null",
+                                                                                            "$ref": "#/$defs/types/array_null_or_true",
                                                                                             "items": {
+                                                                                                "$ref": "#/$defs/types/string_null"
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                                                            "additionalProperties": {
                                                                                                 "$ref": "#/$defs/types/string_null"
                                                                                             }
                                                                                         },
@@ -3357,10 +3673,75 @@
                                                                                     ],
                                                                                     "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
                                                                                 }
+                                                                            },
+                                                                            "patternProperties": {
+                                                                                "^method$": {
+                                                                                    "anyOf": [
+                                                                                        {
+                                                                                            "$ref": "#/$defs/types/string_null"
+                                                                                        },
+                                                                                        {
+                                                                                            "anyOf": [
+                                                                                                {
+                                                                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                                                                    "items": {
+                                                                                                        "$ref": "#/$defs/types/string_null"
+                                                                                                    }
+                                                                                                },
+                                                                                                {
+                                                                                                    "type": [
+                                                                                                        "string"
+                                                                                                    ]
+                                                                                                }
+                                                                                            ],
+                                                                                            "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "additionalProperties": false
+                                                                        },
+                                                                        {
+                                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                                            "items": {
+                                                                                "$ref": "#/$defs/types/string_null"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                                            "additionalProperties": {
+                                                                                "$ref": "#/$defs/types/string_null"
+                                                                            },
+                                                                            "properties": {
+                                                                                "code": {
+                                                                                    "$ref": "#/$defs/types/integer"
+                                                                                }
+                                                                            },
+                                                                            "propertyNames": {
+                                                                                "not": {
+                                                                                    "enum": [
+                                                                                        "methods",
+                                                                                        "method"
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": [
+                                                                                "boolean",
+                                                                                "string"
                                                                             ]
                                                                         }
-                                                                    },
-                                                                    "additionalProperties": false
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                "items": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "string"
+                                                                    ]
                                                                 }
                                                             },
                                                             {
@@ -3444,11 +3825,11 @@
                                 "description": "`true` to always return empty 200 responses, or the id of the service to use to generate mock responses - which should be either an invokable or an iterable."
                             },
                             "scoped_clients": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "anyOf": [
                                         {
-                                            "$ref": "#/$defs/types/object_null",
+                                            "$ref": "#/$defs/types/object_null_or_true",
                                             "properties": {
                                                 "scope": {
                                                     "$ref": "#/$defs/types/scalar",
@@ -3473,13 +3854,13 @@
                                                 "query": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         {
-                                                            "$ref": "#/$defs/types/array_null",
+                                                            "$ref": "#/$defs/types/array_null_or_true",
                                                             "items": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
@@ -3492,7 +3873,7 @@
                                                     "description": "`true` to always return empty 200 responses, `false` to disable mocking, or the id of the service to use to generate mock responses (invokable or iterable)."
                                                 },
                                                 "headers": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/variable"
                                                     },
@@ -3509,13 +3890,13 @@
                                                 "resolve": {
                                                     "anyOf": [
                                                         {
-                                                            "$ref": "#/$defs/types/object_null",
+                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                             "additionalProperties": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
                                                         },
                                                         {
-                                                            "$ref": "#/$defs/types/array_null",
+                                                            "$ref": "#/$defs/types/array_null_or_true",
                                                             "items": {
                                                                 "$ref": "#/$defs/types/scalar"
                                                             }
@@ -3580,7 +3961,7 @@
                                                     "description": "A list of TLS ciphers separated by colons, commas or spaces (e.g. \"RC3-SHA:TLS13-AES-128-GCM-SHA256\"...)."
                                                 },
                                                 "peer_fingerprint": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "properties": {
                                                         "sha1": {
                                                             "$ref": "#/$defs/types/variable"
@@ -3600,7 +3981,7 @@
                                                     "description": "The minimum version of TLS to accept; must be one of STREAM_CRYPTO_METHOD_TLSv*_CLIENT constants."
                                                 },
                                                 "extra": {
-                                                    "$ref": "#/$defs/types/object_null",
+                                                    "$ref": "#/$defs/types/object_null_or_true",
                                                     "additionalProperties": {
                                                         "$ref": "#/$defs/types/variable"
                                                     },
@@ -3665,8 +4046,14 @@
                                                                 "base_uris": {
                                                                     "anyOf": [
                                                                         {
-                                                                            "$ref": "#/$defs/types/array_null",
+                                                                            "$ref": "#/$defs/types/array_null_or_true",
                                                                             "items": {
+                                                                                "$ref": "#/$defs/types/string_null"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                                            "additionalProperties": {
                                                                                 "$ref": "#/$defs/types/string_null"
                                                                             }
                                                                         },
@@ -3686,41 +4073,26 @@
                                                                 "http_codes": {
                                                                     "anyOf": [
                                                                         {
-                                                                            "$ref": "#/$defs/types/object_null",
+                                                                            "$ref": "#/$defs/types/object_null_or_true",
                                                                             "additionalProperties": {
-                                                                                "$ref": "#/$defs/types/object_null",
-                                                                                "properties": {
-                                                                                    "code": {
-                                                                                        "$ref": "#/$defs/types/integer"
-                                                                                    },
-                                                                                    "methods": {
-                                                                                        "anyOf": [
-                                                                                            {
-                                                                                                "$ref": "#/$defs/types/array_null",
-                                                                                                "items": {
-                                                                                                    "$ref": "#/$defs/types/string_null"
-                                                                                                }
+                                                                                "anyOf": [
+                                                                                    {
+                                                                                        "$ref": "#/$defs/types/object_null",
+                                                                                        "properties": {
+                                                                                            "code": {
+                                                                                                "$ref": "#/$defs/types/integer"
                                                                                             },
-                                                                                            {
-                                                                                                "type": [
-                                                                                                    "string"
-                                                                                                ]
-                                                                                            }
-                                                                                        ],
-                                                                                        "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
-                                                                                    }
-                                                                                },
-                                                                                "patternProperties": {
-                                                                                    "^method$": {
-                                                                                        "anyOf": [
-                                                                                            {
-                                                                                                "$ref": "#/$defs/types/string_null"
-                                                                                            },
-                                                                                            {
+                                                                                            "methods": {
                                                                                                 "anyOf": [
                                                                                                     {
-                                                                                                        "$ref": "#/$defs/types/array_null",
+                                                                                                        "$ref": "#/$defs/types/array_null_or_true",
                                                                                                         "items": {
+                                                                                                            "$ref": "#/$defs/types/string_null"
+                                                                                                        }
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                                                                        "additionalProperties": {
                                                                                                             "$ref": "#/$defs/types/string_null"
                                                                                                         }
                                                                                                     },
@@ -3732,10 +4104,75 @@
                                                                                                 ],
                                                                                                 "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
                                                                                             }
+                                                                                        },
+                                                                                        "patternProperties": {
+                                                                                            "^method$": {
+                                                                                                "anyOf": [
+                                                                                                    {
+                                                                                                        "$ref": "#/$defs/types/string_null"
+                                                                                                    },
+                                                                                                    {
+                                                                                                        "anyOf": [
+                                                                                                            {
+                                                                                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                                                                                "items": {
+                                                                                                                    "$ref": "#/$defs/types/string_null"
+                                                                                                                }
+                                                                                                            },
+                                                                                                            {
+                                                                                                                "type": [
+                                                                                                                    "string"
+                                                                                                                ]
+                                                                                                            }
+                                                                                                        ],
+                                                                                                        "description": "A list of HTTP methods that triggers a retry for this status code. When empty, all methods are retried."
+                                                                                                    }
+                                                                                                ]
+                                                                                            }
+                                                                                        },
+                                                                                        "additionalProperties": false
+                                                                                    },
+                                                                                    {
+                                                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                                                        "items": {
+                                                                                            "$ref": "#/$defs/types/string_null"
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                                                        "additionalProperties": {
+                                                                                            "$ref": "#/$defs/types/string_null"
+                                                                                        },
+                                                                                        "properties": {
+                                                                                            "code": {
+                                                                                                "$ref": "#/$defs/types/integer"
+                                                                                            }
+                                                                                        },
+                                                                                        "propertyNames": {
+                                                                                            "not": {
+                                                                                                "enum": [
+                                                                                                    "methods",
+                                                                                                    "method"
+                                                                                                ]
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "type": [
+                                                                                            "boolean",
+                                                                                            "string"
                                                                                         ]
                                                                                     }
-                                                                                },
-                                                                                "additionalProperties": false
+                                                                                ]
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                                            "items": {
+                                                                                "type": [
+                                                                                    "integer",
+                                                                                    "string"
+                                                                                ]
                                                                             }
                                                                         },
                                                                         {
@@ -3845,18 +4282,10 @@
                 }
             },
             "kreyu_data_table": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
-                    "themes": {
-                        "$ref": "#/$defs/types/array_null",
-                        "items": {
-                            "$ref": "#/$defs/types/scalar"
-                        },
-                        "deprecated": true,
-                        "description": "Deprecated since kreyu/data-table-bundle 0.12.0: The child node \"themes\" at path \"kreyu_data_table.themes\" is deprecated, use \"defaults.themes\" instead."
-                    },
                     "defaults": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "theme": {
                                 "$ref": "#/$defs/types/scalar",
@@ -3879,16 +4308,36 @@
                                 "default": "none"
                             },
                             "themes": {
-                                "$ref": "#/$defs/types/array_null",
-                                "items": {
-                                    "$ref": "#/$defs/types/scalar"
-                                }
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                ]
                             },
                             "form_themes": {
-                                "$ref": "#/$defs/types/array_null",
-                                "items": {
-                                    "$ref": "#/$defs/types/scalar"
-                                }
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                ]
                             },
                             "column_factory": {
                                 "$ref": "#/$defs/types/scalar",
@@ -3925,7 +4374,7 @@
                                 "default": "lazy"
                             },
                             "parameter_names": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "page": {
                                         "$ref": "#/$defs/types/scalar"
@@ -3950,12 +4399,28 @@
                                     },
                                     "cursor": {
                                         "$ref": "#/$defs/types/scalar"
+                                    },
+                                    "select_all": {
+                                        "$ref": "#/$defs/types/scalar"
                                     }
                                 },
                                 "additionalProperties": false
                             },
+                            "batch": {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "properties": {
+                                    "remember_selection": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": true
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "default": {
+                                    "remember_selection": true
+                                }
+                            },
                             "sorting": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
@@ -3988,7 +4453,7 @@
                                 }
                             },
                             "pagination": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
@@ -4007,10 +4472,20 @@
                                         "default": null
                                     },
                                     "per_page_choices": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/integer"
-                                        },
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/integer"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/integer"
+                                                }
+                                            }
+                                        ],
                                         "default": [
                                             10,
                                             25,
@@ -4045,7 +4520,7 @@
                                 }
                             },
                             "filtration": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
@@ -4083,7 +4558,7 @@
                                 }
                             },
                             "personalization": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
@@ -4116,7 +4591,7 @@
                                 }
                             },
                             "exporting": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enabled": {
                                         "$ref": "#/$defs/types/boolean",
@@ -4152,6 +4627,9 @@
                             "async": false,
                             "async_loading": "lazy",
                             "parameter_names": [],
+                            "batch": {
+                                "remember_selection": true
+                            },
                             "sorting": {
                                 "enabled": true,
                                 "persistence_enabled": false,
@@ -4201,10 +4679,10 @@
                         "description": "Directory of your data table themes and column templates, relative to \"twig.default_path\"."
                     },
                     "profiler": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "max_depth": {
-                                "$ref": "#/$defs/types/scalar",
+                                "$ref": "#/$defs/types/integer",
                                 "default": 3
                             }
                         },
@@ -4377,13 +4855,23 @@
                                 "$ref": "#/$defs/types/scalar"
                             },
                             "mapping": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "paths": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
                                     }
                                 },
                                 "patternProperties": {
@@ -4393,7 +4881,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -4407,21 +4895,21 @@
                                 }
                             },
                             "default_context": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "$ref": "#/$defs/types/variable"
                                 }
                             },
                             "named_serializers": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
-                                    "$ref": "#/$defs/types/object_null",
+                                    "$ref": "#/$defs/types/object_null_or_true",
                                     "properties": {
                                         "name_converter": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
                                         "default_context": {
-                                            "$ref": "#/$defs/types/object_null",
+                                            "$ref": "#/$defs/types/object_null_or_true",
                                             "additionalProperties": {
                                                 "$ref": "#/$defs/types/variable"
                                             }
@@ -4465,13 +4953,23 @@
                 }
             },
             "stimulus": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "controller_paths": {
-                        "$ref": "#/$defs/types/array_null",
-                        "items": {
-                            "$ref": "#/$defs/types/scalar"
-                        },
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            }
+                        ],
                         "default": [
                             "%kernel.project_dir%/assets/controllers"
                         ]
@@ -4484,7 +4982,7 @@
                 "additionalProperties": false
             },
             "symfonycasts_tailwind": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "input_css": {
                         "$ref": "#/$defs/types/variable",
@@ -4559,8 +5057,14 @@
                             "fallbacks": {
                                 "anyOf": [
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
@@ -4590,10 +5094,20 @@
                                 "description": "The default path used to load translations."
                             },
                             "paths": {
-                                "$ref": "#/$defs/types/array_null",
-                                "items": {
-                                    "$ref": "#/$defs/types/scalar"
-                                }
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/types/array_null_or_true",
+                                        "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_true",
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    }
+                                ]
                             },
                             "pseudo_localization": {
                                 "anyOf": [
@@ -4622,10 +5136,20 @@
                                                 "default": false
                                             },
                                             "localizable_html_attributes": {
-                                                "$ref": "#/$defs/types/array_null",
-                                                "items": {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                }
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/$defs/types/array_null_or_true",
+                                                        "items": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    },
+                                                    {
+                                                        "$ref": "#/$defs/types/object_null_or_true",
+                                                        "additionalProperties": {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        }
+                                                    }
+                                                ]
                                             }
                                         },
                                         "patternProperties": {
@@ -4635,7 +5159,7 @@
                                                         "$ref": "#/$defs/types/scalar"
                                                     },
                                                     {
-                                                        "$ref": "#/$defs/types/array_null",
+                                                        "$ref": "#/$defs/types/array_null_or_true",
                                                         "items": {
                                                             "$ref": "#/$defs/types/scalar"
                                                         }
@@ -4661,24 +5185,34 @@
                                 }
                             },
                             "providers": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
-                                    "$ref": "#/$defs/types/object_null",
+                                    "$ref": "#/$defs/types/object_null_or_true",
                                     "properties": {
                                         "dsn": {
                                             "$ref": "#/$defs/types/scalar"
                                         },
                                         "domains": {
-                                            "$ref": "#/$defs/types/object_null",
+                                            "$ref": "#/$defs/types/object_null_or_true",
                                             "additionalProperties": {
                                                 "$ref": "#/$defs/types/scalar"
                                             }
                                         },
                                         "locales": {
-                                            "$ref": "#/$defs/types/array_null",
-                                            "items": {
-                                                "$ref": "#/$defs/types/scalar"
-                                            },
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/$defs/types/array_null_or_true",
+                                                    "items": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "#/$defs/types/object_null_or_true",
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/types/scalar"
+                                                    }
+                                                }
+                                            ],
                                             "description": "If not set, all locales listed under framework.enabled_locales are used."
                                         }
                                     },
@@ -4692,7 +5226,7 @@
                                                     "$ref": "#/$defs/types/scalar"
                                                 },
                                                 {
-                                                    "$ref": "#/$defs/types/array_null",
+                                                    "$ref": "#/$defs/types/array_null_or_true",
                                                     "items": {
                                                         "$ref": "#/$defs/types/scalar"
                                                     },
@@ -4706,41 +5240,9 @@
                                 "description": "Translation providers you can read/write your translations from."
                             },
                             "globals": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
-                                    "anyOf": [
-                                        {
-                                            "$ref": "#/$defs/types/object_null",
-                                            "properties": {
-                                                "value": {
-                                                    "$ref": "#/$defs/types/variable"
-                                                },
-                                                "message": {
-                                                    "$ref": "#/$defs/types/string_null"
-                                                },
-                                                "parameters": {
-                                                    "$ref": "#/$defs/types/object_null",
-                                                    "additionalProperties": {
-                                                        "$ref": "#/$defs/types/scalar"
-                                                    }
-                                                },
-                                                "domain": {
-                                                    "$ref": "#/$defs/types/string_null"
-                                                }
-                                            },
-                                            "patternProperties": {
-                                                "^parameter$": {
-                                                    "$ref": "#/$defs/types/variable"
-                                                }
-                                            },
-                                            "additionalProperties": false
-                                        },
-                                        {
-                                            "type": [
-                                                "string"
-                                            ]
-                                        }
-                                    ]
+                                    "$ref": "#/$defs/types/variable"
                                 },
                                 "description": "Global parameters.",
                                 "examples": [
@@ -4759,7 +5261,7 @@
                                     {
                                         "anyOf": [
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -4780,7 +5282,7 @@
                                         "$ref": "#/$defs/types/scalar"
                                     },
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_true",
                                         "items": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
@@ -4823,7 +5325,7 @@
                 }
             },
             "turbo": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "broadcast": {
                         "anyOf": [
@@ -4835,10 +5337,20 @@
                                         "default": true
                                     },
                                     "entity_template_prefixes": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        },
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
                                         "default": {
                                             "App\\Entity\\": "broadcast/"
                                         }
@@ -4890,7 +5402,7 @@
                         "default": "default"
                     },
                     "mercure": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "ignore_cookie_domain_errors": {
                                 "$ref": "#/$defs/types/boolean",
@@ -4907,14 +5419,25 @@
                 "additionalProperties": false
             },
             "twig": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "form_themes": {
-                        "$ref": "#/$defs/types/array_null",
-                        "items": {
-                            "$ref": "#/$defs/types/scalar",
-                            "default": "form_div_layout.html.twig"
-                        },
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/array_null_or_true",
+                                "items": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": "form_div_layout.html.twig"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/types/scalar",
+                                    "default": "form_div_layout.html.twig"
+                                }
+                            }
+                        ],
                         "default": [
                             "form_div_layout.html.twig"
                         ],
@@ -4925,7 +5448,7 @@
                         ]
                     },
                     "globals": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
                             "$ref": "#/$defs/types/variable"
                         },
@@ -4975,8 +5498,14 @@
                     "file_name_pattern": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
+                                    "$ref": "#/$defs/types/scalar"
+                                }
+                            },
+                            {
+                                "$ref": "#/$defs/types/object_null_or_true",
+                                "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 }
                             },
@@ -4994,13 +5523,13 @@
                     "paths": {
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "$ref": "#/$defs/types/variable"
                                 }
                             },
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
                                     "$ref": "#/$defs/types/variable"
                                 }
@@ -5008,7 +5537,7 @@
                         ]
                     },
                     "date": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "format": {
                                 "$ref": "#/$defs/types/scalar",
@@ -5033,7 +5562,7 @@
                         "description": "The default format options used by the date filter."
                     },
                     "number_format": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "decimals": {
                                 "$ref": "#/$defs/types/integer",
@@ -5057,7 +5586,7 @@
                         "description": "The default format options for the number_format filter."
                     },
                     "mailer": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "html_to_text_converter": {
                                 "$ref": "#/$defs/types/scalar",
@@ -5076,7 +5605,7 @@
                                 "default": "form_div_layout.html.twig"
                             },
                             {
-                                "$ref": "#/$defs/types/array_null",
+                                "$ref": "#/$defs/types/array_null_or_true",
                                 "items": {
                                     "$ref": "#/$defs/types/scalar",
                                     "default": "form_div_layout.html.twig"
@@ -5102,9 +5631,31 @@
                 "additionalProperties": false
             },
             "twig_extra": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "cache": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/types/object_null",
+                                "properties": {
+                                    "enabled": {
+                                        "$ref": "#/$defs/types/boolean",
+                                        "default": false
+                                    }
+                                },
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": [
+                                    "boolean"
+                                ]
+                            }
+                        ],
+                        "default": {
+                            "enabled": false
+                        }
+                    },
+                    "clock": {
                         "anyOf": [
                             {
                                 "$ref": "#/$defs/types/object_null",
@@ -5259,10 +5810,10 @@
                         }
                     },
                     "commonmark": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "properties": {
                             "renderer": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "block_separator": {
                                         "$ref": "#/$defs/types/scalar"
@@ -5308,7 +5859,7 @@
                                 "description": "The maximum number of strong/emphasis delimiters per line."
                             },
                             "slug_normalizer": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "instance": {
                                         "$ref": "#/$defs/types/variable"
@@ -5325,7 +5876,7 @@
                                 "description": "Array of options for configuring how URL-safe slugs are created."
                             },
                             "commonmark": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "enable_em": {
                                         "$ref": "#/$defs/types/boolean",
@@ -5344,16 +5895,24 @@
                                         "default": true
                                     },
                                     "unordered_list_markers": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        },
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ],
                                         "default": [
-                                            [
-                                                "-",
-                                                "*",
-                                                "+"
-                                            ]
+                                            "-",
+                                            "*",
+                                            "+"
                                         ]
                                     }
                                 },
@@ -5376,7 +5935,7 @@
                                 "default": true
                             },
                             "aliases": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
                                     "$ref": "#/$defs/types/scalar"
                                 },
@@ -5402,7 +5961,7 @@
                 }
             },
             "ux_icons": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "icon_dir": {
                         "$ref": "#/$defs/types/scalar",
@@ -5410,7 +5969,7 @@
                         "description": "The local directory where icons are stored."
                     },
                     "default_icon_attributes": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
                             "$ref": "#/$defs/types/scalar"
                         },
@@ -5425,9 +5984,9 @@
                         ]
                     },
                     "icon_sets": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
-                            "$ref": "#/$defs/types/object_null",
+                            "$ref": "#/$defs/types/object_null_or_true",
                             "properties": {
                                 "path": {
                                     "$ref": "#/$defs/types/scalar",
@@ -5444,7 +6003,7 @@
                                     ]
                                 },
                                 "icon_attributes": {
-                                    "$ref": "#/$defs/types/object_null",
+                                    "$ref": "#/$defs/types/object_null_or_true",
                                     "additionalProperties": {
                                         "$ref": "#/$defs/types/scalar"
                                     },
@@ -5457,12 +6016,12 @@
                                     ]
                                 },
                                 "suffixes": {
-                                    "$ref": "#/$defs/types/object_null",
+                                    "$ref": "#/$defs/types/object_null_or_true",
                                     "additionalProperties": {
-                                        "$ref": "#/$defs/types/object_null",
+                                        "$ref": "#/$defs/types/object_null_or_true",
                                         "properties": {
                                             "icon_attributes": {
-                                                "$ref": "#/$defs/types/object_null",
+                                                "$ref": "#/$defs/types/object_null_or_true",
                                                 "additionalProperties": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 },
@@ -5481,7 +6040,7 @@
                         "description": "Icon sets configuration."
                     },
                     "aliases": {
-                        "$ref": "#/$defs/types/object_null",
+                        "$ref": "#/$defs/types/object_null_or_true",
                         "additionalProperties": {
                             "$ref": "#/$defs/types/string_null"
                         },
@@ -5558,8 +6117,14 @@
                             "static_method": {
                                 "anyOf": [
                                     {
-                                        "$ref": "#/$defs/types/array_null",
+                                        "$ref": "#/$defs/types/array_null_or_boolean",
                                         "items": {
+                                            "$ref": "#/$defs/types/scalar"
+                                        }
+                                    },
+                                    {
+                                        "$ref": "#/$defs/types/object_null_or_boolean",
+                                        "additionalProperties": {
                                             "$ref": "#/$defs/types/scalar"
                                         }
                                     },
@@ -5593,13 +6158,23 @@
                                 "default": "html5"
                             },
                             "mapping": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "properties": {
                                     "paths": {
-                                        "$ref": "#/$defs/types/array_null",
-                                        "items": {
-                                            "$ref": "#/$defs/types/scalar"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/$defs/types/array_null_or_true",
+                                                "items": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "#/$defs/types/object_null_or_true",
+                                                "additionalProperties": {
+                                                    "$ref": "#/$defs/types/scalar"
+                                                }
+                                            }
+                                        ]
                                     }
                                 },
                                 "patternProperties": {
@@ -5609,7 +6184,7 @@
                                                 "$ref": "#/$defs/types/scalar"
                                             },
                                             {
-                                                "$ref": "#/$defs/types/array_null",
+                                                "$ref": "#/$defs/types/array_null_or_true",
                                                 "items": {
                                                     "$ref": "#/$defs/types/scalar"
                                                 }
@@ -5661,33 +6236,67 @@
                                 "description": "When enabled, validateProperty() and validatePropertyValue() throw an exception if no metadata is found for the given property."
                             },
                             "auto_mapping": {
-                                "$ref": "#/$defs/types/object_null",
+                                "$ref": "#/$defs/types/object_null_or_true",
                                 "additionalProperties": {
-                                    "$ref": "#/$defs/types/object_null",
-                                    "properties": {
-                                        "services": {
-                                            "$ref": "#/$defs/types/array_null",
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "properties": {
+                                                "services": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "items": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "#/$defs/types/object_null_or_true",
+                                                            "additionalProperties": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "patternProperties": {
+                                                "^service$": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/$defs/types/scalar"
+                                                        },
+                                                        {
+                                                            "$ref": "#/$defs/types/array_null_or_true",
+                                                            "items": {
+                                                                "$ref": "#/$defs/types/scalar"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/array_null_or_true",
                                             "items": {
                                                 "$ref": "#/$defs/types/scalar"
                                             }
-                                        }
-                                    },
-                                    "patternProperties": {
-                                        "^service$": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/$defs/types/scalar"
-                                                },
-                                                {
-                                                    "$ref": "#/$defs/types/array_null",
-                                                    "items": {
-                                                        "$ref": "#/$defs/types/scalar"
-                                                    }
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/object_null_or_true",
+                                            "additionalProperties": {
+                                                "$ref": "#/$defs/types/scalar"
+                                            },
+                                            "propertyNames": {
+                                                "not": {
+                                                    "enum": [
+                                                        "services",
+                                                        "service"
+                                                    ]
                                                 }
-                                            ]
+                                            }
                                         }
-                                    },
-                                    "additionalProperties": false
+                                    ]
                                 },
                                 "description": "A collection of namespaces for which auto-mapping will be enabled by default, or null to opt-in with the EnableAutoMapping constraint.",
                                 "examples": [
@@ -5729,7 +6338,7 @@
                 }
             },
             "web_profiler": {
-                "$ref": "#/$defs/types/object_null",
+                "$ref": "#/$defs/types/object_null_or_true",
                 "properties": {
                     "toolbar": {
                         "anyOf": [

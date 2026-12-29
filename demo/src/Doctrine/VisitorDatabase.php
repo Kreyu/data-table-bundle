@@ -14,7 +14,7 @@ class VisitorDatabase
 {
     public const int IDLE_LIFETIME_MINUTES = 30;
 
-    private const string VISITOR_ID_SESSION_KEY = 'visitor_database_id';
+    private const string VISITOR_ID_KEY = 'visitor_database_id';
 
     private const int VISITOR_ID_BYTES = 16;
 
@@ -45,7 +45,7 @@ class VisitorDatabase
 
         $this->filesystem->copy($this->seededDatabasePath, $visitorDatabasePath);
         $this->filesystem->touch($visitorDatabasePath);
-        $this->requestStack->getSession()->set(self::VISITOR_ID_SESSION_KEY, $visitorId);
+        $this->requestStack->getSession()->set(self::VISITOR_ID_KEY, $visitorId);
 
         $this->removeIdleDatabases();
     }
@@ -72,6 +72,9 @@ class VisitorDatabase
         return $visitorDatabasePath;
     }
 
+    /**
+     * @invariant Streamed responses connect after the session is closed, so the request keeps the id too.
+     */
     private function findVisitorDatabasePath(): ?string
     {
         $request = $this->requestStack->getMainRequest();
@@ -81,11 +84,14 @@ class VisitorDatabase
             return null;
         }
 
-        $visitorId = $request->getSession()->get(self::VISITOR_ID_SESSION_KEY);
+        $visitorId = $request->attributes->get(self::VISITOR_ID_KEY)
+            ?? $request->getSession()->get(self::VISITOR_ID_KEY);
 
         if ($visitorId === null) {
             return null;
         }
+
+        $request->attributes->set(self::VISITOR_ID_KEY, $visitorId);
 
         return $this->createVisitorDatabasePath($visitorId);
     }
@@ -95,13 +101,20 @@ class VisitorDatabase
         return Path::join($this->visitorDatabaseDirectory, $visitorId.'.db');
     }
 
+    /**
+     * @invariant A parallel request can remove a file after it's listed, so reading its time may fail.
+     */
     private function removeIdleDatabases(): void
     {
         $idleSince = time() - (self::IDLE_LIFETIME_MINUTES * 60);
         $idleDatabases = new Finder()
             ->files()
             ->in($this->visitorDatabaseDirectory)
-            ->filter(static fn (\SplFileInfo $file): bool => $file->getMTime() < $idleSince);
+            ->filter(static function (\SplFileInfo $file) use ($idleSince): bool {
+                $modifiedAt = @filemtime($file->getPathname());
+
+                return $modifiedAt !== false && $modifiedAt < $idleSince;
+            });
 
         $this->filesystem->remove($idleDatabases);
     }

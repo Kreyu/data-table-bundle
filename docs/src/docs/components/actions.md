@@ -80,6 +80,29 @@ Those methods accept _three_ arguments:
 
 For reference, see [available action types](../../reference/types/action.md).
 
+### Linking to a route
+
+Link, button, form and modal actions take `route` and `route_params`, so you don't need the URL generator:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
+
+$builder->addRowAction('edit', LinkActionType::class, [
+    'route' => 'app_product_edit',
+    // passes the "id" of the product and a fixed "tab"
+    'route_params' => ['id', 'tab' => 'stock'],
+]);
+```
+
+In row actions, entries without a key are names of row properties. They work with objects and arrays.
+Entries with a key are passed as they are.
+
+If the parameter and the property have different names, use a closure:
+
+```php
+'route_params' => fn (Product $product) => ['slug' => $product->getUrlSlug()],
+```
+
 ### Keeping the table state in row action links
 
 Row action closures get the row data first and the table's query parameters second: filters, sorting, page, items per page and the column visibility group.
@@ -100,7 +123,7 @@ The edit page gets the parameters in its URL. See [Going back to the table](#goi
 
 Closures can also take only the row data. Leave the second parameter without a default value, or the closure doesn't get the table's parameters.
 
-Link, button, form and modal actions also take `route` and `route_params`, so you don't need the URL generator:
+With a [`route`](#linking-to-a-route), add them in `route_params`:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\LinkActionType;
@@ -165,6 +188,8 @@ $dataTable->handleRequest($request);
 
 $dataTableUrl = $dataTableUrlGenerator->generate($dataTable, 'app_product_index');
 ```
+
+To open the table with filters you choose, use [`generateFiltered()`](../usage.md#linking-to-a-data-table).
 
 To keep every query parameter of the request, yours included, use Symfony's `redirectToRoute()`:
 
@@ -909,9 +934,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 $builder
     ->addRowAction('details', ModalActionType::class, [
         'route' => 'post_details_modal',
-        'route_params' => fn (Post $post) => [
-            'id' => $post->getId(),
-        ],
+        'route_params' => ['id'],
         // You can generate the URL by yourself with "href" option
         // instead of using "route" and "route_params":
         //
@@ -964,7 +987,7 @@ The response replaces the modal contents as is. What to render depends on the th
 ```php
 $builder->addRowAction('details', ModalActionType::class, [
     'route' => 'post_details_modal',
-    'route_params' => fn (Post $post) => ['id' => $post->getId()],
+    'route_params' => ['id'],
     'size' => 'xl',
 ]);
 ```

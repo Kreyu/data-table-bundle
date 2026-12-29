@@ -7,7 +7,7 @@
         <dt>{{ 'product.field.code'|trans }}</dt>
         <dd>{{ product.code }}</dd>
         <dt>{{ 'product.field.category'|trans }}</dt>
-        <dd>{{ product.category.name }}</dd>
+        <dd><a href="{{ categoryUrl }}" data-turbo-frame="_top" data-testid="kreyu-product-category">{{ product.category.name }}</a></dd>
         <dt>{{ 'product.field.status'|trans }}</dt>
         <dd>{{ product.status.name }}</dd>
         <dt>{{ 'product.field.price'|trans }}</dt>

@@ -995,6 +995,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         action_factory?: scalar|Param|null, // Default: "kreyu_data_table.action.factory"
  *         request_handler?: scalar|Param|null, // Default: "Kreyu\\Bundle\\DataTableBundle\\Request\\RequestHandlerInterface"
  *         label_strategy?: scalar|Param|null, // Default: "kreyu_data_table.label_strategy.sentence"
+ *         date_format?: scalar|Param|null, // Format of date and date period columns, as in the PHP date() function. // Default: "d.m.Y"
+ *         date_time_format?: scalar|Param|null, // Format of date time columns, as in the PHP date() function. // Default: "d.m.Y H:i:s"
  *         async?: bool|Param, // Default: false
  *         async_loading?: "lazy"|"eager"|Param, // Default: "lazy"
  *         parameter_names?: array{

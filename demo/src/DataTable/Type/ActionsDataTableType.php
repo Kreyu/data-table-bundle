@@ -144,10 +144,7 @@ class ActionsDataTableType extends AbstractDataTableType
                 'icon_only' => true,
                 'size' => 'lg',
                 'route' => 'product_details',
-                'route_params' => static fn (Product $product): array => [
-                    'theme' => $theme->value,
-                    'id' => $product->getId(),
-                ],
+                'route_params' => ['id', 'theme' => $theme->value],
             ])
             ->addRowAction('website', ButtonActionType::class, [
                 'label' => 'product.action.website',
@@ -165,10 +162,7 @@ class ActionsDataTableType extends AbstractDataTableType
                 'label' => 'product.action.archive',
                 'icon' => $theme->getIconName('archive', 'archive'),
                 'route' => 'product_archive',
-                'route_params' => static fn (Product $product): array => [
-                    ...$pageRouteParams,
-                    'id' => $product->getId(),
-                ],
+                'route_params' => ['id', ...$pageRouteParams],
                 'csrf_token_id' => static fn (Product $product): string => 'archive-product-'.$product->getId(),
                 'variant' => 'destructive',
                 'visible' => static fn (Product $product): bool => $product->getStatus() !== ProductStatus::Archived,

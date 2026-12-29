@@ -6,6 +6,7 @@ namespace Kreyu\Bundle\DataTableBundle\Action\Type;
 
 use Kreyu\Bundle\DataTableBundle\Action\ActionView;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Util\RouteOptionsTrait;
 
 trait ResolvesActionUrlTrait
@@ -30,21 +31,21 @@ trait ResolvesActionUrlTrait
             return $options[$urlOptionName];
         }
 
-        /** @var array<string, mixed>|true|\Closure $routeParameters */
+        /** @var array<array-key, mixed>|true|\Closure $routeParameters */
         $routeParameters = $options['route_params'];
 
         return $this->generateRouteUrl($route, $this->resolveRouteParameters($routeParameters, $view));
     }
 
     /**
-     * @param array<string, mixed>|true|\Closure $routeParameters
+     * @param array<array-key, mixed>|true|\Closure $routeParameters
      *
      * @return array<string, mixed>
      */
     private function resolveRouteParameters(array|bool|\Closure $routeParameters, ActionView $view): array
     {
         if (is_array($routeParameters)) {
-            return $routeParameters;
+            return $this->resolveRouteParameterArray($routeParameters, $view);
         }
 
         if ($routeParameters instanceof \Closure && $view->parent instanceof ColumnValueView) {
@@ -61,5 +62,38 @@ trait ResolvesActionUrlTrait
 
         /** @var array<string, mixed> */
         return $routeParameters($tableStateParameters);
+    }
+
+    /**
+     * @param array<array-key, mixed> $routeParameters
+     *
+     * @return array<string, mixed>
+     *
+     * @throws LogicException when an entry without a key is used outside of a row action
+     */
+    private function resolveRouteParameterArray(array $routeParameters, ActionView $view): array
+    {
+        /** @var string $actionName */
+        $actionName = $view->vars['name'];
+
+        if ($view->parent instanceof ColumnValueView) {
+            $optionOwner = sprintf('"%s" action', $actionName);
+
+            return $this->readRowRouteParameters($routeParameters, $view->parent->getRowData(), $optionOwner);
+        }
+
+        /** @var array<int, string> $rowProperties */
+        $rowProperties = self::getRowProperties($routeParameters);
+
+        if ($rowProperties !== []) {
+            throw new LogicException(sprintf(
+                'Option "route_params" of the "%s" action reads "%s" from the row, but only row actions have one. Use a string key with a static value, or a closure that gets the query parameters of the table.',
+                $actionName,
+                implode('", "', $rowProperties),
+            ));
+        }
+
+        /** @var array<string, mixed> */
+        return $routeParameters;
     }
 }

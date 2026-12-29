@@ -73,9 +73,10 @@ class ProductDataTableType extends AbstractDataTableType
 
 ### `handler`
 
-- **type**: `callable`
+- **type**: `null` or `callable`
+- **default**: `null`
 
-This option is required.
+This option is required, unless the data of the table is [a closure](../../../docs/features/data-sources.md#passing-a-closure). The closure then gets the text from `ListQuery::getSearch()`.
 
 Sets callable that operates on the query passed as a first argument.
 The callable gets the query, the search text and the filter:
@@ -95,10 +96,21 @@ $builder
 
 ## Inherited options
 
-The `Search...` placeholder stays when you pass your own `form_options`, unless you set `attr.placeholder`.
+The bundle translates the `Search...` placeholder. To change its text everywhere, override the key in the `KreyuDataTable` domain:
+
+```yaml
+# translations/KreyuDataTable.en.yaml
+Search...: Name, code or description
+```
+
+To change it in one table, set `attr.placeholder` in `form_options`. Other `form_options` keep the default placeholder.
+
+::: tip
+With `translation_domain` set to `false` or with `attr_translation_parameters` in `form_options`, the default placeholder isn't translated.
+:::
 
 <FilterTypeOptions :defaults="{
     label: 'false',
     formType: 'Symfony\\Component\\Form\\Extension\\Core\\Type\\SearchType',
-    formOptions: `['attr' => ['placeholder' => 'Search...']]`
+    formOptions: `['attr' => ['placeholder' => new TranslatableMessage('Search...', [], 'KreyuDataTable')]]`
 }" />

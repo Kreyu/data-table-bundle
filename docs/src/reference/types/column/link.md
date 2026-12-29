@@ -69,10 +69,24 @@ Set either `href` or `route`. Setting both throws a `LogicException`.
 - **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Parameters for the route set in [`route`](#route). A closure gets the same arguments as in [`href`](#href) and returns the parameters.
-Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
+Parameters for the route set in [`route`](#route). Entries without a key are names of row properties, entries with a key are passed as they are:
 
-Let's assume, that we're displaying a list of products, and each product has one category:
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\LinkColumnType;
+
+$builder
+    ->addColumn('name', LinkColumnType::class, [
+        'route' => 'product_show',
+        // passes the "id" of the product and a fixed "tab"
+        'route_params' => ['id', 'tab' => 'stock'],
+    ])
+;
+```
+
+The values come from the row (the product), not from the column value (its name).
+Set `route_params` to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
+
+If the parameter and the property have different names, use a closure. It gets the same arguments as in [`href`](#href) and returns the parameters:
 
 ```php
 use App\Entity\Category;

@@ -32,11 +32,14 @@ use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
+use Kreyu\Bundle\DataTableBundle\Exception\InvalidArgumentException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
 use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
@@ -45,7 +48,10 @@ use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationColumnData;
 use Kreyu\Bundle\DataTableBundle\Personalization\PersonalizationData;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Query\ListQuery;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
+use Kreyu\Bundle\DataTableBundle\Query\ResultSet;
+use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Tests\Unit\Bridge\Doctrine\Orm\Fixtures\Entity\Article;
@@ -348,6 +354,96 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $this->assertIsString($filterViews['createdAt']->value);
         $this->assertStringContainsString('2026', $filterViews['createdAt']->value);
         $this->assertNull($filterViews['inStock']->value);
+    }
+
+    public function testFilteredUrlOpensTheTableWithOnlyTheGivenFilters(): void
+    {
+        $appliedValues = [];
+        $recordAppliedValue = static function (
+            ProxyQueryInterface $query,
+            FilterData $data,
+            FilterInterface $filter,
+        ) use (&$appliedValues): void {
+            $appliedValues[$filter->getName()] = $data->getValue();
+        };
+
+        $builder = $this->createProductsBuilder([]);
+        $builder
+            ->addFilter('author.name', CallbackFilterType::class, ['callback' => $recordAppliedValue])
+            ->addFilter('operator', CallbackFilterType::class, [
+                'callback' => $recordAppliedValue,
+                'form_type' => EnumType::class,
+                'form_options' => ['class' => Operator::class],
+            ])
+        ;
+
+        $dataTable = $builder->getDataTable();
+        $dataTable->handleRequest(Request::create('/?filter_products[author:name][value]=Ann&page_products=2'));
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $routes = new RouteCollection();
+        $routes->add('products_index', new Route('/products'));
+
+        $urlGenerator = new DataTableUrlGenerator(
+            new RequestStack(),
+            new UrlGenerator($routes, new RequestContext()),
+            $factory,
+        );
+        $url = $urlGenerator->generateFiltered($dataTable, ['operator' => Operator::Contains], 'products_index');
+
+        $this->assertSame('/products?filter_products[operator][value]=contains&page_products=1', urldecode($url));
+        $this->assertSame('Ann', $dataTable->getFiltrationData()?->getFilterData('author.name')?->getValue());
+
+        $appliedValues = [];
+        $builder->getDataTable()->handleRequest(Request::create($url));
+
+        $this->assertSame(['operator' => Operator::Contains], $appliedValues);
+
+        $this->expectExceptionObject(new InvalidArgumentException(
+            'The data table "products" has no filter "author". Defined filters: "author.name", "operator".',
+        ));
+
+        $urlGenerator->generateFiltered($dataTable, ['author' => 'Ann'], 'products_index');
+    }
+
+    public function testClosureGetsWhatTheUserChoseAndReturnsThePage(): void
+    {
+        self::bootKernel(['debug' => false]);
+
+        $factory = self::getContainer()->get(DataTableFactoryInterface::class);
+        $this->assertInstanceOf(DataTableFactoryInterface::class, $factory);
+
+        $queries = [];
+        $findPage = static function (ListQuery $query) use (&$queries): ResultSet {
+            $queries[] = $query;
+
+            return ResultSet::fromArray([['name' => 'Lamp']], totalItemCount: 21);
+        };
+
+        $dataTable = $factory
+            ->createNamedBuilder('products', DataTableType::class, $findPage)
+            ->addColumn('name', TextColumnType::class, ['property_path' => '[name]', 'sort' => 'product.name'])
+            ->addFilter('search', SearchFilterType::class)
+            ->addFilter('city', FilterType::class)
+            ->getDataTable()
+        ;
+        $dataTable->handleRequest(new Request([
+            'filter_products' => ['search' => ['value' => 'Lamp'], 'city' => ['value' => 'Paris']],
+            'sort_products' => ['name' => 'desc'],
+            'page_products' => '2',
+            'limit_products' => '10',
+        ]));
+
+        $this->assertSame([['name' => 'Lamp']], [...$dataTable->getItems()]);
+        $this->assertSame(3, $dataTable->getPagination()->getPageCount());
+        $this->assertCount(1, $queries);
+        $this->assertSame('Lamp', $queries[0]->getSearch());
+        $this->assertSame('Paris', $queries[0]->getFilter('city'));
+        $this->assertSame(['product.name' => 'desc'], $queries[0]->getSorting());
+        $this->assertSame(10, $queries[0]->getLimit());
+        $this->assertSame(10, $queries[0]->getOffset());
     }
 
     public function testDefaultsFormThemesConfigIsAccepted(): void

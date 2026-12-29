@@ -1,7 +1,7 @@
 # Data sources
 
-**Pass a Doctrine ORM query builder or an array to `createDataTable()`.** The bundle wraps both for you.
-For any other source, such as an HTTP API or a search engine, write a proxy query.
+**Pass a Doctrine ORM query builder, an array or a closure to `createDataTable()`.** The bundle wraps each of them in a proxy query for you.
+A closure reads rows from anywhere: a repository method, an HTTP API or a search engine.
 
 Proxy queries sit between the table and its data source. The table tells the proxy query how to sort and which page to load, filters add their conditions, and `getResult()` loads the rows.
 
@@ -13,6 +13,7 @@ Proxy queries sit between the table and its data source. The table tells the pro
 |-----------------------------|-------------------------|------------------------|-----------------------------------------------------------------------------------------|
 | Doctrine ORM `QueryBuilder` | `DoctrineOrmProxyQuery` | In the database        | [Doctrine ORM filter types](../../reference/types/filter.md)                            |
 | `array`                     | `ArrayProxyQuery`       | In memory              | None built in. See [Using array as data source](../usage.md#using-array-as-data-source). |
+| `\Closure`                  | `CallbackProxyQuery`    | In your closure        | [`FilterType`](../../reference/types/filter/filter.md) and [`SearchFilterType`](../../reference/types/filter/search.md). See [Passing a closure](#passing-a-closure). |
 
 `DoctrineOrmProxyQuery` passes unknown method calls to its query builder, so `$dataTable->getQuery()->andWhere('product.active = true')` works. `getQueryBuilder()` returns the query builder itself.
 To change how it loads the rows, call:
@@ -20,6 +21,122 @@ To change how it loads the rows, call:
 - `setHint()` to add a Doctrine query hint. See [The N+1 problems](../troubleshooting.md#the-n-1-problems).
 - `setHydrationMode()` to load arrays instead of entities. See [Export DTOs or arrays](exporting.md#export-dtos-or-arrays).
 - `setBatchSize()` to change how many rows load at once when the table loads every row, 5000 by default. See [Clear the EntityManager between batches](exporting.md#clear-the-entitymanager-between-batches).
+
+## Passing a closure
+
+**If a method of your own should load the rows, pass it as a closure.** The table calls it with a [`ListQuery`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Query/ListQuery.php), which holds the search, filters, sorting and page the user chose:
+
+```php
+// src/Controller/UserController.php
+$dataTable = $this->createDataTable(UserDataTableType::class, $this->users->findPage(...));
+```
+
+Return the rows of the page and the number of rows on all pages:
+
+```php
+// src/Repository/UserRepository.php
+namespace App\Repository;
+
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Tools\Pagination\Paginator;
+use Kreyu\Bundle\DataTableBundle\Query\ListQuery;
+use Kreyu\Bundle\DataTableBundle\Query\ResultSet;
+
+class UserRepository extends ServiceEntityRepository
+{
+    public function findPage(ListQuery $query): ResultSet
+    {
+        $queryBuilder = $this->createQueryBuilder('user')
+            ->setFirstResult($query->getOffset())
+            ->setMaxResults($query->getLimit())
+        ;
+
+        if ($query->getSearch() !== '') {
+            $queryBuilder
+                ->andWhere('user.name LIKE :search')
+                ->setParameter('search', '%'.$query->getSearch().'%')
+            ;
+        }
+
+        if ($query->getFilter('state') !== null) {
+            $queryBuilder
+                ->andWhere('user.state = :state')
+                ->setParameter('state', $query->getFilter('state'))
+            ;
+        }
+
+        foreach ($query->getSorting() as $field => $direction) {
+            $queryBuilder->addOrderBy($field, $direction);
+        }
+
+        $paginator = new Paginator($queryBuilder);
+
+        return ResultSet::fromArray([...$paginator], count($paginator));
+    }
+}
+```
+
+In the data table type, add filters with the base [`FilterType`](../../reference/types/filter/filter.md) and any form type. Their values go to your method, so they need no filter handler. [`SearchFilterType`](../../reference/types/filter/search.md) adds the search box:
+
+```php
+// src/DataTable/Type/UserDataTableType.php
+use Kreyu\Bundle\DataTableBundle\Filter\Type\FilterType;
+use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+
+$builder
+    ->addColumn('name', TextColumnType::class, ['sort' => 'user.name'])
+    ->addFilter('search', SearchFilterType::class)
+    ->addFilter('state', FilterType::class, [
+        'form_type' => EnumType::class,
+        'form_options' => ['class' => UserState::class],
+    ])
+;
+```
+
+`ListQuery` has these methods:
+
+| Method                 | Returns                                                                                        |
+|------------------------|------------------------------------------------------------------------------------------------|
+| `getSearch()`          | Text from the search box, or `''`                                                              |
+| `getFilter($name)`     | Value of a filter, or `null` when it isn't set                                                 |
+| `getFilterData($name)` | Value with the operator the user selected, for filters with `operator_selectable`              |
+| `getSorting()`         | Directions (`'asc'` or `'desc'`) by field. The field is the column's `sort` option, or the column name for `'sort' => true`, never text from the URL. |
+| `getLimit()`           | Rows per page. `null` → return every row, as "Export all pages" does.                          |
+| `getOffset()`          | Rows to skip                                                                                   |
+| `getPage()`            | Page number, from 1                                                                            |
+
+The method doesn't have to use Doctrine. This one reads orders from an HTTP API:
+
+```php
+public function findPage(ListQuery $query): ResultSet
+{
+    $response = $this->httpClient->request('GET', 'https://api.example.com/orders', [
+        'query' => [
+            'q' => $query->getSearch(),
+            'status' => $query->getFilter('status'),
+            'page' => $query->getPage(),
+            'limit' => $query->getLimit(),
+        ],
+    ]);
+
+    $page = $response->toArray();
+
+    return ResultSet::fromArray($page['items'], $page['total']);
+}
+```
+
+If the method needs more arguments, wrap the call in an arrow function:
+
+```php
+$findPage = fn (ListQuery $query): ResultSet => $this->orders->findPage($query, $customer);
+
+$dataTable = $this->createDataTable(OrderDataTableType::class, $findPage);
+```
+
+The type can return the closure from [`createDefaultQuery()`](../usage.md#default-query) too.
+
+Write your own proxy query instead if you need [cursor pagination](#cursor-pagination) or a [selection scope](#selection-scope).
 
 ## How the table calls a proxy query
 
@@ -119,7 +236,11 @@ return new ResultSet(
 | `hasNextPage`                  | Whether another page follows. Required when you skip the count.                                  |
 | `batches`                      | Rows grouped by the request that loaded them, keyed like `iterator`. Left out → the page is one batch. The table fires [`PRE_BATCH` and `POST_BATCH`](exporting.md#clear-the-entitymanager-between-batches) around each. |
 
+If the rows are in an array, `ResultSet::fromArray($rows, $total)` does the same.
+
 ## Writing a proxy query for an HTTP API
+
+[Passing a closure](#passing-a-closure) is shorter. A proxy query of your own suits sources that many tables share, each with its own filter types.
 
 This example lists posts from [JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/). Its API takes:
 
@@ -446,7 +567,7 @@ $dataTable = $this->createDataTable(ProductDataTableType::class, $products);
 
 With the [default services.yaml configuration](https://symfony.com/doc/current/service_container.html#service-container-services-load-example), [autoconfiguration](https://symfony.com/doc/current/service_container.html#services-autoconfigure) tags the factory with `kreyu_data_table.proxy_query.factory`.
 
-**Factories with a higher priority are asked first.** Built-in factories for arrays and Doctrine ORM query builders have priority 0, so the factory above needs a priority above 0 to win.
+**Factories with a higher priority are asked first.** Built-in factories for arrays and Doctrine ORM query builders have priority 0, so the factory above needs a priority above 0 to win. The factory for closures has priority -10, so your own factory for closures wins without one.
 
 - With autoconfiguration, `#[AsTaggedItem(priority: 10)]` sets the priority.
 - Tagged by hand → set it on the tag: `{ name: kreyu_data_table.proxy_query.factory, priority: 10 }`.

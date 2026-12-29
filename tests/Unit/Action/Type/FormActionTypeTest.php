@@ -13,6 +13,10 @@ use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\ValueRowView;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
@@ -91,6 +95,30 @@ class FormActionTypeTest extends TestCase
         ]);
     }
 
+    public function testRouteParameterWithoutAKeyIsReadFromTheRow(): void
+    {
+        $routes = new RouteCollection();
+        $routes->add('product_delete', new Route('/products/{id}/delete'));
+
+        $type = new FormActionType(urlGenerator: new UrlGenerator($routes, new RequestContext()));
+        $options = ['route' => 'product_delete', 'route_params' => ['id', 'theme' => 'dark']];
+
+        $view = $this->createRowActionView(rowValue: 'not the row', rowData: ['id' => 7]);
+        $view->vars['name'] = 'delete';
+
+        $this->buildView($type, $view, $options);
+
+        $this->assertSame('/products/7/delete?theme=dark', $view->vars['action']);
+
+        $globalActionView = new ActionView($this->createDataTableView());
+        $globalActionView->vars['name'] = 'delete';
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageMatches('/^Option "route_params" of the "delete" action reads "id" from the row/');
+
+        $this->buildView($type, $globalActionView, $options);
+    }
+
     private function buildView(FormActionType $type, ActionView $view, array $options): void
     {
         $resolver = new OptionsResolver();
@@ -104,9 +132,9 @@ class FormActionTypeTest extends TestCase
         $type->buildView($view, $action, $resolver->resolve($options));
     }
 
-    private function createRowActionView(mixed $rowValue): ActionView
+    private function createRowActionView(mixed $rowValue, mixed $rowData = null): ActionView
     {
-        $columnValueView = new ColumnValueView(new ValueRowView($this->createDataTableView(), 0, null));
+        $columnValueView = new ColumnValueView(new ValueRowView($this->createDataTableView(), 0, $rowData));
         $columnValueView->value = $rowValue;
 
         return new ActionView($columnValueView);

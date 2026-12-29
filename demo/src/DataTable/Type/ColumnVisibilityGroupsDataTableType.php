@@ -46,7 +46,6 @@ class ColumnVisibilityGroupsDataTableType extends AbstractDataTableType
             ])
             ->addColumn('createdOn', DateColumnType::class, [
                 'label' => 'product.field.created_on',
-                'format' => 'Y-m-d',
                 'column_visibility_groups' => [self::GROUP_DETAILS],
             ])
         ;

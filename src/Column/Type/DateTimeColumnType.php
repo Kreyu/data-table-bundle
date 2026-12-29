@@ -17,6 +17,6 @@ final class DateTimeColumnType extends AbstractDateTimeColumnType
 
         $resolver->setDefault('template', '@KreyuDataTable/column/date_time.html.twig');
 
-        $resolver->setDefault('format', 'd.m.Y H:i:s');
+        $resolver->setDefault('format', $this->defaultFormat ?? 'd.m.Y H:i:s');
     }
 }

@@ -13,9 +13,10 @@ This column type works exactly like [`DateTimeColumnType`](date-time.md), but ha
 ### `format`
 
 - **type**: `string`
-- **default**: `'d.m.Y'`
+- **default**: `'d.m.Y'`, from [`defaults.date_format`](../../configuration.md#data-table-builder-defaults)
 
 The format specifier is the same as supported by [date](https://www.php.net/date).
+See [Formatting dates](../../../docs/components/columns.md#formatting-dates).
 
 ### `timezone`
 

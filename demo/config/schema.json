@@ -4355,6 +4355,16 @@
                                 "$ref": "#/$defs/types/scalar",
                                 "default": "kreyu_data_table.label_strategy.sentence"
                             },
+                            "date_format": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "d.m.Y",
+                                "description": "Format of date and date period columns, as in the PHP date() function."
+                            },
+                            "date_time_format": {
+                                "$ref": "#/$defs/types/scalar",
+                                "default": "d.m.Y H:i:s",
+                                "description": "Format of date time columns, as in the PHP date() function."
+                            },
                             "async": {
                                 "$ref": "#/$defs/types/boolean",
                                 "default": false
@@ -4630,6 +4640,8 @@
                             "action_factory": "kreyu_data_table.action.factory",
                             "request_handler": "Kreyu\\Bundle\\DataTableBundle\\Request\\RequestHandlerInterface",
                             "label_strategy": "kreyu_data_table.label_strategy.sentence",
+                            "date_format": "d.m.Y",
+                            "date_time_format": "d.m.Y H:i:s",
                             "async": false,
                             "async_loading": "lazy",
                             "parameter_names": [],

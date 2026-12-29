@@ -1189,7 +1189,9 @@
     {%- for key, value in attr|default({})|filter((value, key) => value is not same as false and ((key != 'class' and key != 'id') or value|length > 0)) -%}
         {{- loop.first ? ' ' -}}
 
-        {%- if value|length == 0 or value is same as true -%}
+        {%- if value.trans is defined -%}
+            {{ key }}="{{ value|trans }}"
+        {%- elseif value|length == 0 or value is same as true -%}
             {{- key -}}
         {%- elseif translates_form_attributes and key in ['placeholder', 'title'] -%}
             {{ key }}="{{ value|trans(attr_translation_parameters, translation_domain) }}"

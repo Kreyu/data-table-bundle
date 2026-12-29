@@ -31,7 +31,6 @@ class PersonalizationDataTableType extends AbstractDataTableType
             ])
             ->addColumn('createdOn', DateColumnType::class, [
                 'label' => 'product.field.created_on',
-                'format' => 'Y-m-d',
                 'visible' => false,
             ])
         ;

@@ -122,22 +122,7 @@ $builder
 - **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Parameters for the route set in [`route`](#route). Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
-
-```php
-use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
-
-$builder
-    ->addAction('help', ModalActionType::class, [
-        'route' => 'post_help_modal',
-        'route_params' => [
-            'foo' => 'bar',
-        ],
-    ])
-;
-```
-
-A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first:
+Parameters for the route set in [`route`](#route). In row actions, entries without a key are [names of row properties](../../../docs/components/actions.md#linking-to-a-route):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
@@ -145,12 +130,14 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 $builder
     ->addRowAction('details', ModalActionType::class, [
         'route' => 'post_details_modal',
-        'route_params' => fn (Post $post) => [
-            'id' => $post->getId(),
-        ],
+        'route_params' => ['id', 'section' => 'comments'],
     ])
 ;
 ```
+
+Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
+
+A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first, e.g. `fn (Post $post) => ['slug' => $post->getUrlSlug()]`.
 
 ### `size`
 
@@ -165,7 +152,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\ModalActionType;
 $builder
     ->addRowAction('details', ModalActionType::class, [
         'route' => 'product_details_modal',
-        'route_params' => fn (Product $product) => ['id' => $product->getId()],
+        'route_params' => ['id'],
         'size' => 'xl',
     ])
 ;

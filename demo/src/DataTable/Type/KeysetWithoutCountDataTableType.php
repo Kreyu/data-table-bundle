@@ -26,7 +26,6 @@ class KeysetWithoutCountDataTableType extends AbstractDataTableType
             ->addColumn('price', PriceColumnType::class, ['sort' => 'product.priceCents'])
             ->addColumn('updatedAt', DateTimeColumnType::class, [
                 'label' => 'product.field.updated_at',
-                'format' => 'Y-m-d H:i',
                 'sort' => true,
             ])
             ->setDefaultSortingData(new SortingData([new SortingColumnData('updatedAt', 'desc')]))

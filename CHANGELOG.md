@@ -338,6 +338,7 @@ Every deprecation is gone, 1.0 has none:
   ```
 
 - **Active `EntityFilterType` filters show the form's `choice_label`** when the filter sets none
+- **The default `Search...` placeholder is translated in the `KreyuDataTable` domain** and in every bundled language. If your app translates `Search...` in `messages`, move the key to `translations/KreyuDataTable.<locale>.yaml`
 
 ### Actions
 
@@ -631,7 +632,21 @@ Your own Turbo frame or frame target:
 - **[Feature]** `per_page` data table option and `defaults.pagination.per_page` config set the default page size, `null` shows every row. `setDefaultPaginationData()` still wins ([see more](https://data-table-bundle.swroblewski.pl/docs/features/pagination#default-pagination))
 - **[Feature]** Active filters show the value the way the form does: the label of each selected choice, a formatted date or date range, "Yes" for a ticked checkbox. `active_filter_formatter` is needed only to show something else
 - **[Feature]** `route_params` set to `true` passes the table's query parameters to the route, in every action type with a `route` option. In global and batch actions it also takes a closure that gets them, e.g. `fn (array $query) => [...$query, 'reason' => 'discontinued']`
+- **[Feature]** `route_params` entries without a key are read from the row, in `LinkColumnType` and in row actions of every type with a `route` option. Entries with a key stay fixed values, and you can mix both, e.g. `['id', 'theme' => 'dark']` ([see more](https://data-table-bundle.swroblewski.pl/docs/components/actions#linking-to-a-route)):
+  ```diff
+   $builder->addRowAction('edit', ButtonActionType::class, [
+       'route' => 'product_edit',
+  -    'route_params' => fn (Product $product) => ['id' => $product->getId()],
+  +    'route_params' => ['id'],
+   ]);
+  ```
 - **[Feature]** `DataTableUrlGeneratorInterface::generate()` returns a URL that opens a data table with its filters, sorting, page, items per page and column group. Pass a data table, or its type class to read the state from the current request. Other query parameters are left out unless you pass them
+- **[Feature]** `DataTableUrlGeneratorInterface::generateFiltered()` returns a URL that opens the first page of a data table with exactly the given filters, e.g. `generateFiltered(OrderDataTableType::class, ['status' => OrderStatus::Open, 'customer' => $customer], 'app_order_index')`. Pass enums, entities, dates and lists as they are, or `FilterData` to set an operator ([see more](https://data-table-bundle.swroblewski.pl/docs/usage#linking-to-a-data-table))
+- **[Feature]** Closures as data source: pass a repository method, or any closure, to `createDataTable()`. It gets a `ListQuery` with the search, filters, sorting and page the user chose, and returns `ResultSet::fromArray($rows, $total)`. Filters of the base `FilterType` and a `SearchFilterType` without a `handler` pass their values to it ([see more](https://data-table-bundle.swroblewski.pl/docs/features/data-sources#passing-a-closure))
+  ```php
+  $dataTable = $this->createDataTable(UserDataTableType::class, $this->users->findPage(...));
+  ```
+- **[Feature]** `defaults.date_format` and `defaults.date_time_format` config set the format of date columns once for the whole app, in the table and in exports. To decide the text in PHP, decorate `DateFormatterInterface`, which gets the date, the format and the column ([see more](https://data-table-bundle.swroblewski.pl/docs/components/columns#formatting-dates))
 - **[Feature]** `form_themes` data table option and `defaults.form_themes` config apply after the data table theme in every form of the table, so you can replace a filter widget, such as `kreyu_data_table_date_range_widget`, without a data table theme
 - **[Feature]** Sort directions accept PHP's `\SortDirection` and Doctrine's `Order` enums besides `'asc'`, `'desc'` and `'none'` in any case: in `SortingColumnData`, `setDirection()`, `SortingColumnData::fromArray()` and `SortingData::fromArray()`
 - **[Feature]** Personalization supports dotted column names (`author.name`)
@@ -660,6 +675,7 @@ Your own Turbo frame or frame target:
 - **[Bugfix]** Doctrine ORM: rows with equal sort values no longer repeat or go missing between pages, because every page orders them by the entity identifier last
 - **[Bugfix]** Closures of a row action, such as `route_params`, no longer run for rows where `visible` returns `false`, so they can rely on what `visible` checked. The view of a hidden action has no `label`, `attr`, `href` and similar variables
 - **[Bugfix]** The per-page select always offers the default page size, also when `per_page_choices` doesn't list it, and no longer shows a wrong number when the table shows every row
+- **[Bugfix]** A link with a page number but no per-page limit keeps the limit the user saved, instead of going back to the default
 - **[Bugfix]** Columns without a matching property name the fix in the error message: set `property_path`, or `false` to get the whole row
 - **[Bugfix]** Query changes made through `getQuery()` or in `PRE_INITIALIZE`, `PRE_PAGINATE` and `POST_SORT` listeners are no longer lost when the table is filtered
 - **[Bugfix]** URL values: huge page numbers and limits, malformed personalization data and malformed sort property paths no longer cause a server error; a per-page limit without a page number applies; unknown sort columns no longer remove the default sorting; query parameters no longer replace parameters of the route's path in the table's links; `?_query=1` and `?_fragment[]=x` no longer break the page, and links leave out `_fragment`

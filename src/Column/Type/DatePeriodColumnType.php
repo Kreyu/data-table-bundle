@@ -33,7 +33,7 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
 
         $resolver->setDefault('template', '@KreyuDataTable/column/date_period.html.twig');
 
-        $resolver->setDefault('format', 'd.m.Y');
+        $resolver->setDefault('format', $this->defaultFormat ?? 'd.m.Y');
 
         $resolver
             ->define('separator')
@@ -48,17 +48,17 @@ final class DatePeriodColumnType extends AbstractDateTimeColumnType
         return [...parent::getExportFormatOptions($options), 'separator' => $options['separator']];
     }
 
-    protected function formatExportValue(mixed $value, array $formatOptions): string
+    protected function formatValue(mixed $value, array $formatOptions, ColumnInterface $column): ?string
     {
         if (!$value instanceof \DatePeriod) {
-            return '';
+            return null;
         }
 
         /** @var string $separator */
         $separator = $formatOptions['separator'] ?? '';
 
-        $startDate = $this->formatDate($value->getStartDate(), $formatOptions);
-        $endDate = $this->formatDate(self::resolveEndDate($value), $formatOptions);
+        $startDate = $this->formatDate($value->getStartDate(), $formatOptions, $column);
+        $endDate = $this->formatDate(self::resolveEndDate($value), $formatOptions, $column);
 
         return $startDate.$separator.$endDate;
     }

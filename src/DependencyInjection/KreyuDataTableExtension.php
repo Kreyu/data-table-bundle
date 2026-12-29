@@ -74,6 +74,15 @@ class KreyuDataTableExtension extends Extension implements PrependExtensionInter
             ->setArgument('$defaults', $config['defaults'])
         ;
 
+        $dateFormatNames = ['date' => 'date_format', 'date_period' => 'date_format', 'date_time' => 'date_time_format'];
+
+        foreach ($dateFormatNames as $columnType => $dateFormatName) {
+            $container
+                ->getDefinition('kreyu_data_table.column.type.'.$columnType)
+                ->setArgument('$defaultFormat', $config['defaults'][$dateFormatName])
+            ;
+        }
+
         $container->setParameter('kreyu_data_table.template_directory', $config['template_directory']);
 
         if ($container->getParameter('kernel.debug')) {

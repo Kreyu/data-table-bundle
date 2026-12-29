@@ -6,6 +6,8 @@ namespace Kreyu\Bundle\DataTableBundle\Column\Type;
 
 use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnValueView;
+use Kreyu\Bundle\DataTableBundle\Column\DateFormatter;
+use Kreyu\Bundle\DataTableBundle\Column\DateFormatterInterface;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Twig\Environment;
@@ -15,17 +17,21 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
 {
     public function __construct(
         private ?Environment $twig = null,
+        private DateFormatterInterface $dateFormatter = new DateFormatter(),
+        protected readonly ?string $defaultFormat = null,
     ) {}
 
     public function buildValueView(ColumnValueView $view, ColumnInterface $column, array $options): void
     {
         $hasFormatter = is_callable($options['formatter']);
         $isDateObject = $view->value instanceof \DateTimeInterface || $view->value instanceof \DatePeriod;
+        $isFormatted = $hasFormatter && !$isDateObject;
 
         $view->vars = array_replace($view->vars, [
             'format' => $options['format'],
             'timezone' => $options['timezone'],
-            'formatted' => $hasFormatter && !$isDateObject,
+            'formatted' => $isFormatted,
+            'formatted_date' => $isFormatted ? null : $this->formatValue($view->value, $options, $column),
         ]);
     }
 
@@ -65,9 +71,10 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
 
                 $export['formatter'] ??=
                     $options['formatter']
-                    ?? fn (mixed $value): string => $this->formatExportValue(
+                    ?? fn (mixed $value, mixed $row, ColumnInterface $column): string => $this->formatExportValue(
                         $value,
                         $formatOptions,
+                        $column,
                     );
 
                 return $export;
@@ -87,37 +94,21 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
     }
 
     /**
+     * Returns null when the value isn't a date.
+     *
      * @param array<array-key, mixed> $formatOptions
      */
-    protected function formatExportValue(mixed $value, array $formatOptions): string
+    protected function formatValue(mixed $value, array $formatOptions, ColumnInterface $column): ?string
     {
-        if ($value instanceof \DateTimeInterface) {
-            return $this->formatDate($value, $formatOptions);
-        }
+        $date = $this->convertToDate($value);
 
-        $isText = is_scalar($value) || $value instanceof \Stringable;
-
-        if (!$isText) {
-            return '';
-        }
-
-        if (!$value) {
-            return (string) $value;
-        }
-
-        try {
-            $date = $this->getTwigCoreExtension()->convertDate((string) $value, timezone: false);
-        } catch (\Exception) {
-            return '';
-        }
-
-        return $this->formatDate($date, $formatOptions);
+        return $date === null ? null : $this->formatDate($date, $formatOptions, $column);
     }
 
     /**
      * @param array<array-key, mixed> $formatOptions
      */
-    protected function formatDate(\DateTimeInterface $date, array $formatOptions): string
+    protected function formatDate(\DateTimeInterface $date, array $formatOptions, ColumnInterface $column): string
     {
         /** @var string $format */
         $format = $formatOptions['format'];
@@ -125,7 +116,42 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
         /** @var \DateTimeZone|string|false|null $timezone */
         $timezone = $formatOptions['timezone'];
 
-        return $this->getTwigCoreExtension()->formatDate($date, $format, $timezone);
+        $localDate = $this->getTwigCoreExtension()->convertDate($date, $timezone);
+
+        return $this->dateFormatter->format($localDate, $format, $column);
+    }
+
+    /**
+     * @param array<array-key, mixed> $formatOptions
+     */
+    private function formatExportValue(mixed $value, array $formatOptions, ColumnInterface $column): string
+    {
+        $isEmptyText = is_scalar($value) && !$value;
+
+        if ($isEmptyText) {
+            return (string) $value;
+        }
+
+        return $this->formatValue($value, $formatOptions, $column) ?? '';
+    }
+
+    private function convertToDate(mixed $value): ?\DateTimeInterface
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value;
+        }
+
+        $isText = is_scalar($value) || $value instanceof \Stringable;
+
+        if (!$isText || !$value) {
+            return null;
+        }
+
+        try {
+            return $this->getTwigCoreExtension()->convertDate((string) $value, timezone: false);
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     private function getTwigCoreExtension(): CoreExtension

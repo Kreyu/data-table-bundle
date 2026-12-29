@@ -27,6 +27,19 @@ class ResultSet implements ResultSetInterface
         protected readonly ?\Iterator $batches = null,
     ) {}
 
+    /**
+     * @template TRow
+     *
+     * @param array<TRow> $rows           rows of the current page
+     * @param int|null    $totalItemCount number of rows on all pages, the number of given rows by default
+     *
+     * @return self<TRow>
+     */
+    public static function fromArray(array $rows, ?int $totalItemCount = null): self
+    {
+        return new self(new \ArrayIterator($rows), count($rows), $totalItemCount);
+    }
+
     public function getIterator(): \Traversable
     {
         return $this->iterator;

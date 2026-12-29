@@ -353,6 +353,7 @@ Per-page values from the request that aren't one of the choices fall back to the
 Setting `per_page_choices` to an empty array hides the per-page select field and accepts any per-page value from the request.
 
 A link can set the limit alone, without a page number (e.g. `?limit_products=50`). It opens the first page.
+A link with a page number alone (e.g. `?page_products=2`) keeps the limit the user [saved](persistence.md).
 
 Changing the per-page limit goes back to the first page. To keep the current page, override the `pagination_per_page_form` block in [your theme](theming.md#your-own-theme):
 

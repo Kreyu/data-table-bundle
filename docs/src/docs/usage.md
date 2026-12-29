@@ -187,7 +187,7 @@ $dataTable = $this->createDataTable(ProductDataTableType::class, options: ['only
 $dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
 ```
 
-- Return anything you could pass as data: a query builder, an array or a proxy query.
+- Return anything you could pass as data: a query builder, an array, [a closure](features/data-sources.md#passing-a-closure) or a proxy query.
 - Data passed to `createDataTable()` replaces the default query.
 - Returning `null` falls back to the parent type's default query.
 
@@ -348,42 +348,68 @@ By default, the data table will look somewhat _ugly_, because we haven't configu
 
 ## Linking to a data table
 
-To open a data table with preset filters, sorting or a page from another place (e.g. a dashboard or an email), set them on the table and pass it to `DataTableUrlGeneratorInterface`:
+To open a data table with preset filters from another place (e.g. a dashboard or an email), use `DataTableUrlGeneratorInterface::generateFiltered()`:
 
 ```php
-use App\DataTable\Type\ProductDataTableType;
-use App\Repository\ProductRepository;
-use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
-use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use App\DataTable\Type\OrderDataTableType;
+use App\Entity\Customer;
+use App\Enum\OrderStatus;
 use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGeneratorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 
-class DashboardController extends AbstractController
+class CustomerController extends AbstractController
 {
-    use DataTableFactoryAwareTrait;
+    public function show(Customer $customer, DataTableUrlGeneratorInterface $dataTableUrlGenerator): Response
+    {
+        $openOrdersUrl = $dataTableUrlGenerator->generateFiltered(OrderDataTableType::class, [
+            'status' => OrderStatus::Open,
+            'customer' => $customer,
+        ], 'app_order_index');
 
-    public function index(
-        ProductRepository $productRepository,
-        DataTableUrlGeneratorInterface $dataTableUrlGenerator,
-    ): Response {
-        $queryBuilder = $productRepository->createQueryBuilder('product');
-        $dataTable = $this->createDataTable(ProductDataTableType::class, $queryBuilder);
-
-        // "false" keeps the filters out of the user's saved ones
-        $dataTable->filter(FiltrationData::fromArray([
-            'status' => ['value' => 'draft'],
-        ]), false);
-
-        return $this->render('dashboard/index.html.twig', [
-            'draftProductsUrl' => $dataTableUrlGenerator->generate($dataTable, 'app_product_index'),
+        return $this->render('customer/show.html.twig', [
+            'openOrdersUrl' => $openOrdersUrl,
         ]);
     }
 }
 ```
 
-The second argument is the route that shows the table. Leave it out to use the current one.
-The third argument adds route and query parameters. For absolute URLs, pass `UrlGeneratorInterface::ABSOLUTE_URL` as the fourth.
+The URL opens the first page with only these filters, without the current sorting and other filters.
+
+Keys are filter names. Values are what the filter's form field returns: an enum for `EnumType`, an entity for `EntityType`, a date for `DateType` or a list for a field with `multiple`.
+To set the operator of a filter with `operator_selectable`, pass `FilterData`:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
+use Kreyu\Bundle\DataTableBundle\Filter\Operator;
+
+$largeOrdersUrl = $dataTableUrlGenerator->generateFiltered(OrderDataTableType::class, [
+    'total' => new FilterData(1000, Operator::GreaterThanEquals),
+], 'app_order_index');
+```
+
+The third argument is the route that shows the table. Leave it out to use the current one.
+The fourth argument adds route and query parameters. For absolute URLs, pass `UrlGeneratorInterface::ABSOLUTE_URL` as the fifth.
+
+If the type has required options, or the table was created with `createNamedDataTable()`, pass the data table instead of the type. Its own filters don't change.
+
+### Linking with sorting or a page
+
+If the link also needs sorting or a page, set them on the table and pass it to `generate()`:
+
+```php
+use App\DataTable\Type\OrderDataTableType;
+use Kreyu\Bundle\DataTableBundle\Sorting\SortingData;
+
+$dataTable = $this->createDataTable(OrderDataTableType::class, $queryBuilder);
+
+// "false" keeps the sorting out of the user's saved one
+$dataTable->sort(SortingData::fromArray(['createdAt' => 'desc']), false);
+
+$newestOrdersUrl = $dataTableUrlGenerator->generate($dataTable, 'app_order_index');
+```
+
+The arguments after the table are the same: route, parameters and reference type.
 
 To redirect back to the table after an action, see [Going back to the table](components/actions.md#going-back-to-the-table).
 
@@ -480,5 +506,5 @@ Paginating slices the array, unless you passed a total item count.
 However, **there are no built-in filters** for this proxy query, but you can implement 
 your own filter types - see [creating filter types](components/filters#creating-filter-types).
 
-To read rows from another source, such as an HTTP API, see [Data sources](features/data-sources.md).
+To read rows from a repository method or another source, such as an HTTP API, [pass a closure](features/data-sources.md#passing-a-closure).
 

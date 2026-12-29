@@ -17,6 +17,7 @@ use App\DataTable\Type\KeysetWithoutCountDataTableType;
 use App\DataTable\Type\LabelsDataTableType;
 use App\DataTable\Type\PaginationDataTableType;
 use App\DataTable\Type\PersonalizationDataTableType;
+use App\DataTable\Type\RepositoryMethodDataTableType;
 use App\DataTable\Type\RowDetailsDataTableType;
 use App\DataTable\Type\SlowExportDataTableType;
 use App\DataTable\Type\SlowExportWithoutTotalDataTableType;
@@ -42,6 +43,7 @@ enum Feature: string
     case Personalization = 'personalization';
     case ColumnVisibilityGroups = 'column-visibility-groups';
     case AsyncLoading = 'async-loading';
+    case RepositoryMethod = 'repository-method';
     case Labels = 'labels';
 
     private const string DOCUMENTATION_URL = 'https://data-table-bundle.swroblewski.pl';
@@ -78,6 +80,7 @@ enum Feature: string
             self::Personalization => PersonalizationDataTableType::class,
             self::ColumnVisibilityGroups => ColumnVisibilityGroupsDataTableType::class,
             self::AsyncLoading => AsyncLoadingDataTableType::class,
+            self::RepositoryMethod => RepositoryMethodDataTableType::class,
             self::Labels => LabelsDataTableType::class,
         };
     }
@@ -100,6 +103,7 @@ enum Feature: string
             self::Personalization => '/docs/features/personalization',
             self::ColumnVisibilityGroups => '/docs/features/column-visibility-groups',
             self::AsyncLoading => '/docs/features/asynchronicity#deferred-lazy-loading',
+            self::RepositoryMethod => '/docs/features/data-sources#passing-a-closure',
             self::Labels => '/docs/features/extensibility#labels',
         };
 

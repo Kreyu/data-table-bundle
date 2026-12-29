@@ -51,7 +51,6 @@ class FilteringDataTableType extends AbstractDataTableType
             ->addColumn('stock', NumberColumnType::class)
             ->addColumn('active', BooleanColumnType::class)
             ->addColumn('updatedAt', DateTimeColumnType::class, [
-                'format' => 'Y-m-d H:i',
                 'timezone' => self::USER_TIMEZONE,
             ])
             ->addFilter('category', CategoryFilterType::class)

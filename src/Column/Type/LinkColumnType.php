@@ -68,16 +68,33 @@ final class LinkColumnType extends AbstractColumnType
         $route = $this->resolveOption($options['route'], $view, $column);
 
         if ($route !== null) {
-            /** @var array<string, mixed> $routeParameters */
-            $routeParameters = $options['route_params'] === true
-                ? $view->getDataTable()->vars['url_query_parameters'] ?? []
-                : $this->resolveOption($options['route_params'], $view, $column);
+            $routeParameters = $this->resolveRouteParameters($options['route_params'], $view, $column);
 
             return $this->generateRouteUrl($route, $routeParameters);
         }
 
         /** @var string|null */
         return $this->resolveOption($options['href'] ?? self::DEFAULT_HREF, $view, $column);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveRouteParameters(
+        mixed $routeParameters,
+        ColumnValueView $view,
+        ColumnInterface $column,
+    ): array {
+        if (is_array($routeParameters)) {
+            $optionOwner = sprintf('"%s" column', $column->getName());
+
+            return $this->readRowRouteParameters($routeParameters, $view->getRowData(), $optionOwner);
+        }
+
+        /** @var array<string, mixed> */
+        return $routeParameters === true
+            ? $view->getDataTable()->vars['url_query_parameters'] ?? []
+            : $this->resolveOption($routeParameters, $view, $column);
     }
 
     private function resolveOption(mixed $option, ColumnValueView $view, ColumnInterface $column): mixed

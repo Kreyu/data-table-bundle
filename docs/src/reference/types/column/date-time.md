@@ -13,9 +13,10 @@ Besides date objects, it accepts timestamps and text that PHP can read as a date
 ### `format`
 
 - **type**: `string`
-- **default**: `'d.m.Y H:i:s'`
+- **default**: `'d.m.Y H:i:s'`, from [`defaults.date_time_format`](../../configuration.md#data-table-builder-defaults)
 
 The format specifier is the same as supported by [date](https://www.php.net/date).
+See [Formatting dates](../../../docs/components/columns.md#formatting-dates).
 
 ### `timezone`
 

@@ -57,10 +57,7 @@ As a row action, a closure gets the row data and the [table's query parameters](
 - **type**: `array`, `true` or `\Closure`
 - **default**: `[]`
 
-Parameters for the route set in [`route`](#route). Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
-With `GET`, the browser drops the query string of the form's `action`, so pass query parameters as path parameters or use `POST`.
-
-A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first:
+Parameters for the route set in [`route`](#route). In row actions, entries without a key are [names of row properties](../../../docs/components/actions.md#linking-to-a-route):
 
 ```php
 use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
@@ -69,10 +66,15 @@ $builder
     ->addRowAction('delete', FormActionType::class, [
         'method' => 'POST',
         'route' => 'post_delete',
-        'route_params' => fn (Post $post) => ['id' => $post->getId()],
+        'route_params' => ['id'],
     ])
 ;
 ```
+
+Set it to `true` to pass the [table's query parameters](../../../docs/components/actions.md#keeping-the-table-state-in-batch-and-global-actions).
+With `GET`, the browser drops the query string of the form's `action`, so pass query parameters as path parameters or use `POST`.
+
+A closure returns the parameters. It gets the table's query parameters. In a row action, it gets the row data first, e.g. `fn (Post $post) => ['slug' => $post->getUrlSlug()]`.
 
 ### `method`
 
@@ -140,7 +142,7 @@ use Kreyu\Bundle\DataTableBundle\Action\Type\FormActionType;
 $builder
     ->addRowAction('delete', FormActionType::class, [
         'route' => 'post_delete',
-        'route_params' => fn (Post $post) => ['id' => $post->getId()],
+        'route_params' => ['id'],
         'csrf_token_id' => 'delete',
     ])
 ;

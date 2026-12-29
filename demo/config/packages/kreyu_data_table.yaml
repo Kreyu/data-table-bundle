@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../schema.json
 kreyu_data_table:
     defaults:
+        date_format: 'Y-m-d'
+        date_time_format: 'Y-m-d H:i'
         sorting: &persistence
             persistence_enabled: true
             # One static subject is safe here: the persistence pool below lives in each visitor's own database.

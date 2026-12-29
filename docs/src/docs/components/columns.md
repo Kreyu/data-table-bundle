@@ -325,6 +325,73 @@ and its value is trimmed based on this option.
 
 If your extension aims to cover every column type in the system, provide the base [`ColumnType`](../../reference/types/column/column.md) in the `getExtendedTypes()` method.  
 
+## Formatting dates
+
+If your app shows dates the same way everywhere, set the format once instead of in each date column:
+
+::: code-group
+```yaml [YAML]
+# config/packages/kreyu_data_table.yaml
+kreyu_data_table:
+  defaults:
+    date_format: 'j. n. Y'
+    date_time_format: 'j. n. Y H:i'
+```
+
+```php [PHP]
+// config/packages/kreyu_data_table.php
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'date_format' => 'j. n. Y',
+            'date_time_format' => 'j. n. Y H:i',
+        ],
+    ]);
+};
+```
+:::
+
+`date_format` applies to [`DateColumnType`](../../reference/types/column/date.md) and [`DatePeriodColumnType`](../../reference/types/column/date-period.md), `date_time_format` to [`DateTimeColumnType`](../../reference/types/column/date-time.md). Exports use them too. The `format` option of a column still wins.
+
+**To decide the text in PHP, decorate `DateFormatterInterface`.** This example shows full ISO dates in the audit log and leaves the other tables as they are:
+
+```php
+// src/DataTable/AuditLogDateFormatter.php
+namespace App\DataTable;
+
+use Kreyu\Bundle\DataTableBundle\Column\ColumnInterface;
+use Kreyu\Bundle\DataTableBundle\Column\DateFormatterInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+
+#[AsDecorator(DateFormatterInterface::class)]
+class AuditLogDateFormatter implements DateFormatterInterface
+{
+    public function __construct(
+        private readonly DateFormatterInterface $inner,
+    ) {
+    }
+
+    public function format(\DateTimeInterface $date, string $format, ColumnInterface $column): string
+    {
+        $dataTableName = $column->getDataTable()->getName();
+
+        if ($dataTableName === 'audit_log') {
+            return $date->format(\DateTimeInterface::ATOM);
+        }
+
+        return $this->inner->format($date, $format, $column);
+    }
+}
+```
+
+- `$date` is already in the column's timezone.
+- `$format` is the column's `format` option, or the configured default.
+- `$column` gives you the column's name, its options (`$column->getConfig()->getOption('timezone')`) and its data table.
+
+A column's own `formatter` option skips the service. Date periods call it twice, once for each date.
+
 ## Translating column values
 
 By default, except for the [BooleanColumnType](../../reference/types/column/boolean.md), column values are not translated.

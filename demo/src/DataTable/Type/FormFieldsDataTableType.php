@@ -58,11 +58,7 @@ class FormFieldsDataTableType extends AbstractDataTableType
                 'label' => 'product.action.delete',
                 'icon' => $theme->getIconName('trash', 'trash'),
                 'route' => 'product_delete',
-                'route_params' => static fn (Product $product): array => [
-                    'theme' => $theme->value,
-                    'feature' => $feature->value,
-                    'id' => $product->getId(),
-                ],
+                'route_params' => ['id', 'theme' => $theme->value, 'feature' => $feature->value],
                 'csrf_token_id' => static fn (Product $product): string => 'delete-product-'.$product->getId(),
                 'variant' => 'destructive',
                 'confirmation' => [

@@ -19,6 +19,7 @@ use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableRegistry;
 use Kreyu\Bundle\DataTableBundle\Extension\DataTableTypeExtensionInterface;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQueryFactory;
+use Kreyu\Bundle\DataTableBundle\Query\CallbackProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableTypeInterface;
@@ -77,6 +78,7 @@ abstract class DataTableIntegrationTestCase extends TestCase
     {
         return [
             new ArrayProxyQueryFactory(),
+            new CallbackProxyQueryFactory(),
         ];
     }
 

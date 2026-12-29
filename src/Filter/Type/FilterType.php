@@ -7,13 +7,17 @@ namespace Kreyu\Bundle\DataTableBundle\Filter\Type;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateActiveFilterFormatter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateRangeActiveFilterFormatter;
 use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateTimeActiveFilterFormatter;
+use Kreyu\Bundle\DataTableBundle\Exception\LogicException;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
+use Kreyu\Bundle\DataTableBundle\Filter\FilterHandlerInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\Form\Type\OperatorType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
+use Kreyu\Bundle\DataTableBundle\Query\CallbackProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Query\ProxyQueryInterface;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
@@ -25,7 +29,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * @see https://data-table-bundle.swroblewski.pl/reference/types/filter/filter
  */
-final class FilterType implements FilterTypeInterface
+final class FilterType implements FilterTypeInterface, FilterHandlerInterface
 {
     public function buildFilter(FilterBuilderInterface $builder, array $options): void
     {
@@ -58,7 +62,22 @@ final class FilterType implements FilterTypeInterface
             ->setDefaultOperator($defaultOperator)
             ->setSupportedOperators($supportedOperators)
             ->setOperatorSelectable($operatorSelectable)
+            ->setHandler($this)
         ;
+    }
+
+    public function handle(ProxyQueryInterface $query, FilterData $data, FilterInterface $filter): void
+    {
+        if (!$query instanceof CallbackProxyQuery) {
+            throw new LogicException(sprintf(
+                'Filter "%s" has no handler. Use a filter type made for "%s", or "%s" with your own callback.',
+                $filter->getName(),
+                get_debug_type($query),
+                CallbackFilterType::class,
+            ));
+        }
+
+        $query->filter($filter->getName(), $data);
     }
 
     public function buildView(FilterView $view, FilterInterface $filter, FilterData $data, array $options): void

@@ -297,7 +297,9 @@ class HttpFoundationRequestHandler implements RequestHandlerInterface
         $perPage = $this->extractQueryParameter($request, $config->getPerPageParameterName());
 
         if ($perPage === null) {
-            return $defaultPerPage;
+            $dataTable->initialize();
+
+            return ($dataTable->getPaginationData() ?? $defaultPaginationData)->getPerPage();
         }
 
         $requestedPerPage = is_array($perPage) ? self::MINIMUM_PER_PAGE : (int) $perPage;

@@ -22,6 +22,7 @@ use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceClearerInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\StaticPersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Persistence\TokenStoragePersistenceSubjectProvider;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQueryFactory;
+use Kreyu\Bundle\DataTableBundle\Query\CallbackProxyQueryFactory;
 use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Request\DataTableUrlGeneratorInterface;
 use Kreyu\Bundle\DataTableBundle\Request\HttpFoundationRequestHandler;
@@ -116,6 +117,11 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set('kreyu_data_table.proxy_query.factory.array', ArrayProxyQueryFactory::class)
         ->tag('kreyu_data_table.proxy_query.factory')
+    ;
+
+    $services
+        ->set('kreyu_data_table.proxy_query.factory.callback', CallbackProxyQueryFactory::class)
+        ->tag('kreyu_data_table.proxy_query.factory', ['priority' => -10])
     ;
 
     $services

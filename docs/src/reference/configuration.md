@@ -33,6 +33,10 @@ kreyu_data_table:
     request_handler: Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface
     # service that turns column, filter and action names into default labels; the default turns "firstName" into "First name"
     label_strategy: kreyu_data_table.label_strategy.sentence
+    # format of date and date period columns, as in the PHP date() function
+    date_format: 'd.m.Y'
+    # format of date time columns
+    date_time_format: 'd.m.Y H:i:s'
     # defer data loading until after the page has loaded (requires Symfony UX Turbo)
     async: false
     # when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load
@@ -126,6 +130,10 @@ return static function (ContainerConfigurator $container): void {
             'request_handler' => RequestHandlerInterface::class,
             // service that turns column, filter and action names into default labels; the default turns "firstName" into "First name"
             'label_strategy' => 'kreyu_data_table.label_strategy.sentence',
+            // format of date and date period columns, as in the PHP date() function
+            'date_format' => 'd.m.Y',
+            // format of date time columns
+            'date_time_format' => 'd.m.Y H:i:s',
             // defer data loading until after the page has loaded (requires Symfony UX Turbo)
             'async' => false,
             // when async is enabled: "lazy" fetches when the table scrolls into view, "eager" right after load

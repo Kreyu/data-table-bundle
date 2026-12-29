@@ -7,7 +7,10 @@ namespace App\Repository;
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
+use Kreyu\Bundle\DataTableBundle\Query\ListQuery;
+use Kreyu\Bundle\DataTableBundle\Query\ResultSet;
 
 /**
  * @extends ServiceEntityRepository<Product>
@@ -29,6 +32,34 @@ class ProductRepository extends ServiceEntityRepository
             ->innerJoin('product.category', 'category')
             ->addSelect('category')
         ;
+    }
+
+    /**
+     * @return ResultSet<Product>
+     */
+    public function findPage(ListQuery $query): ResultSet
+    {
+        $queryBuilder = $this
+            ->createWithCategoryQueryBuilder()
+            ->setFirstResult($query->getOffset())
+            ->setMaxResults($query->getLimit())
+        ;
+
+        if ($query->getSearch() !== '') {
+            $this->addSearchCondition($queryBuilder, $query->getSearch(), 'search');
+        }
+
+        if ($query->getFilter('status') !== null) {
+            $queryBuilder->andWhere('product.status = :status')->setParameter('status', $query->getFilter('status'));
+        }
+
+        foreach ($query->getSorting() as $field => $direction) {
+            $queryBuilder->addOrderBy($field, $direction);
+        }
+
+        $paginator = new Paginator($queryBuilder->addOrderBy('product.id'));
+
+        return ResultSet::fromArray([...$paginator], count($paginator));
     }
 
     public function addSearchCondition(QueryBuilder $queryBuilder, string $search, string $parameterName): void

@@ -211,7 +211,8 @@ class ProductDataTableType extends AbstractDataTableType
 - `product` is the alias you passed to `createQueryBuilder()`.
 - `getUniqueParameterId()` keeps the parameter name apart from the ones other filters add.
 - The handler runs only when the search box isn't empty.
-- On other data sources, the handler gets your own proxy query. See the [HTTP API example](data-sources.md#writing-a-proxy-query-for-an-http-api).
+- If the data is [a closure](data-sources.md#passing-a-closure), add a `SearchFilterType` filter instead, without a handler.
+- With your own proxy query, the handler gets that query. See the [HTTP API example](data-sources.md#writing-a-proxy-query-for-an-http-api).
 
 ### The search filter
 

@@ -692,8 +692,8 @@ Some column types add more variables, most of them from the option of the same n
 | [`BooleanColumnType`](types/column/boolean.md)            | `label_true`, `label_false`                                                                         |
 | [`CheckboxColumnType`](types/column/checkbox.md)          | `identifier_name`, in the header too                                                                |
 | [`CollectionColumnType`](types/column/collection.md)      | `children`: value views of the items; `separator`, `separator_html`; `separator_translatable`: `true` if the separator is a `TranslatableInterface` |
-| [`DateColumnType`](types/column/date.md), [`DateTimeColumnType`](types/column/date-time.md) | `format`, `timezone`, `formatted`                                 |
-| [`DatePeriodColumnType`](types/column/date-period.md)     | `format`, `timezone`, `formatted`, `separator`; `start_date` and `end_date` of the period           |
+| [`DateColumnType`](types/column/date.md), [`DateTimeColumnType`](types/column/date-time.md) | `format`, `timezone`, `formatted`, `formatted_date`               |
+| [`DatePeriodColumnType`](types/column/date-period.md)     | `format`, `timezone`, `formatted`, `formatted_date`, `separator`; `start_date` and `end_date` of the period |
 | [`HtmlColumnType`](types/column/html.md)                  | `raw`, `strip_tags`, `allowed_tags`                                                                 |
 | [`IconColumnType`](types/column/icon.md)                  | `icon`, `icon_attr`                                                                                 |
 | [`LinkColumnType`](types/column/link.md)                  | `href`, `target`                                                                                    |
@@ -702,6 +702,7 @@ Some column types add more variables, most of them from the option of the same n
 | [`TemplateColumnType`](types/column/template.md)          | `template_path`, `template_vars`                                                                    |
 
 `formatted` is `true` if `value` is already text, so the template prints it without formatting it as a date or number.
+`formatted_date` is the text of the date from the [date formatter](../docs/components/columns.md#formatting-dates), or `null` if the value isn't a date.
 
 ### Filter variables
 

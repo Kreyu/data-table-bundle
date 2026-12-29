@@ -64,17 +64,14 @@ class ColumnTypesDataTableType extends AbstractDataTableType
             ])
             ->addColumn('createdOn', DateColumnType::class, [
                 'label' => 'column_type.date',
-                'format' => 'Y-m-d',
                 'value_attr' => ['class' => self::NOWRAP_CLASS],
             ])
             ->addColumn('updatedAt', DateTimeColumnType::class, [
                 'label' => 'column_type.date_time',
-                'format' => 'Y-m-d H:i',
                 'value_attr' => ['class' => self::NOWRAP_CLASS],
             ])
             ->addColumn('availability', DatePeriodColumnType::class, [
                 'label' => 'column_type.date_period',
-                'format' => 'Y-m-d',
                 'separator' => ' to ',
                 'value_attr' => ['class' => self::NOWRAP_CLASS],
             ])

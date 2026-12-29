@@ -15,7 +15,10 @@ use Kreyu\Bundle\DataTableBundle\DataTableConfigInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
 use Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Query\CallbackProxyQuery;
+use Kreyu\Bundle\DataTableBundle\Query\ListQuery;
 use Kreyu\Bundle\DataTableBundle\Query\ResultSet;
+use Kreyu\Bundle\DataTableBundle\Query\ResultSetInterface;
 use Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Model\User;
 use Kreyu\Bundle\DataTableBundle\Type\DataTableType;
 use Kreyu\Bundle\DataTableBundle\Type\ResolvedDataTableTypeInterface;
@@ -118,6 +121,22 @@ final class RowTypeFlow
             new ArrayProxyQuery([new User()]),
             type: 'Kreyu\Bundle\DataTableBundle\Query\ArrayProxyQuery<Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Model\User>',
         );
+        confirm(
+            ResultSet::fromArray([new User()]),
+            type: 'Kreyu\Bundle\DataTableBundle\Query\ResultSet<Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Model\User>',
+        );
+        confirm(
+            new CallbackProxyQuery($this->findPage(...)),
+            type: 'Kreyu\Bundle\DataTableBundle\Query\CallbackProxyQuery<Kreyu\Bundle\DataTableBundle\Tests\Fixtures\Model\User>',
+        );
+    }
+
+    /**
+     * @return ResultSetInterface<User>
+     */
+    public function findPage(ListQuery $query): ResultSetInterface
+    {
+        return ResultSet::fromArray([new User()], $query->getLimit());
     }
 
     /**

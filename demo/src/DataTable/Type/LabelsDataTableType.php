@@ -27,9 +27,7 @@ class LabelsDataTableType extends AbstractDataTableType
             ->addColumn('sku', CodeColumnType::class)
             ->addColumn('price', PriceColumnType::class)
             ->addColumn('weight', NumberColumnType::class)
-            ->addColumn('createdOn', DateColumnType::class, [
-                'format' => 'Y-m-d',
-            ])
+            ->addColumn('createdOn', DateColumnType::class)
         ;
     }
 

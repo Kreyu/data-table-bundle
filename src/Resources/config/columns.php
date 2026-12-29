@@ -8,6 +8,8 @@ use Kreyu\Bundle\DataTableBundle\Column\ColumnRegistry;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnRegistryInterface;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGenerator;
 use Kreyu\Bundle\DataTableBundle\Column\ColumnSortUrlGeneratorInterface;
+use Kreyu\Bundle\DataTableBundle\Column\DateFormatter;
+use Kreyu\Bundle\DataTableBundle\Column\DateFormatterInterface;
 use Kreyu\Bundle\DataTableBundle\Column\Type\ActionsColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\BooleanColumnType;
 use Kreyu\Bundle\DataTableBundle\Column\Type\CheckboxColumnType;
@@ -115,20 +117,31 @@ return static function (ContainerConfigurator $configurator) {
     ;
 
     $services
+        ->set('kreyu_data_table.column.date_formatter', DateFormatter::class)
+        ->alias(DateFormatterInterface::class, 'kreyu_data_table.column.date_formatter')
+    ;
+
+    $dateColumnTypeArguments = [
+        '$twig' => service('twig')->nullOnInvalid(),
+        '$dateFormatter' => service(DateFormatterInterface::class),
+        '$defaultFormat' => abstract_arg('Default date format, provided by KreyuDataTableExtension'),
+    ];
+
+    $services
         ->set('kreyu_data_table.column.type.date_time', DateTimeColumnType::class)
-        ->args([service('twig')->nullOnInvalid()])
+        ->args($dateColumnTypeArguments)
         ->tag('kreyu_data_table.column.type')
     ;
 
     $services
         ->set('kreyu_data_table.column.type.date', DateColumnType::class)
-        ->args([service('twig')->nullOnInvalid()])
+        ->args($dateColumnTypeArguments)
         ->tag('kreyu_data_table.column.type')
     ;
 
     $services
         ->set('kreyu_data_table.column.type.date_period', DatePeriodColumnType::class)
-        ->args([service('twig')->nullOnInvalid()])
+        ->args($dateColumnTypeArguments)
         ->tag('kreyu_data_table.column.type')
     ;
 

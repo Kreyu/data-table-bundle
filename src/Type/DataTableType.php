@@ -20,11 +20,13 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterFactoryInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
+use Kreyu\Bundle\DataTableBundle\Filter\Form\ChoiceLabelUtil;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\SearchFilterTypeInterface;
 use Kreyu\Bundle\DataTableBundle\HeaderRowView;
 use Kreyu\Bundle\DataTableBundle\Label\LabelStrategyInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationFactoryInterface;
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationInterface;
 use Kreyu\Bundle\DataTableBundle\Pagination\PaginationView;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceSubjectProviderInterface;
@@ -109,6 +111,11 @@ final class DataTableType implements DataTableTypeInterface
 
             $setter($options[$option]);
         }
+
+        /** @var int|null $perPage */
+        $perPage = $options['per_page'];
+
+        $builder->setDefaultPaginationData(new PaginationData(perPage: $perPage));
     }
 
     public function buildView(DataTableView $view, DataTableInterface $dataTable, array $options): void
@@ -291,6 +298,7 @@ final class DataTableType implements DataTableTypeInterface
                 'pagination_persistence_adapter' => $this->defaults['pagination']['persistence_adapter'] ?? null,
                 'pagination_persistence_subject_provider' =>
                     $this->defaults['pagination']['persistence_subject_provider'] ?? null,
+                'per_page' => $this->defaults['pagination']['per_page'] ?? PaginationInterface::DEFAULT_PER_PAGE,
                 'per_page_choices' => $this->defaults['pagination']['per_page_choices'] ?? [10, 25, 50, 100],
                 'pagination_factory' => $this->defaults['pagination']['pagination_factory'] ?? null,
                 'page_visible_range' => $this->defaults['pagination']['page_visible_range'] ?? 3,
@@ -304,6 +312,8 @@ final class DataTableType implements DataTableTypeInterface
                 'null',
                 PersistenceSubjectProviderInterface::class,
             ])
+            ->setAllowedTypes('per_page', ['null', 'int'])
+            ->setAllowedValues('per_page', static fn (?int $value): bool => $value === null || $value > 0)
             ->setAllowedTypes('per_page_choices', 'int[]')
             ->setAllowedTypes('pagination_factory', ['null', PaginationFactoryInterface::class])
             ->setAllowedTypes('page_visible_range', 'int')
@@ -927,6 +937,7 @@ final class DataTableType implements DataTableTypeInterface
         $formView = $this->createFormView($form, $view, $dataTable);
 
         $this->applyFilterLabels($formView, $view, $dataTable);
+        $this->applyChoiceLabels($form, $formView, $view, $dataTable);
 
         $headerFields = $this->moveHeaderFields($formView, $view, $dataTable);
 
@@ -981,6 +992,38 @@ final class DataTableType implements DataTableTypeInterface
 
             $filterFormView->vars['label_translation_parameters'] = $filterView->vars['label_translation_parameters'];
             $filterFormView->vars['translation_domain'] = $filterView->vars['translation_domain'];
+        }
+    }
+
+    private function applyChoiceLabels(
+        FormInterface $form,
+        FormView $formView,
+        DataTableView $view,
+        DataTableInterface $dataTable,
+    ): void {
+        /** @var array<string, FormView> $searchFields */
+        $searchFields = $formView->vars['search_fields'];
+
+        foreach ($dataTable->getFilters() as $filterName => $filter) {
+            $formName = $filter->getFormName();
+            $filterFormView = $formView->children[$formName] ?? $searchFields[$formName] ?? null;
+            $filterView = $view->filters[$filterName];
+            $hasFormatter = $filter->getConfig()->getOption('active_filter_formatter') !== null;
+
+            if ($filterFormView === null || $filterView->value === null || $hasFormatter) {
+                continue;
+            }
+
+            $labels = ChoiceLabelUtil::getLabels(
+                $form->get($formName)->get('value'),
+                $filterFormView->children['value'],
+                $filterView->data?->getValue(),
+            );
+
+            if ($labels !== []) {
+                $filterView->value = $labels;
+                $filterView->vars['value'] = $labels;
+            }
         }
     }
 

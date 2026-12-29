@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DataTable\Type;
 
 use App\DataTable\Column\PriceColumnType;
+use App\DataTable\Feature;
 use App\DataTable\Theme;
 use App\Entity\Product;
 use Kreyu\Bundle\DataTableBundle\Column\Type\BooleanColumnType;
@@ -54,6 +55,12 @@ class ColumnTypesDataTableType extends AbstractDataTableType
                 'href' => static fn (string $code, Product $product): string => $product->getWebsite(),
                 'target' => '_blank',
                 'value_attr' => ['class' => self::NOWRAP_CLASS],
+            ])
+            ->addColumn('category', LinkColumnType::class, [
+                'label' => 'column_type.link_with_route',
+                'property_path' => 'category.name',
+                'route' => 'feature',
+                'route_params' => ['theme' => $theme->value, 'feature' => Feature::Grouping->value],
             ])
             ->addColumn('createdOn', DateColumnType::class, [
                 'label' => 'column_type.date',

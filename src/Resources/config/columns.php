@@ -90,6 +90,7 @@ return static function (ContainerConfigurator $configurator) {
 
     $services
         ->set('kreyu_data_table.column.type.link', LinkColumnType::class)
+        ->args([service(UrlGeneratorInterface::class)->nullOnInvalid()])
         ->tag('kreyu_data_table.column.type')
     ;
 

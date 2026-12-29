@@ -69,6 +69,8 @@ kreyu_data_table:
       persistence_adapter: null
       # null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
       persistence_subject_provider: null
+      # rows on a page until the user picks another limit
+      per_page: 25
       per_page_choices: [10, 25, 50, 100]
       # service used to create the Pagination object; decorate or replace it to customize pagination
       pagination_factory: kreyu_data_table.pagination.factory
@@ -163,6 +165,8 @@ return static function (ContainerConfigurator $container): void {
                 'persistence_adapter' => null,
                 // null = your PersistenceSubjectProviderInterface alias, else the token storage provider if symfony/security-bundle is installed
                 'persistence_subject_provider' => null,
+                // rows on a page until the user picks another limit
+                'per_page' => 25,
                 'per_page_choices' => [10, 25, 50, 100],
                 // service used to create the Pagination object; decorate or replace it to customize pagination
                 'pagination_factory' => 'kreyu_data_table.pagination.factory',

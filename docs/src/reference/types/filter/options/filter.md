@@ -116,4 +116,4 @@ See [how operators treat lists and `NULL`](../../../../docs/components/filters.m
 
 Formats the value shown in the active filter chip.
 The callable gets `FilterData`, the filter and its options.
-`null` shows the filter value as is.
+`null` shows the value [the way the form does](../../../../docs/components/filters.md#formatting-active-filter-value): choice labels, formatted dates, "Yes" for a ticked checkbox.

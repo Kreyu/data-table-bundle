@@ -28,6 +28,10 @@ Hidden columns: Ukryte kolumny
 Column group: Grupa kolumn
 
 Pagination: Paginacja
+First page: Pierwsza strona
+Previous page: Poprzednia strona
+Next page: Następna strona
+Last page: Ostatnia strona
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Wyniki %current_page_first_item_index% - %current_page_last_item_index% z %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Wyniki %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Wyników na stronę

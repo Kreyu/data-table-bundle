@@ -13,6 +13,7 @@ use Kreyu\Bundle\DataTableBundle\Twig\ColumnTemplateResolverInterface;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\PropertyAccess\Exception\NoSuchPropertyException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\PropertyAccess\PropertyPathInterface;
@@ -584,7 +585,18 @@ final class ColumnType implements ColumnTypeInterface
             /** @var PropertyAccessorInterface $propertyAccessor */
             $propertyAccessor = $options['property_accessor'];
 
-            return $propertyAccessor->getValue($rowData, $propertyPath);
+            try {
+                return $propertyAccessor->getValue($rowData, $propertyPath);
+            } catch (NoSuchPropertyException $exception) {
+                throw new NoSuchPropertyException(
+                    sprintf(
+                        '%s Set the "property_path" option of the "%s" column to a readable property, or to false to get the whole row.',
+                        $exception->getMessage(),
+                        $column->getName(),
+                    ),
+                    previous: $exception,
+                );
+            }
         }
 
         return $rowData;

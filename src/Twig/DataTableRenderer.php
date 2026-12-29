@@ -182,6 +182,12 @@ class DataTableRenderer implements DataTableRendererInterface, ResetInterface
      */
     public function renderAction(Environment $environment, ActionView $view, array $variables = []): string
     {
+        $isHidden = $view->vars['visible'] === false;
+
+        if ($isHidden) {
+            return '';
+        }
+
         return $this->renderWithThemes($view->getDataTable(), $variables, fn (): string => $this->renderThemeBlock(
             environment: $environment,
             context: $this->getDecoratedViewContext($environment, $view, $variables, 'action', 'control'),

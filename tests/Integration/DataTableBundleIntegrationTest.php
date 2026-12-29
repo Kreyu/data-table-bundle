@@ -35,6 +35,7 @@ use Kreyu\Bundle\DataTableBundle\DependencyInjection\Configuration;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FiltrationData;
+use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\Filter\Type\CallbackFilterType;
 use Kreyu\Bundle\DataTableBundle\Persistence\ChainPersistenceClearer;
 use Kreyu\Bundle\DataTableBundle\Persistence\PersistenceAdapterInterface;
@@ -57,6 +58,9 @@ use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormErrorIterator;
@@ -70,6 +74,7 @@ use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Environment;
 
 class DataTableBundleIntegrationTest extends KernelTestCase
@@ -299,6 +304,52 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         ));
     }
 
+    public function testActiveFiltersShowTheirFormValue(): void
+    {
+        $appliedFilterNames = [];
+        $recordFilterName = static function (
+            ProxyQueryInterface $query,
+            FilterData $data,
+            FilterInterface $filter,
+        ) use (&$appliedFilterNames): void {
+            $appliedFilterNames[] = $filter->getName();
+        };
+
+        $builder = $this->createProductsBuilder([]);
+        $builder
+            ->addFilter('operator', CallbackFilterType::class, [
+                'callback' => $recordFilterName,
+                'form_type' => EnumType::class,
+                'form_options' => ['class' => Operator::class, 'choice_label' => 'name'],
+            ])
+            ->addFilter('createdAt', CallbackFilterType::class, [
+                'callback' => $recordFilterName,
+                'form_type' => DateType::class,
+                'form_options' => ['widget' => 'single_text'],
+            ])
+            ->addFilter('inStock', CallbackFilterType::class, [
+                'callback' => $recordFilterName,
+                'form_type' => CheckboxType::class,
+            ])
+        ;
+
+        $dataTable = $builder->getDataTable();
+        $dataTable->handleRequest(new Request([
+            'filter_products' => [
+                'operator' => ['value' => 'contains'],
+                'createdAt' => ['value' => '2026-05-04'],
+            ],
+        ]));
+
+        $filterViews = $dataTable->createView()->filters;
+
+        $this->assertSame(['operator', 'createdAt'], $appliedFilterNames);
+        $this->assertEquals([new TranslatableMessage('Contains')], $filterViews['operator']->value);
+        $this->assertIsString($filterViews['createdAt']->value);
+        $this->assertStringContainsString('2026', $filterViews['createdAt']->value);
+        $this->assertNull($filterViews['inStock']->value);
+    }
+
     public function testDefaultsFormThemesConfigIsAccepted(): void
     {
         $config = (new Processor())->processConfiguration(new Configuration(), [
@@ -394,6 +445,19 @@ class DataTableBundleIntegrationTest extends KernelTestCase
         $this->assertTrue($actionViews[0]->vars['disabled']);
         $this->assertSame('Lamp has orders', $actionViews[0]->vars['disabled_reason']);
         $this->assertFalse($actionViews[1]->vars['disabled']);
+    }
+
+    public function testClosuresOfAHiddenRowActionDoNotRun(): void
+    {
+        $actionViews = $this->createRowActionViews('invoice', ButtonActionType::class, [
+            'visible' => static fn (array $product): bool => $product['name'] === 'Lamp',
+            'href' => static fn (array $product): string => $product['name'] === 'Lamp'
+                ? '/invoices/1'
+                : throw new \LogicException('The row has no invoice.'),
+        ]);
+
+        $this->assertSame('/invoices/1', $actionViews[0]->vars['href']);
+        $this->assertFalse($actionViews[1]->vars['visible']);
     }
 
     public function testModalActionSizeReachesTheView(): void

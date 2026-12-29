@@ -34,7 +34,7 @@ abstract class AbstractDateTimeColumnType extends AbstractColumnType
         $resolver
             ->define('format')
             ->allowedTypes('string')
-            ->info('A date time string format, supported by the PHP date() function - null to use default.')
+            ->info('A date time string format, supported by the PHP date() function.')
         ;
 
         $resolver

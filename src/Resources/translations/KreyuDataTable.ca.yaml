@@ -28,6 +28,10 @@ Hidden columns: Columnes amagades
 Column group: Grup de columnes
 
 Pagination: Paginació
+First page: Primera pàgina
+Previous page: Pàgina anterior
+Next page: Pàgina següent
+Last page: Última pàgina
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Mostrant %current_page_first_item_index% - %current_page_last_item_index% de %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Mostrant %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Ítems per pàgina

@@ -133,7 +133,6 @@ bin/console make:data-table ProductDataTableType Product
 
 - Each field with a getter or public property gets a sortable column: text, number, boolean, date, date-time or enum.
 - Text, number, boolean, date and date-time fields also get a Doctrine ORM filter. Enum fields don't.
-- The table shows 25 rows per page.
 - The class gets `@extends AbstractDataTableType<Product>`, so its [rows are typed](#typing-rows).
 - The command asks for arguments you leave out. Leave the entity empty for a type without columns and filters.
 

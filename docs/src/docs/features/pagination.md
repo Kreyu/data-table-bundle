@@ -213,7 +213,49 @@ It's enabled by default:
 ## Default pagination
 
 By default, data tables open on page 1 with 25 records per page.
-The default pagination data can be overridden using the data table builder's `setDefaultPaginationData()` method:
+If you want another page size, set the `per_page` option, or its default for every data table:
+
+::: code-group
+```yaml [Globally (YAML)]
+kreyu_data_table:
+  defaults:
+    pagination:
+      per_page: 50
+```
+
+```php [Globally (PHP)]
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+return static function (ContainerConfigurator $container): void {
+    $container->extension('kreyu_data_table', [
+        'defaults' => [
+            'pagination' => [
+                'per_page' => 50,
+            ],
+        ],
+    ]);
+};
+```
+
+```php [For data table type]
+use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+class ProductDataTableType extends AbstractDataTableType
+{
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'per_page' => 50,
+        ]);
+    }
+}
+```
+:::
+
+To show every row on one page, set the `per_page` option to `null`. Links that don't carry a limit keep it.
+
+To open a data table on another page, use the builder's `setDefaultPaginationData()` method. It replaces the `per_page` option:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
@@ -225,20 +267,20 @@ class ProductDataTableType extends AbstractDataTableType
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
         $builder->setDefaultPaginationData(new PaginationData(
-            page: 1, 
-            perPage: 25,
+            page: 2, 
+            perPage: 50,
         ));
         
         // or by creating the pagination data from an array:
         $builder->setDefaultPaginationData(PaginationData::fromArray([
-            'page' => 1, 
-            'per_page' => 25,
+            'page' => 2, 
+            'per_page' => 50,
         ]));
     }
 }
 ```
 
-To show every row on one page, set the per-page limit to `null`. `fromArray()` without `per_page` does the same. Links that don't carry a limit keep it.
+`fromArray()` without `per_page` shows every row.
 
 ## Configuring items per page
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\Filter\Type;
 
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateActiveFilterFormatter;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateRangeActiveFilterFormatter;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Formatter\DateTimeActiveFilterFormatter;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterInterface;
@@ -11,9 +14,12 @@ use Kreyu\Bundle\DataTableBundle\Filter\FilterView;
 use Kreyu\Bundle\DataTableBundle\Filter\Form\Type\OperatorType;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
 use Kreyu\Bundle\DataTableBundle\Label\LabelContext;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimeType;
 use Symfony\Component\Form\FormTypeInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
@@ -136,10 +142,29 @@ final class FilterType implements FilterTypeInterface
         /** @var (callable(FilterData, FilterInterface, array<array-key, mixed>): mixed)|null $formatter */
         $formatter = $options['active_filter_formatter'];
 
-        if ($formatter === null) {
-            return $data->getValue();
+        if ($formatter !== null) {
+            return $formatter($data, $filter, $options);
         }
 
-        return $formatter($data, $filter, $options);
+        /** @var mixed $value */
+        $value = $data->getValue();
+
+        $isDateRange = is_array($value) && ($value['from'] ?? $value['to'] ?? null) instanceof \DateTimeInterface;
+
+        return match (true) {
+            is_bool($value) => new TranslatableMessage($value ? 'Yes' : 'No', domain: 'KreyuDataTable'),
+            $isDateRange => (new DateRangeActiveFilterFormatter())($data, $filter),
+            $value instanceof \DateTimeInterface => $this->formatDate($value, $data, $filter),
+            default => $value,
+        };
+    }
+
+    private function formatDate(\DateTimeInterface $date, FilterData $data, FilterInterface $filter): string
+    {
+        return match ($filter->getConfig()->getFormType()) {
+            DateType::class => (new DateActiveFilterFormatter())($data, $filter),
+            TimeType::class => $date->format('H:i'),
+            default => (new DateTimeActiveFilterFormatter())($data, $filter),
+        };
     }
 }

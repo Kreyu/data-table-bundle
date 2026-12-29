@@ -20,74 +20,40 @@ final class ActionType implements ActionTypeInterface
 {
     use ResolvesRowActionClosuresTrait;
 
+    private const CLOSURE_OPTIONS = [
+        'label',
+        'translation_domain',
+        'translation_parameters',
+        'block_prefix',
+        'attr',
+        'icon',
+        'icon_attr',
+        'icon_only',
+        'confirmation',
+        'variant',
+        'disabled',
+        'disabled_reason',
+    ];
+
     public function buildAction(ActionBuilderInterface $builder, array $options = []): void {}
 
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
-        $dataTable = $view->getDataTable();
-
-        $callableOptions = [
-            'label',
-            'translation_domain',
-            'translation_parameters',
-            'block_prefix',
-            'attr',
-            'icon',
-            'icon_attr',
-            'icon_only',
-            'confirmation',
-            'visible',
-            'variant',
-            'disabled',
-            'disabled_reason',
-        ];
-
-        $options = $this->resolveRowActionClosures($options, $callableOptions, $view);
-
-        $identifier = $this->getIdentifier($view, $action);
-
-        $isBatchAction = $action->getConfig()->getContext() === ActionContext::Batch;
-
-        /** @var bool|array<string, mixed> $confirmation */
-        $confirmation = $options['confirmation'] ?? $isBatchAction;
-
-        if ($confirmation !== false) {
-            $confirmation = $this->resolveConfirmationOption($confirmation);
-            $confirmation['identifier'] = $identifier;
-        }
-
-        $blockPrefixes = $action->getConfig()->getType()->getBlockPrefixHierarchy();
-
-        /** @var string|null $blockPrefix */
-        $blockPrefix = $options['block_prefix'];
-
-        if ($blockPrefix !== null) {
-            array_unshift($blockPrefixes, $blockPrefix);
-        }
-
-        $labelStrategy = $action->getDataTable()->getConfig()->getLabelStrategy();
-        $hasIcon = $options['icon'] !== null && $options['icon'] !== '';
+        $options = $this->resolveRowActionClosures($options, ['visible'], $view);
+        $context = $action->getConfig()->getContext();
 
         $view->vars = array_replace($view->vars, [
-            'data_table' => $dataTable,
+            'data_table' => $view->getDataTable(),
             'name' => $action->getName(),
-            'identifier' => $identifier,
-            'block_prefixes' => $blockPrefixes,
-            'label' => $options['label'] ?? $labelStrategy->getLabel($action->getName(), LabelContext::Action),
-            'translation_domain' => $options['translation_domain'] ?? $dataTable->vars['translation_domain'],
-            'translation_parameters' => $options['translation_parameters'],
-            'attr' => $options['attr'],
-            'icon' => $options['icon'],
-            'icon_attr' => $options['icon_attr'],
-            'icon_only' => $options['icon_only'] === true && $hasIcon,
-            'confirmation' => $confirmation,
-            'context' => $action->getConfig()->getContext(),
-            'batch' => $isBatchAction,
+            'block_prefixes' => $action->getConfig()->getType()->getBlockPrefixHierarchy(),
+            'context' => $context,
+            'batch' => $context === ActionContext::Batch,
             'visible' => $options['visible'],
-            'variant' => $options['variant'],
-            'disabled' => $options['disabled'],
-            'disabled_reason' => $options['disabled_reason'],
         ]);
+
+        if ($options['visible'] !== false) {
+            $this->buildVisibleView($view, $action, $options);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -159,6 +125,52 @@ final class ActionType implements ActionTypeInterface
         }
 
         return implode('--', $identifierParts);
+    }
+
+    /**
+     * @param array<array-key, mixed> $options
+     */
+    private function buildVisibleView(ActionView $view, ActionInterface $action, array $options): void
+    {
+        $options = $this->resolveRowActionClosures($options, self::CLOSURE_OPTIONS, $view);
+        $identifier = $this->getIdentifier($view, $action);
+
+        /** @var bool|array<string, mixed> $confirmation */
+        $confirmation = $options['confirmation'] ?? $view->vars['batch'];
+
+        if ($confirmation !== false) {
+            $confirmation = $this->resolveConfirmationOption($confirmation);
+            $confirmation['identifier'] = $identifier;
+        }
+
+        /** @var string|null $blockPrefix */
+        $blockPrefix = $options['block_prefix'];
+
+        /** @var list<string> $blockPrefixes */
+        $blockPrefixes = $view->vars['block_prefixes'];
+
+        if ($blockPrefix !== null) {
+            array_unshift($blockPrefixes, $blockPrefix);
+        }
+
+        $labelStrategy = $action->getDataTable()->getConfig()->getLabelStrategy();
+        $hasIcon = $options['icon'] !== null && $options['icon'] !== '';
+
+        $view->vars = array_replace($view->vars, [
+            'identifier' => $identifier,
+            'block_prefixes' => $blockPrefixes,
+            'label' => $options['label'] ?? $labelStrategy->getLabel($action->getName(), LabelContext::Action),
+            'translation_domain' => $options['translation_domain'] ?? $view->getDataTable()->vars['translation_domain'],
+            'translation_parameters' => $options['translation_parameters'],
+            'attr' => $options['attr'],
+            'icon' => $options['icon'],
+            'icon_attr' => $options['icon_attr'],
+            'icon_only' => $options['icon_only'] === true && $hasIcon,
+            'confirmation' => $confirmation,
+            'variant' => $options['variant'],
+            'disabled' => $options['disabled'],
+            'disabled_reason' => $options['disabled_reason'],
+        ]);
     }
 
     /**

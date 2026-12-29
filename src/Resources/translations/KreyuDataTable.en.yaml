@@ -28,6 +28,10 @@ Hidden columns: Hidden columns
 Column group: Column group
 
 Pagination: Pagination
+First page: First page
+Previous page: Previous page
+Next page: Next page
+Last page: Last page
 Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%: Showing %current_page_first_item_index% - %current_page_last_item_index% of %total_item_count%
 Showing %current_page_first_item_index% - %current_page_last_item_index%: Showing %current_page_first_item_index% - %current_page_last_item_index%
 Items per page: Items per page

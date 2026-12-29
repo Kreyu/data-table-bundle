@@ -230,43 +230,33 @@ If your extension aims to cover every filter type in the system, return the base
 ## Formatting active filter value
 
 When the filter is active, its value is rendered to the user as a "pill", which removes the filter upon clicking it.
-By default, the filter value requires to be stringable. However, there are some cases, where value cannot be stringable.
+The "pill" shows the value the way the form does:
 
-Let's assume, that the application contains a `Product` entity with a `status`, which is an enum and therefore **not** stringable:
+| Form type                                                      | Shown value                         |
+|----------------------------------------------------------------|-------------------------------------|
+| `ChoiceType`, `EnumType`, `EntityType` and types based on them | Label of each selected choice       |
+| `CheckboxType`                                                 | "Yes"                               |
+| `DateType`, `DateTimeType`, `TimeType`, `DateRangeType`        | Formatted date or time              |
+| Any other                                                      | The value, which must be stringable |
 
-```php
-enum ProductStatus: string
-{
-    case Draft = 'draft';
-    case Published = 'published';
-}
-```
-
-In the product data table, we want to filter products by their status, picked from a list with Symfony's `EnumType`.
-Without a formatter, rendering the applied filter fails, because PHP can't convert the enum to a string.
-
-In that case, you can use the `active_filter_formatter` option, to determine what should be rendered based on the filter data:
+If you want to show something else, use the `active_filter_formatter` option.
+For example, to show a price range instead of the number the user typed:
 
 ```php
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
-use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\StringFilterType;
+use Kreyu\Bundle\DataTableBundle\Bridge\Doctrine\Orm\Filter\Type\NumericFilterType;
 use Kreyu\Bundle\DataTableBundle\Filter\FilterData;
 use Kreyu\Bundle\DataTableBundle\Filter\Operator;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 
 class ProductDataTableType extends AbstractDataTableType
 {
     public function buildDataTable(DataTableBuilderInterface $builder, array $options): void
     {
         $builder
-            ->addFilter('status', StringFilterType::class, [
-                'form_type' => EnumType::class,
-                'form_options' => [
-                    'class' => ProductStatus::class,
-                ],
-                'default_operator' => Operator::Equals,
-                'active_filter_formatter' => fn (FilterData $data) => $data->getValue()->name,
+            ->addFilter('price', NumericFilterType::class, [
+                'default_operator' => Operator::LessThanEquals,
+                'active_filter_formatter' => fn (FilterData $data) => 'up to €'.$data->getValue(),
             ])
         ;
     }
@@ -274,7 +264,11 @@ class ProductDataTableType extends AbstractDataTableType
 ```
 
 ::: tip Filtering by an entity?
-[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) needs no formatter. It shows the form's `choice_label`, or the filter's own [`choice_label`](../../reference/types/filter/doctrine-orm/entity.md#choice-label) option.
+[`EntityFilterType`](../../reference/types/filter/doctrine-orm/entity.md) shows the form's `choice_label`, or the filter's own [`choice_label`](../../reference/types/filter/doctrine-orm/entity.md#choice-label) option.
+:::
+
+::: tip Filtering with a checkbox?
+An unticked checkbox isn't an active filter, so its handler doesn't run. To filter by both states, use a `ChoiceType` with a "Yes" and a "No" choice.
 :::
 
 ## Changing default operator

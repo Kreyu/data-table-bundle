@@ -211,6 +211,14 @@ See [Clearing the sorting](../../docs/features/sorting.md#clearing-the-sorting).
 - **type**: `null` or `PersistenceSubjectProviderInterface`
 - **default**: the default subject provider, from [`defaults.pagination.persistence_subject_provider`](../configuration.md#data-table-builder-defaults)
 
+### `per_page`
+
+- **type**: `null` or `int`
+- **default**: `25`, from [`defaults.pagination.per_page`](../configuration.md#data-table-builder-defaults)
+
+Rows on a page until the user picks another limit. `null` shows every row on one page.
+See [Default pagination](../../docs/features/pagination.md#default-pagination).
+
 ### `per_page_choices`
 
 - **type**: `int[]`

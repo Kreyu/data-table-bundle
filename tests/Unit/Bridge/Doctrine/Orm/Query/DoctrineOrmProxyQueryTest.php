@@ -88,6 +88,38 @@ class DoctrineOrmProxyQueryTest extends TestCase
         $this->assertSame(25, $queryBuilder->getMaxResults());
     }
 
+    public function testPagesOrderEqualRowsByTheIdentifier()
+    {
+        $queryBuilder = TestEntityManagerFactory::create()
+            ->createQueryBuilder()
+            ->select('product')
+            ->from(Product::class, 'product')
+        ;
+
+        $paginatedQueryBuilder = null;
+
+        $paginatorFactory = $this->createStub(PaginatorFactoryInterface::class);
+        $paginatorFactory
+            ->method('create')
+            ->willReturnCallback(function (QueryBuilder $queryBuilder) use (&$paginatedQueryBuilder): OffsetPaginator {
+                $paginatedQueryBuilder = $queryBuilder;
+
+                return $this->createStub(OffsetPaginator::class);
+            })
+        ;
+
+        $proxyQuery = new DoctrineOrmProxyQuery($queryBuilder);
+        $proxyQuery->setPaginatorFactory($paginatorFactory);
+        $proxyQuery->setResultSetFactory($this->createStub(DoctrineOrmResultSetFactoryInterface::class));
+        $proxyQuery->sort(new SortingData([new SortingColumnData('product.name', 'DESC')]));
+        $proxyQuery->paginate(new PaginationData(2, 25));
+        $proxyQuery->getResult();
+
+        $this->assertInstanceOf(QueryBuilder::class, $paginatedQueryBuilder);
+        $this->assertStringEndsWith('ORDER BY product.name DESC, product.id DESC', $paginatedQueryBuilder->getDQL());
+        $this->assertStringEndsWith('ORDER BY product.name DESC', $queryBuilder->getDQL());
+    }
+
     public function testGetResult()
     {
         $query = $this->createStub(Query::class);

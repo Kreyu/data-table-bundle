@@ -191,7 +191,7 @@
 
     <div class="input-group input-group-sm flex-nowrap">
         {% for child in filtration_form.vars.search_fields %}
-            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
+            {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'aria-label': child.value.vars.attr['aria-label'] ?? 'Search'|trans({}, 'KreyuDataTable'), 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
         {% endfor %}
 
         {{ data_table_theme_block(data_table, 'action_search_submit') }}
@@ -310,7 +310,9 @@
 
     <a{{ _self.attributes(attr) }}>
         <span class="mx-1">
-            <strong>{{ _self.translated_label(filter.vars.label, filter.vars.translation_domain, filter.vars.label_translation_parameters) }}</strong>
+            {% if filter.vars.label is not same as false %}
+                <strong>{{ _self.translated_label(filter.vars.label, filter.vars.translation_domain, filter.vars.label_translation_parameters) }}</strong>
+            {% endif %}
 
             {% if filter.vars.operator_selectable %}
                 <span class="text-muted">{{ filter.vars.data.operator.label|trans({}, 'KreyuDataTable') }}</span>
@@ -641,7 +643,7 @@
     {% set filter_label = _self.translated_label(label, translation_domain, label_translation_parameters) %}
 
     <div class="row">
-        {{ form_label(form) }}
+        {{ form_label(form, null, { id: form.value.vars.id, compound: form.value.vars.compound, label_attr: { class: 'col-form-label' } }) }}
 
         <div class="col-12">
             <div class="{{ row_class|default(row_attr.class|default('')|trim) }} input-group input-group-sm has-validation">

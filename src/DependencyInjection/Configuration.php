@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kreyu\Bundle\DataTableBundle\DependencyInjection;
 
+use Kreyu\Bundle\DataTableBundle\Pagination\PaginationInterface;
 use Kreyu\Bundle\DataTableBundle\Request\RequestHandlerInterface;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -167,6 +168,10 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->scalarNode('persistence_subject_provider')
             ->defaultNull()
+            ->end()
+            ->integerNode('per_page')
+            ->defaultValue(PaginationInterface::DEFAULT_PER_PAGE)
+            ->min(1)
             ->end()
             ->arrayNode('per_page_choices')
             ->integerPrototype()

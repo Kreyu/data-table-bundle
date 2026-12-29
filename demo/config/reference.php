@@ -1023,6 +1023,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             persistence_enabled?: bool|Param, // Default: false
  *             persistence_adapter?: scalar|Param|null, // Default: null
  *             persistence_subject_provider?: scalar|Param|null, // Default: null
+ *             per_page?: int|Param, // Default: 25
  *             per_page_choices?: list<int|Param>,
  *             pagination_factory?: scalar|Param|null, // Default: "kreyu_data_table.pagination.factory"
  *             page_visible_range?: int|Param, // Default: 3

@@ -607,6 +607,16 @@ $builder->addRowAction('remove', ButtonActionType::class, [
 ]);
 ```
 
+In a row action, `visible` also takes a closure. The other closures of the action run only for the rows it returns `true` for, so they don't have to check the same condition again:
+
+```php
+$builder->addRowAction('invoice', ButtonActionType::class, [
+    'visible' => fn (Order $order) => $order->getInvoice() !== null,
+    'route' => 'invoice_show',
+    'route_params' => fn (Order $order) => ['id' => $order->getInvoice()->getId()],
+]);
+```
+
 Another approach would be simply not adding the action at all:
 
 ```php

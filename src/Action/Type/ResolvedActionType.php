@@ -103,9 +103,18 @@ class ResolvedActionType implements ResolvedActionTypeInterface
         }
     }
 
+    /**
+     * @invariant A hidden action stops here, so its closures never get a row that "visible" rules out.
+     */
     public function buildView(ActionView $view, ActionInterface $action, array $options): void
     {
         $this->parent?->buildView($view, $action, $options);
+
+        $isHidden = ($view->vars['visible'] ?? true) === false;
+
+        if ($isHidden) {
+            return;
+        }
 
         $this->innerType->buildView($view, $action, $options);
 

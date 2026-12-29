@@ -79,13 +79,6 @@ final class DropdownActionType extends AbstractActionType
     private function resolveItemActionBuilders(mixed $actions, ActionView $view): iterable
     {
         if (CallbackUtil::isCallback($actions)) {
-            /** @var bool $isDropdownVisible */
-            $isDropdownVisible = $view->vars['visible'];
-
-            if (!$isDropdownVisible) {
-                return [];
-            }
-
             /** @var mixed $actions */
             $actions = $view->parent instanceof ColumnValueView
                 ? $this->callRowActionClosure($actions(...), $view->parent)

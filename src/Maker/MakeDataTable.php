@@ -22,7 +22,6 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableFactoryAwareTrait;
 use Kreyu\Bundle\DataTableBundle\Exception\RuntimeException;
-use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -200,7 +199,6 @@ final class MakeDataTable extends AbstractMaker
         $useStatements = new UseStatementGenerator(array_values(array_unique([
             AbstractDataTableType::class,
             DataTableBuilderInterface::class,
-            PaginationData::class,
             ...$entityClassNames,
             ...array_values($columnTypes),
             ...array_values($filterTypes),

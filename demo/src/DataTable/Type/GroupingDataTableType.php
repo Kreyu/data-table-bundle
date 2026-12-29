@@ -14,17 +14,12 @@ use Kreyu\Bundle\DataTableBundle\Column\Type\TextColumnType;
 use Kreyu\Bundle\DataTableBundle\DataTableBuilderInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableInterface;
 use Kreyu\Bundle\DataTableBundle\DataTableView;
-use Kreyu\Bundle\DataTableBundle\Pagination\PaginationData;
 use Kreyu\Bundle\DataTableBundle\Type\AbstractDataTableType;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class GroupingDataTableType extends AbstractDataTableType
 {
-    private const array PER_PAGE_CHOICES = [10, 25, 50, 100];
-
-    private const int DEFAULT_PER_PAGE = 50;
-
     private const string GROUP_TOTALS_THEME = 'data_table/_group_totals.html.twig';
 
     public function __construct(
@@ -39,7 +34,6 @@ class GroupingDataTableType extends AbstractDataTableType
             ->addColumn('status', EnumColumnType::class, ['sort' => true])
             ->addColumn('stock', NumberColumnType::class, ['sort' => true])
             ->addColumn('price', PriceColumnType::class, ['sort' => 'product.priceCents'])
-            ->setDefaultPaginationData(new PaginationData(page: 1, perPage: self::DEFAULT_PER_PAGE))
         ;
     }
 
@@ -56,7 +50,8 @@ class GroupingDataTableType extends AbstractDataTableType
     {
         $resolver->setDefaults([
             'group_by' => 'category.name',
-            'per_page_choices' => self::PER_PAGE_CHOICES,
+            'per_page' => 50,
+            'per_page_choices' => [10, 25, 50, 100],
         ]);
 
         $resolver->addNormalizer(

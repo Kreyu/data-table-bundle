@@ -6,6 +6,25 @@
 
 The [`TemplateColumnType`](https://github.com/Kreyu/data-table-bundle/blob/main/src/Column/Type/TemplateColumnType.php) represents a column with value displayed as a Twig template.
 
+## Using the Whole Row
+
+If a cell combines several properties of the row, set [`property_path`](#property-path) to `false`.
+The template then gets the row in its `data` variable, and the column needs no property of the same name:
+
+```php
+use Kreyu\Bundle\DataTableBundle\Column\Type\TemplateColumnType;
+
+$builder->addColumn('customer', TemplateColumnType::class, [
+    'property_path' => false,
+    'template_path' => 'order/_customer.html.twig',
+]);
+```
+
+```twig
+{# templates/order/_customer.html.twig #}
+{{ data.customerName }} <small>{{ data.customerEmail }}</small>
+```
+
 ## Options
 
 ### `template_path`

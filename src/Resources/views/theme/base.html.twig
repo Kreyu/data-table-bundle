@@ -158,7 +158,7 @@
 
     {% if action_search_group_attr is not empty %}<div{{ _self.attributes(action_search_group_attr) }}>{% endif %}
     {% for child in filtration_form.vars.search_fields %}
-        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
+        {{ form_widget(child.value, { attr: { form: filtration_form.vars.id, 'aria-label': child.value.vars.attr['aria-label'] ?? 'Search'|trans, 'data-testid': 'kreyu-search-input' }|merge(action_search_attr|default({})) }) }}
     {% endfor %}
 
     {{ data_table_theme_block(data_table, 'action_search_submit') }}
@@ -601,7 +601,7 @@
 {% endblock %}
 
 {% block pagination_page_active %}
-    <span {% with { attr: attr|default({})|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <span {% with { attr: { 'aria-current': 'page' }|merge(attr|default({}))|merge({ 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_page_message') }}
     </span>
 {% endblock %}
@@ -609,7 +609,7 @@
 {% block pagination_page_message page_number %}
 
 {% block pagination_first %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: { 'aria-label': 'First page'|trans({}, 'KreyuDataTable') }|merge(attr|default({}))|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_first_message') }}
     </a>
 {% endblock %}
@@ -623,7 +623,7 @@
 {% block pagination_first_message '«' %}
 
 {% block pagination_previous %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: { 'aria-label': 'Previous page'|trans({}, 'KreyuDataTable') }|merge(attr|default({}))|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_previous_message') }}
     </a>
 {% endblock %}
@@ -635,7 +635,7 @@
 {% block pagination_previous_message '‹' %}
 
 {% block pagination_last %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: { 'aria-label': 'Last page'|trans({}, 'KreyuDataTable') }|merge(attr|default({}))|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_last_message') }}
     </a>
 {% endblock %}
@@ -647,7 +647,7 @@
 {% block pagination_last_message '»' %}
 
 {% block pagination_next %}
-    <a {% with { attr: attr|default({})|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
+    <a {% with { attr: { 'aria-label': 'Next page'|trans({}, 'KreyuDataTable') }|merge(attr|default({}))|merge({ href: path, 'data-turbo-action': 'advance', 'data-turbo-frame': data_table.vars.turbo_frame_id }) } %}{{ block('attributes') }}{% endwith %}>
         {{ block('pagination_next_message') }}
     </a>
 {% endblock %}
@@ -732,7 +732,7 @@
     {% set filter_label = _self.translated_label(label, translation_domain, label_translation_parameters) %}
 
     <div>
-        {{ form_label(form) }}
+        {{ form_label(form, null, { id: form.value.vars.id, compound: form.value.vars.compound }) }}
 
         {% if form.operator is defined %}
             {{ form_widget(form.operator, { attr: { 'aria-label': filter_label }|merge(form.operator.vars.attr) }) }}
@@ -785,7 +785,9 @@
     }|merge(attr|default({})) %}
 
     <a{{ _self.attributes(attr) }}>
-        <strong>{{ _self.translated_label(filter.vars.label, filter.vars.translation_domain, filter.vars.label_translation_parameters) }}</strong>
+        {% if filter.vars.label is not same as false %}
+            <strong>{{ _self.translated_label(filter.vars.label, filter.vars.translation_domain, filter.vars.label_translation_parameters) }}</strong>
+        {% endif %}
 
         {% if filter.vars.operator_selectable %}
             <span>{{ filter.vars.data.operator.label|trans({}, 'KreyuDataTable') }}</span>

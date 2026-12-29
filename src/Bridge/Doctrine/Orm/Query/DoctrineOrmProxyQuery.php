@@ -114,8 +114,7 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface, Selection
     public function getResult(): ResultSetInterface
     {
         if ($this->keyset === false) {
-            $isBatched = $this->queryBuilder->getMaxResults() === null;
-            $queryBuilder = $isBatched ? $this->createBatchedQueryBuilder() : $this->queryBuilder;
+            $queryBuilder = $this->createStableQueryBuilder();
 
             $query = $queryBuilder->getQuery();
             $query->setHydrationMode($this->hydrationMode);
@@ -289,9 +288,9 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface, Selection
     }
 
     /**
-     * Orders the rows by the root identifier last, so a row can't move between two batches.
+     * Orders the rows by the root identifier last, so a row can't move between two pages or batches.
      */
-    private function createBatchedQueryBuilder(): QueryBuilder
+    private function createStableQueryBuilder(): QueryBuilder
     {
         $rootAliases = $this->queryBuilder->getRootAliases();
         $rootEntities = $this->queryBuilder->getRootEntities();
@@ -323,9 +322,22 @@ class DoctrineOrmProxyQuery implements DoctrineOrmProxyQueryInterface, Selection
         }
 
         $queryBuilder = clone $this->queryBuilder;
-        $queryBuilder->addOrderBy($rootAlias.'.'.$identifierFieldNames[0], \SortDirection::Ascending);
+        $queryBuilder->addOrderBy($rootAlias.'.'.$identifierFieldNames[0], $this->getLastSortDirection($query));
 
         return $queryBuilder;
+    }
+
+    /**
+     * @invariant The identifier follows the last direction, or the database can't read both from one index.
+     */
+    private function getLastSortDirection(Query $query): \SortDirection
+    {
+        $ast = $query->getAST();
+        $orderByItems = $ast instanceof SelectStatement ? $ast->orderByClause->orderByItems ?? [] : [];
+        $lastOrderByItem = end($orderByItems);
+        $isDescending = $lastOrderByItem instanceof OrderByItem && $lastOrderByItem->isDesc();
+
+        return $isDescending ? \SortDirection::Descending : \SortDirection::Ascending;
     }
 
     /**

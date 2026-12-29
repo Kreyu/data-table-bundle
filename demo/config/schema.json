@@ -4471,6 +4471,11 @@
                                         "$ref": "#/$defs/types/scalar",
                                         "default": null
                                     },
+                                    "per_page": {
+                                        "$ref": "#/$defs/types/integer",
+                                        "minimum": 1,
+                                        "default": 25
+                                    },
                                     "per_page_choices": {
                                         "anyOf": [
                                             {
@@ -4509,6 +4514,7 @@
                                     "persistence_enabled": false,
                                     "persistence_adapter": null,
                                     "persistence_subject_provider": null,
+                                    "per_page": 25,
                                     "per_page_choices": [
                                         10,
                                         25,
@@ -4642,6 +4648,7 @@
                                 "persistence_enabled": false,
                                 "persistence_adapter": null,
                                 "persistence_subject_provider": null,
+                                "per_page": 25,
                                 "per_page_choices": [
                                     10,
                                     25,

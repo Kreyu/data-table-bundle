@@ -177,7 +177,7 @@
     {% endif %}
 
     <div class="flex flex-col gap-1.5">
-        {{ form_label(form, null, { label_attr: { class: 'text-sm font-medium text-neutral-700 dark:text-neutral-300' } }) }}
+        {{ form_label(form, null, { id: form.value.vars.id, compound: form.value.vars.compound, label_attr: { class: 'text-sm font-medium text-neutral-700 dark:text-neutral-300' } }) }}
 
         <div class="flex gap-2">
             {% if form.operator is defined %}
@@ -339,7 +339,7 @@
 {% endblock %}
 
 {% block pagination_page_active %}
-    {% with { attr: attr|merge({ class: _self.page_item_class('active'), 'aria-current': 'page' }) } %}
+    {% with { attr: attr|merge({ class: _self.page_item_class('active') }) } %}
         {{ parent() }}
     {% endwith %}
 {% endblock %}

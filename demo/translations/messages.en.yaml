@@ -72,6 +72,7 @@ column_type:
     money: Money
     boolean: Boolean
     link: Link
+    link_with_route: Link with a route
     date: Date
     date_time: DateTime
     date_period: DatePeriod

@@ -338,7 +338,7 @@ Every deprecation is gone, 1.0 has none:
   ```
 
 - **Active `EntityFilterType` filters show the form's `choice_label`** when the filter sets none
-- **The default `Search...` placeholder is translated in the `KreyuDataTable` domain** and in every bundled language. If your app translates `Search...` in `messages`, move the key to `translations/KreyuDataTable.<locale>.yaml`
+- **The default `Search...` placeholder is translated in the `KreyuDataTable` domain** and in every bundled language. If your app translates `Search...` in `messages`, move the key to `translations/KreyuDataTable.<locale>.yaml`. The placeholder is a `TranslatableMessage` now, so a form theme or Twig filter of yours that casts attributes to strings has to keep it as it is, or the text stays untranslated
 
 ### Actions
 
